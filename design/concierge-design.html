@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>플레어 AI 컨시어지 — 설계 문서</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600&display=swap" rel="stylesheet">
+<!-- 챗봇 설계·시안, 시스템 연동, 사전 확인 목록을 탭으로 묶은 설계 문서. 이 파일 하나만 수정합니다. -->
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; background: #fff; }
+.dz-bar { position: sticky; top: 0; z-index: 100; background: rgba(255,255,255,.97); border-bottom: 1px solid #E2E7EA; }
+.dz-in { max-width: 1280px; margin: 0 auto; padding: 0 32px; display: flex; align-items: center; gap: 24px; height: 64px; }
+.dz-brand { display: flex; align-items: center; gap: 12px; color: #1C244B; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.dz-brand img { height: 26px; }
+.dz-tabs { display: flex; gap: 4px; margin-left: auto; overflow-x: auto; }
+.dz-tab { font-size: 14px; color: #5E6873; text-decoration: none; padding: 8px 14px; border-radius: 999px; white-space: nowrap; }
+.dz-tab:hover { background: #F4F6F7; color: #1C244B; }
+.dz-tab[aria-selected="true"] { background: #1C244B; color: #fff; font-weight: 600; }
+.tab-panel [id] { scroll-margin-top: 84px; }
+#t-chat .proto { top: 84px; }
+#t-chat .stage { height: min(800px, calc(100vh - 150px)); }
+@media (max-width: 760px) { .dz-in { padding: 0 16px; gap: 12px; } .dz-brand span { display: none; } .dz-tab { padding: 6px 10px; font-size: 13px; } }
+/* ---- booking-chatbot.html ---- */
+#t-chat {
+  --abyss: #0A112D; --deep: #1C244B; --lagoon: #54C4D0; --lagoon-ink: #177A86;
+  --foam: #EAF6F8; --mist: #F4F6F7; --ink: #1F2A33; --ink-2: #5E6873; --line: #E2E7EA;
+  --warn: #E39B3A; --off: #B4BCC2; --online: #5BE3A1; --kakao: #FEE500;
+  --sans: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; --serif: "Noto Serif KR", serif;
+}
+#t-chat * { box-sizing: border-box; margin: 0; padding: 0; }
+#t-chat { font-family: var(--sans); color: var(--ink-2); background: #fff; line-height: 1.7; word-break: keep-all; -webkit-font-smoothing: antialiased; }
+#t-chat button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+#t-chat button:disabled { cursor: default; }
+#t-chat :focus-visible { outline: 2px solid var(--lagoon); outline-offset: 2px; }
+#t-chat svg.i { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#t-chat .top { border-bottom: 1px solid var(--line); }
+#t-chat .top .in { max-width: 1280px; margin: 0 auto; padding: 18px 32px; display: flex; align-items: center; gap: 16px; }
+#t-chat .top img { height: 28px; }
+#t-chat .top .tag { font-size: 13px; color: var(--ink-2); border-left: 1px solid var(--line); padding-left: 16px; }
+#t-chat .page { max-width: 1280px; margin: 0 auto; padding: 56px 32px 120px; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 72px; align-items: start; }
+#t-chat .label { display: block; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--lagoon-ink); margin-bottom: 10px; }
+#t-chat h1 { font-size: 38px; line-height: 1.3; color: var(--abyss); letter-spacing: -.02em; }
+#t-chat .intro { font-size: 17px; margin-top: 16px; max-width: 640px; }
+#t-chat .intro b { color: var(--abyss); font-weight: 600; }
+#t-chat .spec section { padding: 44px 0; border-top: 1px solid var(--line); }
+#t-chat .spec section:first-of-type { margin-top: 44px; }
+#t-chat h2 { font-size: 23px; color: var(--abyss); line-height: 1.4; margin-bottom: 18px; }
+#t-chat h3 { font-size: 15px; color: var(--abyss); }
+#t-chat p.note { font-size: 14px; margin-top: 14px; }
+#t-chat code { font-family: ui-monospace, Menlo, monospace; font-size: .9em; color: var(--abyss); }
+#t-chat .stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+#t-chat .stages > div { border-radius: 14px; background: var(--mist); padding: 20px; }
+#t-chat .stages .n { width: 24px; height: 24px; border-radius: 50%; background: var(--abyss); color: var(--lagoon); font-size: 12px; font-weight: 700; display: grid; place-items: center; margin-bottom: 10px; }
+#t-chat .stages p { font-size: 14px; margin-top: 6px; }
+#t-chat .stages ul { margin-top: 10px; padding-left: 16px; font-size: 13px; }
+#t-chat table { width: 100%; border-collapse: collapse; font-size: 14px; }
+#t-chat th, #t-chat td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+#t-chat th { font-size: 12px; color: var(--ink-2); font-weight: 500; }
+#t-chat td:first-child { color: var(--abyss); font-weight: 500; }
+#t-chat .decide { list-style: none; display: grid; gap: 12px; counter-reset: d; }
+#t-chat .decide li { counter-increment: d; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px 16px 52px; position: relative; font-size: 14px; }
+#t-chat .decide li::before { content: counter(d); position: absolute; left: 16px; top: 16px; width: 24px; height: 24px; border-radius: 50%; background: #FDF1E2; color: #A8621A; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+#t-chat .decide strong { color: var(--abyss); display: block; font-weight: 600; }
+#t-chat .decide .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 6px; font-size: 13px; }
+#t-chat .decide .vs span { background: var(--mist); border-radius: 8px; padding: 6px 10px; }
+#t-chat .decide .vs b { color: var(--abyss); font-weight: 500; }
+#t-chat .decide em { font-style: normal; color: var(--lagoon-ink); font-weight: 500; }
+#t-chat .decide li.ok::before { content: "✓"; background: var(--foam); color: var(--lagoon-ink); }
+#t-chat .decide .badge { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--lagoon-ink); background: var(--foam); border-radius: 999px; padding: 1px 8px; vertical-align: 2px; }
+#t-chat .warnbox { margin-top: 16px; border-radius: 12px; background: #FDF1E2; color: #7A4510; padding: 14px 16px; font-size: 14px; }
+#t-chat .warnbox b { color: #5C330B; }
+#t-chat .rules { display: grid; gap: 10px; list-style: none; }
+#t-chat .rules li { font-size: 14px; padding-left: 18px; position: relative; }
+#t-chat .rules li::before { content: ""; position: absolute; left: 0; top: 10px; width: 6px; height: 6px; border-radius: 50%; background: var(--lagoon); }
+#t-chat .rules b { color: var(--abyss); font-weight: 500; }
+#t-chat .arch { display: grid; grid-template-columns: 1fr 24px 1fr 24px 1fr; margin-bottom: 18px; }
+#t-chat .arch .box { border: 1px solid var(--line); border-radius: 12px; padding: 16px; font-size: 13px; }
+#t-chat .arch .box strong { display: block; color: var(--abyss); font-size: 14px; margin-bottom: 4px; }
+#t-chat .arch .ar { display: grid; place-items: center; color: var(--ink-2); }
+#t-chat .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#t-chat .tools div { background: var(--mist); border-radius: 10px; padding: 14px 16px; font-size: 13px; }
+#t-chat .tools code { display: block; font-weight: 600; margin-bottom: 2px; }
+#t-chat .phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+#t-chat .phases div { border-top: 3px solid var(--line); padding-top: 14px; font-size: 14px; }
+#t-chat .phases div:first-child { border-color: var(--lagoon); }
+#t-chat .phases strong { color: var(--abyss); display: block; margin-bottom: 4px; }
+#t-chat .proto { position: sticky; top: 24px; }
+#t-chat .proto-cap { font-size: 13px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#t-chat .proto-cap .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+#t-chat .proto-cap .seg button { font-size: 12px; padding: 3px 10px; border-radius: 999px; color: var(--ink-2); }
+#t-chat .proto-cap .seg button.on { background: var(--abyss); color: #fff; }
+#t-chat .proto-cap .reset { color: var(--lagoon-ink); font-size: 13px; }
+#t-chat .stage { position: relative; height: min(800px, calc(100vh - 90px)); }
+#t-chat .closed-bg { position: absolute; inset: 0; border-radius: 24px; background: linear-gradient(180deg, #0A112D 0%, #1C244B 55%, #2A6F86 100%); overflow: hidden; display: none; }
+#t-chat .closed-bg p { color: rgba(255,255,255,.75); font-size: 13px; padding: 28px; }
+#t-chat .closed-bg h4 { color: #fff; font-family: var(--serif); font-size: 26px; line-height: 1.35; padding: 0 28px; }
+#t-chat .stage.closed .closed-bg { display: block; }
+#t-chat .stage.closed .panel { display: none; }
+#t-chat .launcher { position: absolute; right: 20px; bottom: 20px; display: none; align-items: center; gap: 12px; padding: 10px 22px 10px 10px; border-radius: 999px; background: var(--abyss); border: 1px solid rgba(84,196,208,.3); box-shadow: 0 16px 40px rgba(10,17,45,.35); text-align: left; }
+#t-chat .stage.closed.desk .launcher { display: flex; }
+#t-chat .av { position: relative; border-radius: 50%; background: var(--lagoon); color: var(--abyss); display: grid; place-items: center; flex: none; }
+#t-chat .av .on { position: absolute; right: -1px; bottom: -1px; border-radius: 50%; background: var(--online); border: 2px solid var(--abyss); }
+#t-chat .launcher .av { width: 44px; height: 44px; font-size: 20px; }
+#t-chat .launcher .av .on { width: 12px; height: 12px; }
+#t-chat .launcher strong { display: block; color: #fff; font-size: 14px; line-height: 1.4; }
+#t-chat .launcher span { color: rgba(255,255,255,.65); font-size: 12px; }
+#t-chat .mbar { position: absolute; left: 0; right: 0; bottom: 0; display: none; gap: 10px; padding: 18px 16px 20px; background: rgba(10,17,45,.92); border-radius: 0 0 24px 24px; }
+#t-chat .stage.closed.mob .mbar { display: flex; }
+#t-chat .mbar .ask { flex: 1; display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border-radius: 999px; background: rgba(255,255,255,.08); text-align: left; }
+#t-chat .mbar .ask .av { width: 34px; height: 34px; font-size: 16px; }
+#t-chat .mbar .ask .av .on { width: 10px; height: 10px; }
+#t-chat .mbar .ask strong { display: block; color: #fff; font-size: 13px; line-height: 1.4; }
+#t-chat .mbar .ask span { color: rgba(255,255,255,.65); font-size: 11px; }
+#t-chat .mbar .book { display: flex; align-items: center; gap: 6px; padding: 0 18px; border-radius: 999px; background: var(--lagoon); color: var(--abyss); font-weight: 700; font-size: 15px; }
+#t-chat .panel { height: 100%; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 24px; overflow: hidden; box-shadow: 0 30px 80px rgba(10,17,45,.25); }
+#t-chat .head { background: linear-gradient(200deg, #0A112D, #1C244B); padding: 20px 20px 18px; display: grid; gap: 18px; }
+#t-chat .head .row { display: flex; align-items: center; gap: 12px; }
+#t-chat .head .av { width: 40px; height: 40px; font-size: 20px; }
+#t-chat .head .title { flex: 1; min-width: 0; }
+#t-chat .head .title strong { display: block; color: #fff; font-size: 15px; line-height: 1.45; }
+#t-chat .head .title span { display: flex; align-items: center; gap: 6px; color: rgba(255,255,255,.65); font-size: 12px; }
+#t-chat .head .title span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--online); }
+#t-chat .head .ctl { color: rgba(255,255,255,.65); font-size: 20px; display: grid; place-items: center; width: 24px; height: 24px; }
+#t-chat .head .ctl:hover { color: #fff; }
+#t-chat .stepper { display: flex; align-items: center; gap: 6px; }
+#t-chat .stepper .st { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.45); white-space: nowrap; }
+#t-chat .stepper .st i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 700; background: rgba(255,255,255,.14); color: rgba(255,255,255,.6); }
+#t-chat .stepper .st.on { color: #fff; }
+#t-chat .stepper .st.on i { background: var(--lagoon); color: var(--abyss); }
+#t-chat .stepper .ln { flex: 1; height: 2px; border-radius: 1px; background: rgba(255,255,255,.18); }
+#t-chat .stepper .ln.on { background: var(--lagoon); }
+#t-chat .msgs { flex: 1; overflow-y: auto; background: var(--mist); padding: 16px 16px 20px; display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth; }
+#t-chat .bot { display: flex; gap: 8px; align-items: flex-start; animation: in .2s ease-out; }
+#t-chat .bot > .av { width: 24px; height: 24px; font-size: 12px; margin-top: 2px; }
+#t-chat .bubble { flex: 1; min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 4px 16px 16px 16px; padding: 12px 14px; display: grid; gap: 10px; font-size: 13px; line-height: 1.5; color: var(--ink); }
+#t-chat .bubble > p { white-space: pre-line; }
+#t-chat .me { align-self: flex-end; max-width: 260px; background: var(--abyss); color: #fff; border-radius: 16px 16px 4px 16px; padding: 10px 14px; font-size: 13px; line-height: 1.5; animation: in .2s ease-out; }
+#t-chat .divider { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 11px; font-weight: 600; letter-spacing: 1px; color: var(--ink-2); white-space: nowrap; }
+#t-chat .divider::before, #t-chat .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+#t-chat .pill { align-self: center; font-size: 11px; color: var(--ink-2); background: rgba(10,17,45,.05); border-radius: 999px; padding: 3px 10px; display: flex; align-items: center; gap: 6px; }
+#t-chat .pill.ok { background: var(--foam); color: var(--lagoon-ink); font-weight: 600; }
+@keyframes in { from { opacity: 0; transform: translateY(4px); } }
+#t-chat .typing { display: flex; gap: 8px; }
+#t-chat .typing .dots { background: #fff; border: 1px solid var(--line); border-radius: 4px 16px 16px 16px; padding: 12px 14px; display: flex; gap: 4px; }
+#t-chat .typing .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--off); animation: b 1s infinite; }
+#t-chat .typing .dots i:nth-child(2) { animation-delay: .15s; }
+#t-chat .typing .dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes b { 50% { opacity: .3; } }
+#t-chat .sugg { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--mist); color: var(--abyss); font-weight: 500; text-align: left; width: 100%; }
+#t-chat .sugg .i:first-child { color: var(--lagoon-ink); font-size: 15px; }
+#t-chat .sugg span { flex: 1; }
+#t-chat .sugg .i:last-child { color: var(--ink-2); font-size: 14px; }
+#t-chat .sugg:hover { background: var(--foam); }
+#t-chat .chip-row { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 32px; animation: in .2s ease-out; }
+#t-chat .chip { font-size: 12px; font-weight: 500; padding: 6px 10px; border-radius: 999px; background: #fff; border: 1px solid var(--lagoon-ink); color: var(--lagoon-ink); display: inline-flex; align-items: center; gap: 4px; }
+#t-chat .chip small { color: var(--ink-2); font-weight: 400; }
+#t-chat .chip:hover { background: var(--foam); }
+#t-chat .chip.dark { background: var(--abyss); border-color: var(--abyss); color: #fff; }
+#t-chat .chip.dark small { color: rgba(255,255,255,.6); }
+#t-chat .chip.kakao { background: var(--kakao); border-color: var(--kakao); color: #191919; }
+#t-chat .forecast { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--foam); color: var(--lagoon-ink); font-size: 12px; font-weight: 600; }
+#t-chat .picks { display: grid; }
+#t-chat .pick { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+#t-chat .pick:last-child { border-bottom: 0; }
+#t-chat .pick .th { width: 56px; height: 56px; border-radius: 8px; background: var(--deep) center / cover; flex: none; }
+#t-chat .pick div { flex: 1; min-width: 0; }
+#t-chat .pick strong { display: block; color: var(--abyss); font-size: 13px; }
+#t-chat .pick span { font-size: 12px; color: var(--ink-2); }
+#t-chat .tag { font-size: 11px; font-weight: 600; color: var(--lagoon-ink); background: var(--foam); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+#t-chat .info-rows { display: grid; }
+#t-chat .info-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+#t-chat .info-row:last-child { border-bottom: 0; }
+#t-chat .info-row .ic { width: 28px; height: 28px; border-radius: 8px; background: var(--foam); color: var(--lagoon-ink); display: grid; place-items: center; font-size: 14px; flex: none; }
+#t-chat .info-row small { display: block; font-size: 11px; color: var(--ink-2); }
+#t-chat .info-row b { font-size: 12px; color: var(--abyss); font-weight: 600; }
+#t-chat .kv { display: grid; }
+#t-chat .kv div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 12px; }
+#t-chat .kv div:last-child { border-bottom: 0; }
+#t-chat .kv b { color: var(--abyss); font-weight: 600; text-align: right; }
+#t-chat .cal { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 8px; }
+#t-chat .cal.done { opacity: .55; pointer-events: none; }
+#t-chat .cal-head { display: flex; align-items: center; justify-content: space-between; }
+#t-chat .cal-head strong { color: var(--abyss); font-size: 14px; }
+#t-chat .cal-head button { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--abyss); font-size: 14px; }
+#t-chat .cal-head button:disabled { color: var(--off); }
+#t-chat .grid7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+#t-chat .grid7 .wd { font-size: 11px; color: var(--ink-2); }
+#t-chat .day { height: 40px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 600; color: var(--abyss); }
+#t-chat .day i { width: 4px; height: 4px; border-radius: 50%; background: transparent; }
+#t-chat .day.ok i { background: var(--lagoon); }
+#t-chat .day.low i { background: var(--warn); }
+#t-chat .day.full { background: var(--mist); color: var(--off); font-weight: 500; }
+#t-chat .day.past { color: var(--off); font-weight: 500; }
+#t-chat .day.sel { background: var(--abyss); color: #fff; }
+#t-chat .day:not(:disabled):not(.sel):hover { background: var(--foam); }
+#t-chat .legend { display: flex; gap: 12px; font-size: 11px; color: var(--ink-2); }
+#t-chat .legend span { display: flex; align-items: center; gap: 4px; }
+#t-chat .legend span::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+#t-chat .selbox { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+#t-chat .selbox > strong { color: var(--abyss); font-size: 12px; }
+#t-chat .slot { border-radius: 10px; background: var(--foam); border: 1.5px solid var(--lagoon-ink); padding: 8px 10px; }
+#t-chat .slot b { display: block; color: var(--lagoon-ink); font-size: 12px; }
+#t-chat .slot span { font-size: 11px; color: var(--ink-2); }
+#t-chat .divers { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+#t-chat .counter { display: flex; align-items: center; gap: 8px; color: var(--abyss); font-weight: 600; font-size: 13px; }
+#t-chat .counter button { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 12px; color: var(--abyss); background: #fff; }
+#t-chat .counter button:disabled { color: var(--off); }
+#t-chat .btn-dark, #t-chat .btn-lagoon { width: 100%; border-radius: 999px; padding: 11px 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 700; }
+#t-chat .btn-dark { background: var(--abyss); color: #fff; }
+#t-chat .btn-dark .i { color: var(--lagoon); }
+#t-chat .btn-dark:disabled { background: var(--line); color: var(--ink-2); }
+#t-chat .btn-lagoon { background: var(--lagoon); color: var(--abyss); padding: 13px 0; }
+#t-chat .checkout { background: var(--abyss); border-radius: 12px; overflow: hidden; color: #fff; }
+#t-chat .checkout.done { opacity: .6; pointer-events: none; }
+#t-chat .co-top { padding: 16px; display: grid; gap: 12px; }
+#t-chat .co-title { display: flex; justify-content: space-between; align-items: center; }
+#t-chat .co-title b { color: var(--lagoon); font-size: 10px; letter-spacing: 1.8px; }
+#t-chat .hold { display: flex; align-items: center; gap: 4px; background: rgba(255,255,255,.1); color: rgba(255,255,255,.8); border-radius: 999px; padding: 3px 8px; font-size: 11px; font-variant-numeric: tabular-nums; }
+#t-chat .co-sum { display: grid; gap: 6px; font-size: 12px; }
+#t-chat .co-sum div { display: flex; justify-content: space-between; gap: 12px; }
+#t-chat .co-sum span { color: rgba(255,255,255,.6); flex: none; }
+#t-chat .co-sum b { font-weight: 500; text-align: right; }
+#t-chat .co-rule { height: 1px; background: rgba(255,255,255,.12); }
+#t-chat .co-amt { display: flex; justify-content: space-between; align-items: flex-end; }
+#t-chat .co-amt small { display: block; font-size: 11px; color: rgba(255,255,255,.65); }
+#t-chat .co-amt strong { font-family: var(--serif); font-size: 28px; font-weight: 600; line-height: 1.1; }
+#t-chat .co-amt .rest { font-size: 11px; color: rgba(255,255,255,.6); text-align: right; }
+#t-chat .co-pay { background: rgba(255,255,255,.05); padding: 16px; display: grid; gap: 12px; }
+#t-chat .co-pay > small { font-size: 11px; color: rgba(255,255,255,.65); }
+#t-chat .methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#t-chat .methods button { border-radius: 10px; border: 1.5px solid transparent; padding: 8px 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: rgba(255,255,255,.7); }
+#t-chat .methods button .i { font-size: 13px; }
+#t-chat .methods button.on { border-color: var(--lagoon); background: rgba(84,196,208,.12); color: #fff; }
+#t-chat .methods button.on .i { color: var(--lagoon); }
+#t-chat .foot { display: flex; align-items: center; gap: 6px; font-size: 11px; color: rgba(255,255,255,.5); }
+#t-chat .composer { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--line); background: #fff; }
+#t-chat .composer input { flex: 1; min-width: 0; font: inherit; font-size: 13px; background: var(--mist); border: 1px solid transparent; border-radius: 999px; padding: 10px 14px; outline: none; color: var(--abyss); }
+#t-chat .composer input:focus { border-color: var(--lagoon); }
+#t-chat .composer input::placeholder { color: var(--ink-2); }
+#t-chat .composer button { width: 40px; height: 40px; border-radius: 50%; background: var(--abyss); color: #fff; display: grid; place-items: center; font-size: 18px; flex: none; }
+#t-chat .hint { font-size: 12px; margin-top: 12px; line-height: 1.6; }
+@media (max-width: 1040px) {
+#t-chat .page { grid-template-columns: minmax(0, 1fr); gap: 48px; padding: 32px 20px 80px; }
+#t-chat .proto { position: static; order: -1; max-width: 400px; margin: 0 auto; width: 100%; }
+#t-chat .stages, #t-chat .phases, #t-chat .tools, #t-chat .decide .vs { grid-template-columns: 1fr; }
+#t-chat .arch { grid-template-columns: 1fr; }
+#t-chat .arch .ar { transform: rotate(90deg); height: 24px; }
+#t-chat h1 { font-size: 30px; }
+}
+/* ---- system-architecture.html ---- */
+#t-arch { --ink: #1F2A33; --ink2: #5E6873; --line: #E2E7EA; --navy: #1C244B; --teal: #177A86; --warn: #A8621A; }
+#t-arch * { box-sizing: border-box; margin: 0; padding: 0; }
+#t-arch { font-family: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; color: var(--ink2); line-height: 1.7; word-break: keep-all; background: #fff; }
+#t-arch main { max-width: 1180px; margin: 0 auto; padding: 48px 28px 120px; }
+#t-arch .label { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--teal); }
+#t-arch h1 { font-size: 32px; color: var(--navy); line-height: 1.35; margin-top: 6px; }
+#t-arch .intro { margin-top: 12px; max-width: 760px; font-size: 16px; }
+#t-arch .intro b, #t-arch li b, #t-arch td b { color: var(--ink); font-weight: 600; }
+#t-arch section { padding: 40px 0; border-top: 1px solid var(--line); margin-top: 40px; }
+#t-arch h2 { font-size: 22px; color: var(--navy); margin-bottom: 6px; }
+#t-arch h3 { font-size: 16px; color: var(--navy); margin: 28px 0 4px; }
+#t-arch .sub { font-size: 14px; margin-bottom: 14px; }
+#t-arch svg { width: 100%; height: auto; display: block; }
+#t-arch svg text { font-family: inherit; }
+#t-arch .lbl { paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+#t-arch .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; margin-top: 16px; font-size: 14px; list-style: none; }
+#t-arch .legend li { padding-left: 4px; }
+#t-arch .keys { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; margin-top: 12px; }
+#t-arch .keys span { display: inline-flex; align-items: center; gap: 6px; }
+#t-arch .keys i { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid; display: inline-block; }
+#t-arch table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+#t-arch th, #t-arch td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+#t-arch th { font-size: 12px; font-weight: 500; }
+#t-arch td:first-child { color: var(--ink); font-weight: 500; white-space: nowrap; }
+#t-arch code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; color: var(--navy); }
+#t-arch .decisions { list-style: none; display: grid; gap: 10px; counter-reset: n; }
+#t-arch .decisions li { counter-increment: n; position: relative; padding: 14px 16px 14px 50px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+#t-arch .decisions li::before { content: counter(n); position: absolute; left: 14px; top: 14px; width: 24px; height: 24px; border-radius: 50%; background: var(--navy); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+#t-arch .decisions li.risk::before { background: #FDF1E2; color: var(--warn); content: "!"; }
+#t-arch .decisions strong { display: block; color: var(--ink); }
+#t-arch .flow-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+#t-arch .flow-nav a { font-size: 13px; color: var(--navy); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; text-decoration: none; }
+#t-arch .flow-nav a:hover { border-color: var(--navy); }
+#t-arch .note { font-size: 13px; margin-top: 8px; }
+@media (max-width: 800px) {
+#t-arch .legend { grid-template-columns: 1fr; }
+#t-arch td:first-child { white-space: normal; }
+}
+/* ---- verification-checklist.html ---- */
+#t-check { --ink: #1F2A33; --ink2: #5E6873; --line: #E2E7EA; --navy: #1C244B; --teal: #177A86; --warn: #A8621A; --ok: #2F7A45; }
+#t-check * { box-sizing: border-box; margin: 0; padding: 0; }
+#t-check { font-family: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; color: var(--ink2); line-height: 1.7; word-break: keep-all; background: #fff; }
+#t-check main { max-width: 980px; margin: 0 auto; padding: 48px 28px 120px; }
+#t-check .label { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--teal); }
+#t-check h1 { font-size: 30px; color: var(--navy); line-height: 1.35; margin-top: 6px; }
+#t-check .intro { margin-top: 12px; font-size: 16px; }
+#t-check b, #t-check strong { color: var(--ink); font-weight: 600; }
+#t-check a { color: var(--teal); }
+#t-check code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; color: var(--navy); }
+#t-check table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 18px; }
+#t-check th, #t-check td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+#t-check th { font-size: 12px; font-weight: 500; }
+#t-check td:first-child { white-space: nowrap; color: var(--ink); font-weight: 600; }
+#t-check .pri { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 8px; }
+#t-check .p1 { background: #FDE7E4; color: #A3341F; }
+#t-check .p2 { background: #FDF1E2; color: var(--warn); }
+#t-check .p3 { background: #EEF1F4; color: var(--ink2); }
+#t-check .item { margin-top: 44px; padding-top: 36px; border-top: 1px solid var(--line); }
+#t-check .item h2 { font-size: 21px; color: var(--navy); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#t-check .item h2 .n { width: 30px; height: 30px; border-radius: 50%; background: var(--navy); color: #fff; font-size: 14px; display: grid; place-items: center; flex: none; }
+#t-check .why { margin-top: 8px; font-size: 15px; }
+#t-check h3 { font-size: 14px; color: var(--navy); margin: 20px 0 6px; letter-spacing: .02em; }
+#t-check .known { background: #F5F7F8; border-radius: 10px; padding: 14px 16px; font-size: 14px; }
+#t-check .known li { margin-left: 18px; }
+#t-check .known .src { font-size: 12px; margin-top: 6px; }
+#t-check ol.steps { padding-left: 22px; font-size: 14.5px; display: grid; gap: 6px; }
+#t-check ol.steps li::marker { color: var(--navy); font-weight: 700; }
+#t-check .ask { position: relative; border: 1px dashed #B9C2C9; border-radius: 10px; padding: 14px 16px; font-size: 14px; white-space: pre-line; background: #fff; }
+#t-check .ask button { position: absolute; top: 10px; right: 10px; font: inherit; font-size: 12px; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 2px 10px; cursor: pointer; color: var(--navy); }
+#t-check pre { background: #0F1B22; color: #E6EDF2; border-radius: 10px; padding: 14px 16px; font-size: 12.5px; overflow-x: auto; line-height: 1.6; }
+#t-check .result { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 14px; }
+#t-check .result div { border-radius: 10px; padding: 12px 14px; }
+#t-check .result .y { background: #EEF7F0; }
+#t-check .result .y b { color: var(--ok); }
+#t-check .result .n { background: #FDF1E2; }
+#t-check .result .n b { color: var(--warn); }
+#t-check .result ul { margin: 4px 0 0 18px; }
+#t-check .flag { margin-top: 14px; font-size: 13.5px; background: #FDE7E4; color: #7A2414; border-radius: 10px; padding: 10px 14px; }
+@media (max-width: 720px) {
+#t-check .result { grid-template-columns: 1fr; }
+#t-check td:first-child { white-space: normal; }
+}
+</style>
+</head>
+<body>
+<header class="dz-bar"><div class="dz-in">
+  <div class="dz-brand"><img src="data:image/png;base64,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" alt="Flare Dive"><span>AI 컨시어지 설계 문서</span></div>
+  <nav class="dz-tabs" role="tablist"><a class="dz-tab" href="#chatbot" role="tab" data-tab="chatbot">챗봇 설계 · 시안</a><a class="dz-tab" href="#architecture" role="tab" data-tab="architecture">시스템 연동</a><a class="dz-tab" href="#checklist" role="tab" data-tab="checklist">사전 확인 목록</a></nav>
+</div></header>
+<section class="tab-panel" id="t-chat" data-tab="chatbot" role="tabpanel" hidden>
+<main class="page">
+
+<!-- ================= 설계 문서 ================= -->
+<div class="spec">
+  <span class="label">DESIGN</span>
+  <h1>묻고, 날짜를 고르고,<br>예약금까지 한 창에서</h1>
+  <p class="intro">flaredive.pen의 <b>AI 컨시어지</b> 디자인(Panel · Launcher · Mobile Bar · Expanded Chat)을 그대로 따릅니다. 요금과 규칙은 홈페이지의 <code>content/text.yml</code>을 씁니다. AI가 정보를 모으고 일정을 요청하면 <b>가이드가 승인한 뒤에만</b> 예약금 결제가 열립니다.</p>
+
+  <section>
+    <span class="label">3 STEPS</span>
+    <h2>pen 디자인의 3단계</h2>
+    <div class="stages">
+      <div><span class="n">1</span><h3>즉시 Q&amp;A</h3><p>포인트, 장비, 날씨, 픽업 질문에 바로 답합니다.</p>
+        <ul><li>추천 질문 4개 (거북이 · 장비 · 내일 케라마 · 호텔 픽업)</li><li>포인트 카드, 예보 칩, 픽업 카드</li><li>빠른 답장: 케라마 vs 본섬 · 날씨 · 장비 사이즈</li></ul></div>
+      <div><span class="n">2</span><h3>일정 &amp; 요청</h3><p>남은 자리가 보이는 달력에서 날짜를 고르고 요청을 보냅니다.</p>
+        <ul><li>달력 점: 예약 가능 / 마감 임박 / 마감</li><li>슬롯과 인원 (남은 자리까지만)</li><li>렌탈 · 픽업 숙소 · 이름 · 휴대폰 번호 (알림톡)</li></ul></div>
+      <div><span class="n">3</span><h3>예약금 &amp; 확정</h3><p>가이드가 승인하면 결제 카드가 열리고, 결제하면 확정됩니다.</p>
+        <ul><li>15분 자리 홀드 타이머</li><li>카드 · Apple Pay · 카카오페이</li><li>확정 알림은 카카오톡으로</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="label">PEN COMPONENTS</span>
+    <h2>pen 컴포넌트와 화면 연결</h2>
+    <table>
+      <thead><tr><th>pen 컴포넌트</th><th>어디에</th><th>동작</th></tr></thead>
+      <tbody>
+        <tr><td>AI Concierge / Launcher</td><td>데스크톱 오른쪽 아래 고정</td><td>누르면 Panel이 열림 (1단계부터)</td></tr>
+        <tr><td>AI Concierge / Panel</td><td>데스크톱 400px 창</td><td>오른쪽 시안. – / × 는 Launcher로 접힘</td></tr>
+        <tr><td>AI Concierge / Expanded Chat</td><td>데스크톱 560px 확장</td><td>달력·결제처럼 넓은 카드가 나오면 확장 권장</td></tr>
+        <tr><td>AI Concierge / Mobile Bar</td><td>모바일 하단 고정</td><td>"묻기"는 1단계, <b>"예약"은 바로 2단계</b>로 시작</td></tr>
+        <tr><td>Mobile · Concierge Step 1~3</td><td>모바일 전체 화면 시트</td><td>Panel과 같은 대화, 390px 폭</td></tr>
+      </tbody>
+    </table>
+    <p class="note">시안 위쪽의 <b>데스크톱 / 모바일</b> 버튼으로 닫힌 상태(Launcher ↔ Mobile Bar)를 바꿔 볼 수 있습니다.</p>
+  </section>
+
+  <section>
+    <span class="label">DECIDE</span>
+    <h2>pen 디자인과 홈페이지가 다른 점 — 정해 주세요</h2>
+    <ol class="decide">
+      <li class="ok"><strong>예약금 금액 <span class="badge">결정 · pen 기준</span></strong>
+        <div class="vs"><span><b>pen</b> · 1인 ¥5,000 (2명 ¥10,000)</span><span><b>홈페이지(이전)</b> · 1인 ¥20,000</span></div>
+        <em>시안은 1인 ¥5,000으로 계산합니다. pen에는 "2명 ¥10,000"만 있어서 1인 기준으로 해석했습니다. 예약 1건당 고정이라면 숫자 하나만 바꾸면 됩니다.</em></li>
+      <li class="ok"><strong>결제 방식 <span class="badge">결정 · pen 기준</span></strong>
+        <div class="vs"><span><b>pen</b> · 가이드 승인 후 채팅 안에서 카드 · Apple Pay · 카카오페이</span><span><b>홈페이지(이전)</b> · 강사가 Square 링크 발송</span></div>
+        <em>Square 결제창을 채팅 카드에 붙여 카드 · Apple Pay를 받습니다. 카카오페이를 Square로 받을 수 있는지는 확인이 필요하고, 안 되면 별도 결제사를 붙이거나 버튼을 뺍니다.</em></li>
+      <li><strong>슬롯 종류</strong>
+        <div class="vs"><span><b>pen</b> · 종일 3탱크 / 반나절 2탱크 / 오후 1탱크</span><span><b>홈페이지</b> · 케라마는 3회 요금만 있음</span></div>
+        <em>시안은 프로그램마다 홈페이지 요금표의 슬롯 1개만 보여 줍니다. 반나절·1탱크를 팔려면 요금이 필요합니다.</em></li>
+      <li><strong>프로그램 이름</strong>
+        <div class="vs"><span><b>pen</b> · "프라이빗 펀 다이빙"</span><span><b>홈페이지</b> · "케라마 제도 펀다이빙" (가이드 1명당 최대 4명)</span></div>
+        <em>"프라이빗"이 1팀 단독인지 확인 후 이름을 맞춰야 합니다.</em></li>
+      <li><strong>날씨 · 시야 예보</strong>
+        <div class="vs"><span><b>pen</b> · "시야 28m · 잔잔함" 같은 예보 칩</span><span><b>필요한 것</b> · 예보 데이터 출처</span></div>
+        <em>파고는 기상 API로 가능하지만 시야는 강사가 매일 입력해야 합니다. 1단계에서는 빼는 것도 방법입니다.</em></li>
+      <li><strong>15분 자리 홀드</strong>
+        <div class="vs"><span><b>pen</b> · 결제 전 14:59 동안 자리 홀드</span><span><b>필요한 것</b> · 예약 캘린더 연동</span></div>
+        <em>2단계(캘린더 연동)부터 가능합니다.</em></li>
+    </ol>
+    <div class="warnbox"><b>홈페이지 문구는 아직 이전 기준입니다.</b> <code>content/text.yml</code>의 예약 안내("Square로 1인 ¥20,000 결제"), 요금표 아래 "예약금 1인 ¥20,000"을 챗봇을 공개하기 전에 같은 기준으로 바꿔야 합니다. 이번에는 고치지 않았습니다.</div>
+  </section>
+
+  <section>
+    <span class="label">RULES</span>
+    <h2>AI가 지켜야 할 규칙</h2>
+    <ul class="rules">
+      <li><b>AI는 예약을 확정하지 않습니다.</b> 가이드 승인 → 예약금 결제가 끝나야 "확정"이라고 말합니다.</li>
+      <li><b>요금은 요금표에 있는 값만</b> 말합니다. 금액 계산은 AI가 하지 않고 계산 도구가 합니다.</li>
+      <li><b>안전 판단은 하지 않습니다.</b> 건강, 임신, 오랜 공백, 다이빙 후 비행 일정은 가이드에게 넘깁니다.</li>
+      <li><b>카드 정보는 채팅으로 받지 않습니다.</b> 결제는 결제 카드(Square)에서만 합니다.</li>
+      <li><b>취소 규정은 원문 그대로</b>: 기상 취소 전액 환불 · 14일 전부터 예약금 환불 불가 · 전날/당일 취소 시 전액 청구.</li>
+      <li>"가이드에게 직접 문의"를 누르면 언제든 넘어가고, 지금까지 모은 내용을 함께 전달합니다.</li>
+    </ul>
+  </section>
+
+  <section>
+    <span class="label">SYSTEM</span>
+    <h2>시스템 구성</h2>
+    <div class="arch">
+      <div class="box"><strong>컨시어지 창</strong>홈페이지(Vercel, 자체 도메인)에 포함. Launcher / Mobile Bar로 열림</div>
+      <div class="ar">→</div>
+      <div class="box"><strong>서버 · Vercel</strong>홈페이지와 같은 도메인의 /api. API 키 보관, 도구 실행, 결제 처리</div>
+      <div class="ar">→</div>
+      <div class="box"><strong>LLM · Claude 또는 Gemini</strong>기본 Claude Haiku 5.5, 대안 Gemini Flash 계열. 시스템 프롬프트에 text.yml 내용</div>
+    </div>
+    <div class="tools">
+      <div><code>check_availability(month)</code>달력에 찍을 날짜별 남은 자리 (구글 캘린더 또는 노션 DB)</div>
+      <div><code>quote(program, people, rental)</code>총액 · 예약금 · 잔금 계산</div>
+      <div><code>create_booking_request(...)</code>요청 저장 + 가이드에게 카카오톡/이메일 알림 + 가예약</div>
+      <div><code>create_deposit_checkout(request_id)</code>가이드 승인 후에만 호출. Square 결제창 생성</div>
+      <div><code>get_conditions(date)</code>(선택) 파고 · 수온 · 강사가 입력한 시야</div>
+      <div><code>handoff_to_guide(summary)</code>대화 요약을 붙여 카카오톡 상담으로 연결</div>
+    </div>
+    <p class="note">각 시스템(대화창 · Vercel 서버 · 도메인 · LLM · 캘린더 · Square · 강사/고객 카카오톡)의 연결 순서는 <a href="#architecture">시스템 연동 설계</a>에 정리했습니다.</p>
+  </section>
+
+  <section>
+    <span class="label">PHASES</span>
+    <h2>만드는 순서</h2>
+    <div class="phases">
+      <div><strong>1단계 · Q&amp;A + 요청서</strong>1·2단계 대화. 달력은 강사가 막아 둔 날만 표시, 요청서는 카카오톡으로 전달.</div>
+      <div><strong>2단계 · 캘린더 연동</strong>실시간 남은 자리, 가예약, 15분 홀드.</div>
+      <div><strong>3단계 · 채팅 안 결제</strong>가이드 승인 버튼 → Square 결제 카드 → 확정 알림.</div>
+    </div>
+  </section>
+</div>
+
+<!-- ================= 동작 시안 ================= -->
+<aside class="proto">
+  <div class="proto-cap">
+    <span class="seg"><button id="vDesk" class="on">데스크톱</button><button id="vMob">모바일</button></span>
+    <span>가짜 데이터 · 실제 결제 없음</span>
+    <button class="reset" id="reset">처음부터</button>
+  </div>
+  <div class="stage desk" id="stage">
+    <div class="closed-bg"><p>OKINAWA · NAHA</p><h4>오키나와 다이빙,<br>한 명의 강사가<br>처음부터 끝까지</h4></div>
+    <button class="launcher" id="launcher"><span class="av" data-i="sparkles"><b class="on"></b></span><span><strong>AI 컨시어지에게 묻기</strong><span>포인트 · 픽업 · 예약 &amp; 결제</span></span></button>
+    <div class="mbar"><button class="ask" id="mAsk"><span class="av" data-i="sparkles"><b class="on"></b></span><span><strong>AI 컨시어지에게 묻기</strong><span>Q&amp;A · 일정 · 예약금</span></span></button><button class="book" id="mBook">예약 <span data-i="arrow-right"></span></button></div>
+
+    <div class="panel">
+      <div class="head">
+        <div class="row">
+          <span class="av" data-i="sparkles"></span>
+          <div class="title"><strong>플레어 AI 컨시어지</strong><span>온라인 · 필요할 땐 가이드가 직접 답해요</span></div>
+          <button class="ctl" id="min" aria-label="최소화" data-i="minus"></button>
+          <button class="ctl" id="close" aria-label="닫기" data-i="x"></button>
+        </div>
+        <div class="stepper" id="stepper"></div>
+      </div>
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <form class="composer" id="form">
+        <input id="text" autocomplete="off" placeholder="포인트, 장비, 날씨 등 무엇이든 물어보세요…">
+        <button aria-label="보내기" data-i="arrow-up"></button>
+      </form>
+    </div>
+  </div>
+  <p class="hint">추천 질문이나 버튼을 눌러도 되고 직접 써도 됩니다. "거북이", "환불", "렌탈", "예약하고 싶어요" 같은 말을 알아듣습니다.</p>
+</aside>
+</main>
+</section>
+<section class="tab-panel" id="t-arch" data-tab="architecture" role="tabpanel" hidden>
+<main>
+  <span class="label">SYSTEM DESIGN · v0.1</span>
+  <h1>플레어 AI 컨시어지 — 시스템 연동 설계</h1>
+  <p class="intro">홈페이지 대화창, 서버(<b>Vercel</b>), <b>도메인</b>, LLM(Claude 또는 Gemini), 캘린더, Square, 강사·고객 카카오톡이 어떻게 이어지는지 정리했습니다. 원칙은 세 가지입니다. <b>① 모든 연결은 우리 서버를 거친다</b> (카드 정보만 예외). <b>② 예약 상태의 원본은 DB 하나</b>. <b>③ 확정은 강사 승인 + 예약금 결제 뒤에만</b>.</p>
+
+  <!-- ================= 전체 구성도 ================= -->
+  <section>
+    <h2>전체 구성도</h2>
+    <p class="sub">실선은 시스템끼리의 호출, 점선은 사람이 링크를 누르거나 사람끼리 대화하는 연결입니다.</p>
+    <svg id="overview" viewBox="0 0 1200 730" role="img" aria-label="시스템 전체 구성도"></svg>
+    <div class="keys">
+      <span><i style="background:#EEF5FF;border-color:#6E98CF"></i>고객 쪽</span>
+      <span><i style="background:#fff;border-color:#1C244B"></i>우리 서버 (Vercel)</span>
+      <span><i style="background:#FFF8E6;border-color:#D9A93F"></i>데이터베이스</span>
+      <span><i style="background:#F5F6F7;border-color:#A3ACB3"></i>외부 서비스</span>
+      <span><i style="background:#FFF1E6;border-color:#E39B3A"></i>강사 쪽</span>
+      <span><i style="background:#F1F7F1;border-color:#6FA77A"></i>도메인</span>
+    </div>
+    <ul class="legend">
+      <li><b>① 대화</b> — 자유 질문만 LLM으로 보냅니다.</li>
+      <li><b>② 예약 API</b> — 달력·요청·상태·결제. 버튼과 카드는 AI를 거치지 않고 직접 호출.</li>
+      <li><b>③ LLM</b> — Claude 또는 Gemini (환경변수로 선택). 답변 생성. 필요하면 도구를 부르고, 실행은 서버가 합니다.</li>
+      <li><b>④ Google Calendar</b> — 강사 휴무를 읽고, 가예약·확정 일정을 써 둡니다. 원본은 DB.</li>
+      <li><b>⑤ 강사 알림</b> — 카카오 "나에게 보내기". 링크를 누르면 /admin에서 승인(⑤′).</li>
+      <li><b>⑥ 고객 알림</b> — 휴대폰 번호로 알림톡. 버튼을 누르면 홈페이지 대화로 이어짐(⑥′).</li>
+      <li><b>⑦ Square</b> — 결제·환불·웹훅. 카드 정보는 위젯 안 Square 결제창 → Square로 직접.</li>
+      <li><b>DNS</b> — 도메인 하나로 홈페이지와 /api를 모두 Vercel에서 서비스.</li>
+    </ul>
+  </section>
+
+  <!-- ================= 도메인 ================= -->
+  <section>
+    <h2>도메인 연결</h2>
+    <p class="sub">홈페이지와 서버를 <b>같은 도메인</b>(예: <code>flaredive.com</code>, 미정)에 둡니다. 대화창이 <code>/api</code>를 같은 주소로 부르므로 교차 출처(CORS) 설정이 필요 없고, 외부 서비스에 등록할 주소도 하나로 끝납니다.</p>
+    <table>
+      <thead><tr><th>무엇</th><th>설정</th><th>왜 필요한가</th></tr></thead>
+      <tbody>
+        <tr><td>홈페이지 + /api</td><td><code>@</code>, <code>www</code> → Vercel (DNS A / CNAME)</td><td>기존 GitHub Pages 대신 Vercel이 <code>build.py</code>를 실행해 배포. text.yml 수정 → 커밋 → 자동 배포 흐름은 그대로</td></tr>
+        <tr><td>Square Apple Pay</td><td><code>/.well-known/apple-developer-merchantid-domain-association</code> 파일 + Square에 도메인 등록</td><td>Apple Pay 버튼은 인증된 도메인에서만 뜸</td></tr>
+        <tr><td>Square 웹훅</td><td><code>https://도메인/api/webhooks/square</code></td><td>창을 닫아도 결제 결과를 받아 확정 처리</td></tr>
+        <tr><td>카카오 로그인 (강사 1회)</td><td>Kakao Developers에 사이트 도메인 + Redirect URI <code>/api/kakao/callback</code></td><td>"나에게 보내기"로 강사에게 알림을 보내려면 강사 계정 연결이 필요</td></tr>
+        <tr><td>알림톡 템플릿</td><td>버튼 링크를 이 도메인으로 등록해 심사</td><td>템플릿 버튼에는 등록한 링크만 쓸 수 있음</td></tr>
+        <tr><td>백업 이메일</td><td>메일 발송 서비스용 SPF / DKIM TXT 레코드</td><td>카카오 알림 실패 시 강사에게 이메일, 스팸함 방지</td></tr>
+        <tr><td>기존 주소</td><td><code>byunggilyou-cyber.github.io</code> → 새 도메인으로 이동 안내</td><td>공유된 링크·검색 결과 유지. 검색엔진에 새 주소 등록</td></tr>
+      </tbody>
+    </table>
+    <p class="note">다른 방법: 홈페이지는 GitHub Pages에 두고 <code>api.도메인</code>만 Vercel로 연결해도 됩니다. 이 경우 서버에 CORS 허용 설정이 추가로 필요합니다.</p>
+  </section>
+
+  <!-- ================= 흐름별 ================= -->
+  <section>
+    <h2>흐름별 순서</h2>
+    <p class="sub">pen 디자인의 3단계(질문 → 일정 → 예약금)와 운영 흐름을 순서대로 나눴습니다.</p>
+    <nav class="flow-nav">
+      <a href="#fA">A. 질문</a><a href="#fB">B. 일정 요청</a><a href="#fC">C. 강사 승인</a><a href="#fD">D. 예약금 결제 · 확정</a><a href="#fE">E. 운영 (전날 안내 · 취소 · 만료)</a><a href="#fF">F. 사람에게 넘기기</a>
+    </nav>
+    <h3 id="fA">A. 질문 (1단계 · 즉시 Q&amp;A)</h3><svg id="seqA"></svg>
+    <h3 id="fB">B. 일정 요청 (2단계)</h3><svg id="seqB"></svg>
+    <p class="note">달력·인원 버튼은 AI 없이 예약 API를 직접 부릅니다. 손님이 "20일에 2명"처럼 문장으로 쓰면 LLM이 같은 API를 도구로 부릅니다.</p>
+    <h3 id="fC">C. 강사 승인</h3><svg id="seqC"></svg>
+    <h3 id="fD">D. 예약금 결제 → 확정 (3단계)</h3><svg id="seqD"></svg>
+    <h3 id="fE">E. 운영 — 전날 안내 · 기상 취소 · 만료</h3><svg id="seqE"></svg>
+    <h3 id="fF">F. 사람에게 넘기기</h3><svg id="seqF"></svg>
+    <p class="note">카카오톡 채널의 1:1 채팅방에는 API로 메시지를 넣을 수 없습니다. 그래서 요약은 강사에게 따로 보내고, 손님에게는 복사해서 붙여넣을 수 있게 줍니다.</p>
+  </section>
+
+  <!-- ================= 상태 ================= -->
+  <section>
+    <h2>예약 상태</h2>
+    <p class="sub">DB의 예약 요청 하나가 이 상태 중 하나를 가집니다. 자리를 잡고 있는지가 상태마다 정해져 있습니다.</p>
+    <svg id="states" viewBox="0 0 1120 270" role="img" aria-label="예약 상태 흐름"></svg>
+  </section>
+
+  <!-- ================= 결정 · 위험 ================= -->
+  <section>
+    <h2>설계 결정과 확인할 것</h2>
+    <ol class="decisions">
+      <li><strong>고객 연락처는 카카오톡 ID가 아니라 휴대폰 번호</strong>카카오 API로는 카톡 ID에 메시지를 보낼 수 없습니다. 알림톡은 휴대폰 번호로 갑니다. 그래서 대화창에서 이름 + 휴대폰 번호 + 알림톡 수신 동의를 받습니다. (챗봇 시안도 이렇게 고쳤습니다.)</li>
+      <li><strong>강사 알림은 "나에게 보내기"</strong>강사가 카카오 계정으로 한 번 로그인해 두면, 서버가 강사 카톡으로 새 요청·확정 알림과 승인 링크를 보냅니다. 연결 토큰은 주기적으로 갱신해야 해서 Cron이 갱신하고, 실패하면 이메일로 알립니다.</li>
+      <li><strong>예약의 원본은 DB 하나</strong>Neon Postgres(Vercel에서 연결)가 원본입니다. Google Calendar는 강사가 보는 화면이자 휴무 입력용입니다. 두 곳 모두를 원본으로 두면 자리 수가 어긋납니다.</li>
+      <li><strong>계산은 서버 코드가, 말은 AI가</strong>남은 자리, 금액, 예약금, 상태 변경은 서버 코드가 합니다. LLM은 질문에 답하고 도구를 부를 뿐이고, 버튼·달력·결제는 AI를 거치지 않습니다.</li>
+      <li><strong>LLM은 바꿔 끼울 수 있게</strong>Claude와 Gemini 둘 다 도구 호출 · 스트리밍 · 프롬프트 캐시를 지원합니다. 서버에서 LLM을 부르는 코드는 <code>lib/llm</code> 한 곳에 두고, 도구 정의(<code>check_availability</code> · <code>quote</code> · <code>create_booking_request</code> …)는 JSON 스키마 하나로 관리해 두 회사 형식으로 바꿔 보냅니다. <code>LLM_PROVIDER</code> 환경변수만 바꾸면 전환됩니다. 금액 · 자리 · 상태는 서버 코드가 계산하므로 모델을 바꿔도 결과는 같습니다. 기본은 Claude Haiku 5.5로 두고, 어느 쪽을 쓸지는 <a href="#checklist">사전 확인 목록</a> 7번 비교 테스트로 정합니다.</li>
+      <li><strong>홀드 시간은 두 가지</strong>승인 후 결제 마감은 24시간입니다(손님이 알림을 늦게 볼 수 있음). pen의 15분 홀드는 손님이 결제 카드를 연 순간부터 시작합니다.</li>
+      <li><strong>결제 안전</strong>카드번호는 Square 결제창(iframe)에서만 입력하고, 우리 서버는 토큰만 받습니다. 금액은 서버가 DB에서 다시 계산합니다. 같은 결제가 두 번 처리되지 않게 멱등 키를 쓰고, 웹훅으로 한 번 더 확인합니다.</li>
+      <li><strong>승인 링크 보안</strong>/admin 링크는 1회용 서명 토큰 + 짧은 PIN으로 열립니다. 검색엔진에는 노출하지 않습니다.</li>
+      <li class="risk"><strong>Vercel 요금제</strong>Hobby(무료) 플랜은 비상업용이라 실제 영업 사이트는 Pro 플랜이 필요합니다. Hobby의 Cron은 하루 1회만 돌기 때문에, 결제 마감 만료는 조회할 때 확인하는 방식으로 처리하고 하루 1회 Cron으로 정리합니다.</li>
+      <li class="risk"><strong>알림톡 발신 자격 — 가장 먼저 확인</strong>알림톡은 사업자 인증을 받은 카카오톡 채널과 발송 대행사 계약이 필요합니다. 일본에 등록된 사업자로 가능한지 대행사에 먼저 확인해야 합니다. 안 되면 고객 알림은 이메일 또는 문자로 바꾸고, 손님은 대화창 링크로 상태를 확인합니다.</li>
+      <li class="risk"><strong>결제 수단</strong>일본 Square 웹 결제로 확인된 것은 카드입니다. Apple Pay · Google Pay는 2025년 8월 지원이 발표됐지만 오류 보고가 있어 직접 테스트가 필요합니다. 카카오페이는 Square 자료에 없어 빼는 것을 권합니다.</li>
+      <li class="risk"><strong>확인 방법</strong>위 위험 항목을 어떻게 확인하는지는 <a href="#checklist">사전 확인 목록</a>에 정리했습니다 (대행사 · Square 문의 문구 포함).</li>
+      <li class="risk"><strong>개인정보</strong>이름·휴대폰은 다이빙 후 일정 기간이 지나면 지우고, 대화 기록은 30일 보관합니다. 대화창에 수집 항목과 보관 기간을 안내합니다.</li>
+    </ol>
+  </section>
+
+  <!-- ================= 서버 구성 ================= -->
+  <section>
+    <h2>서버(Vercel) 구성</h2>
+    <table>
+      <thead><tr><th>경로 / 기능</th><th>하는 일</th><th>부르는 곳</th></tr></thead>
+      <tbody>
+        <tr><td><code>/</code> (정적)</td><td>홈페이지. <code>build.py</code> 결과물 + 컨시어지 위젯 JS</td><td>고객 브라우저</td></tr>
+        <tr><td><code>POST /api/chat</code></td><td>대화 스트리밍. LLM 호출(Claude 또는 Gemini, <code>lib/llm</code> 한 곳에서), 도구 실행, 대화 기록 저장</td><td>위젯</td></tr>
+        <tr><td><code>GET /api/availability?month=</code></td><td>날짜별 남은 자리 (DB 예약 + 캘린더 휴무)</td><td>위젯, LLM 도구</td></tr>
+        <tr><td><code>POST /api/requests</code></td><td>예약 요청 저장, 가예약, 강사 알림</td><td>위젯, LLM 도구</td></tr>
+        <tr><td><code>GET /api/requests/:id?token=</code></td><td>상태 조회 (알림톡 "이어하기" 링크)</td><td>위젯</td></tr>
+        <tr><td><code>POST /api/pay</code></td><td>Square 토큰으로 예약금 결제</td><td>위젯</td></tr>
+        <tr><td><code>/admin/r/:id</code></td><td>강사 승인 · 다른 날짜 제안 · 거절 · 픽업 시간 · 기상 취소(환불)</td><td>강사 휴대폰</td></tr>
+        <tr><td><code>POST /api/webhooks/square</code></td><td>결제 · 환불 결과 수신 (서명 검증)</td><td>Square</td></tr>
+        <tr><td><code>/api/kakao/callback</code></td><td>강사 카카오 계정 연결 (1회)</td><td>강사</td></tr>
+        <tr><td>Vercel Cron</td><td>매일 20시 전날 픽업 안내, 만료 정리, 카카오 토큰 갱신</td><td>Vercel</td></tr>
+        <tr><td>Neon Postgres</td><td><code>requests</code>(상태 · 일정 · 인원 · 연락처 · 금액 · 결제 ID · 마감 시각) · <code>conversations</code> · <code>notifications</code>(발송 기록)</td><td>서버만</td></tr>
+        <tr><td>환경변수</td><td><code>LLM_PROVIDER</code>(claude | gemini) · Anthropic 또는 Gemini · Square · Kakao · 알림톡 · Google 키. 코드와 GitHub에는 넣지 않음</td><td>서버만</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ================= 비용 ================= -->
+  <section id="cost">
+    <h2>운영 비용</h2>
+    <p class="sub">2026년 12월 기준 공개 가격으로 낸 <b>추정치</b>입니다. 가정: 한 달 대화 1,000건(질문만 하는 대화 포함), 확정 예약 40건, 예약 1건 평균 2명(예약금 ¥10,000).</p>
+    <table>
+      <thead><tr><th>항목</th><th>요금</th><th>이 규모의 월 추정</th><th>메모</th></tr></thead>
+      <tbody>
+        <tr><td>Vercel Pro</td><td>월 $20 (배포 권한 1명, 사용량 크레딧 $20 포함)</td><td><b>$20</b></td><td>영업 사이트는 Hobby(무료) 사용 불가. 데이터 전송 1TB · CPU 4시간 포함이라 이 규모는 크레딧 안. 배포 권한이 필요한 사람을 늘리면 1명당 월 $20</td></tr>
+        <tr><td>DNS</td><td>별도 요금 없음</td><td>$0</td><td>Vercel DNS 사용. 이메일 수신은 Vercel이 하지 않으므로 메일이 필요하면 MX 레코드만 다른 서비스로</td></tr>
+        <tr><td>도메인 (.com)</td><td>Pro는 첫해 무료, 이후 연 약 $11</td><td>$0 → 월 약 $1</td><td>2년째부터 매년 갱신. 자동 갱신 켜 둘 것</td></tr>
+        <tr><td>Claude API — Haiku 5.5 (기본)</td><td>100만 토큰당 입력 $0.10 · 출력 $0.50</td><td><b>약 $5</b></td><td>대화 1건 ≈ 6턴, 입력 3만 · 출력 5천 토큰(생각 포함) → 건당 약 $0.005. 선불 크레딧이라 Console에서 월 사용 한도를 걸어 둠</td></tr>
+        <tr><td>Claude API — Sonnet 5.5 (선택)</td><td>100만 토큰당 입력 $2 · 출력 $10 (캐시 읽기 $0.10)</td><td>약 $60 ~ 110</td><td>Haiku로 답이 부족할 때만. 시스템 프롬프트 · FAQ · 도구 정의를 프롬프트 캐시에 두면 아래쪽 값</td></tr>
+        <tr><td>Gemini API — 3.5 Flash-Lite (대안)</td><td>100만 토큰당 입력 $0.30 · 출력 $2.50 (캐시 $0.03 + 보관료)</td><td>약 $15 ~ 22</td><td>Gemini 중 가장 싼 축. 같은 가정이면 건당 약 $0.02로 Haiku 5.5의 약 4배</td></tr>
+        <tr><td>Gemini API — 3.8 Flash (대안)</td><td>100만 토큰당 입력 $1.50 · 출력 $7.50 (2027.1.1부터, 2026년 말까지는 절반인 할인가)</td><td>약 $50 ~ 85</td><td>운영 시작은 2027년이므로 정가로 계산. 캐시 쓰면 아래쪽 값</td></tr>
+        <tr><td>Gemini API — 무료 등급</td><td>$0 (호출 수 제한)</td><td>$0</td><td><b>개발 테스트에만.</b> 무료 등급의 입력은 Google 제품 개선에 쓰이므로 손님 이름 · 휴대폰이 오가는 실제 운영에는 유료 등급으로</td></tr>
+        <tr><td>Neon Postgres</td><td>무료 플랜으로 시작</td><td>$0</td><td>예약 · 대화 기록 수준은 무료 한도 안. 대화 기록을 30일 뒤 지우는 정책도 용량을 줄임</td></tr>
+        <tr><td>Google Calendar API</td><td>무료</td><td>$0</td><td>강사 Google 계정 그대로 사용</td></tr>
+        <tr><td>카카오 "나에게 보내기" · 카카오톡 채널</td><td>무료</td><td>$0</td><td>강사 알림 · 1:1 상담</td></tr>
+        <tr><td>알림톡 (2단계부터)</td><td>건당 과금, 대행사 견적 필요 (보통 1건 십 원대)</td><td>약 ₩2,000 ~ 3,000</td><td>예약 1건당 약 4통(접수 · 결제 안내 · 확정 · 전날 안내) × 40건 + 거절 · 만료 안내. 일본 사업자 가능 여부가 먼저 (<a href="#checklist">사전 확인 목록</a>)</td></tr>
+        <tr><td>Square 결제 수수료 (3단계부터)</td><td>온라인 카드 결제액의 약 3.6% (확인 필요)</td><td>약 ¥14,400</td><td>예약금 ¥10,000 × 3.6% = 건당 ¥360. 월 고정비 없음. 기상 취소로 환불할 때 수수료가 돌려지는지 Square에 확인</td></tr>
+        <tr><td>백업 이메일</td><td>발송 서비스 무료 한도</td><td>$0</td><td>카카오 알림이 실패할 때만 쓰므로 무료 한도로 충분</td></tr>
+      </tbody>
+    </table>
+
+    <h3>합계</h3>
+    <table>
+      <thead><tr><th>단계</th><th>월 고정 · 사용량</th><th>건당</th></tr></thead>
+      <tbody>
+        <tr><td>1단계</td><td>약 <b>$25</b> (Vercel $20 + Claude Haiku $5)</td><td>—</td></tr>
+        <tr><td>2단계</td><td>약 <b>$27</b> (+ 알림톡 약 ₩3,000)</td><td>—</td></tr>
+        <tr><td>3단계</td><td>약 <b>$27</b></td><td>예약금 결제액의 약 3.6%</td></tr>
+        <tr><td>2년째부터</td><td>위 금액 + 도메인 월 약 $1</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <p class="note">합계는 Claude Haiku 5.5 기준입니다. Gemini 3.5 Flash-Lite로 바꾸면 월 약 $15, Gemini 3.8 Flash면 약 $45 ~ 80이 더해집니다. Claude를 Sonnet 5.5로 올리면 월 $60 ~ 110이 더해져 가장 큰 항목이 됩니다. 대화가 늘어도 Haiku 기준 1,000건당 약 $5씩만 늘어납니다. 금액이 크게 바뀌는 것은 대화 수, 모델 선택, 알림톡 단가 세 가지입니다.</p>
+    <p class="note">확인할 곳: <a href="https://vercel.com/pricing" target="_blank" rel="noopener">vercel.com/pricing</a> · <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener">Claude API 가격</a> · <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noopener">Gemini API 가격</a> · <a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a> · <a href="https://squareup.com/jp/ja/pricing" target="_blank" rel="noopener">Square 일본 수수료</a> · 알림톡은 대행사 견적.</p>
+  </section>
+
+  <section>
+    <h2>단계별로 붙이는 순서</h2>
+    <table>
+      <thead><tr><th>단계</th><th>붙이는 연결</th><th>그동안의 운영</th></tr></thead>
+      <tbody>
+        <tr><td>1단계</td><td>도메인 · Vercel 이전, ① 대화 · ③ LLM, 요청 저장 → ⑤ 강사 카톡 알림, F. 사람에게 넘기기</td><td>달력은 "요청"만 받고, 자리 확인 · 결제 링크는 강사가 지금처럼 직접</td></tr>
+        <tr><td>2단계</td><td>④ Google Calendar, 남은 자리 달력, /admin 승인, ⑥ 알림톡</td><td>승인 후 Square 결제 링크는 아직 수동</td></tr>
+        <tr><td>3단계</td><td>⑦ 대화창 안 Square 결제, 웹훅 자동 확정, Cron 전날 안내 · 기상 취소 환불</td><td>전 과정 자동, 강사는 승인만</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+</section>
+<section class="tab-panel" id="t-check" data-tab="checklist" role="tabpanel" hidden>
+<main>
+  <span class="label">CHECKLIST · 2026.12.08</span>
+  <h1>만들기 전에 확인할 것</h1>
+  <p class="intro">결과에 따라 <a href="#architecture">시스템 연동 설계</a>가 바뀌는 항목만 모았습니다. <b>1번(알림톡)이 안 되면 고객 알림 구조 전체가 바뀌므로</b> 가장 먼저 문의를 넣고, 답을 기다리는 동안 2·3번을 직접 테스트하면 됩니다.</p>
+
+  <table>
+    <thead><tr><th>#</th><th>확인할 것</th><th>우선</th><th>방법</th><th>걸리는 시간</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>일본 사업자로 알림톡을 보낼 수 있나</td><td><span class="pri p1">최우선</span></td><td>딜러사 문의 + 채널 신청 화면 확인</td><td>답변 2~5 영업일</td></tr>
+      <tr><td>2</td><td>강사 카톡으로 "나에게 보내기"가 되나</td><td><span class="pri p2">높음</span></td><td>직접 테스트</td><td>30분~1시간</td></tr>
+      <tr><td>3</td><td>Square(일본 계정)로 웹에서 어떤 결제를 받나</td><td><span class="pri p2">높음</span></td><td>Sandbox 테스트 + Square 문의</td><td>1~2시간</td></tr>
+      <tr><td>4</td><td>Vercel 요금제와 기존 빌드</td><td><span class="pri p3">보통</span></td><td>요금 확인 + 테스트 배포</td><td>1시간</td></tr>
+      <tr><td>5</td><td>도메인</td><td><span class="pri p3">보통</span></td><td>이름 정하고 구입</td><td>30분</td></tr>
+      <tr><td>6</td><td>강사 일정이 Google Calendar에 있나</td><td><span class="pri p3">보통</span></td><td>강사님께 확인</td><td>5분</td></tr>
+      <tr><td>7</td><td>LLM 고르기 — Claude vs Gemini</td><td><span class="pri p3">보통</span></td><td>같은 질문 세트로 비교 테스트</td><td>반나절</td></tr>
+    </tbody>
+  </table>
+
+  <!-- 1 -->
+  <div class="item">
+    <h2><span class="n">1</span>일본 사업자로 알림톡을 보낼 수 있나 <span class="pri p1">최우선</span></h2>
+    <p class="why">알림톡은 고객에게 "일정 승인 · 예약금 결제", "예약 확정", "내일 픽업 시간"을 보내는 통로입니다. 안 되면 고객 알림을 다른 방법으로 설계해야 합니다.</p>
+
+    <h3>지금 알려진 것</h3>
+    <div class="known"><ul>
+      <li>알림톡을 보내려면 <b>비즈니스 인증을 받은 카카오톡 채널</b>이 있어야 하고, 인증은 보통 한국 사업자등록번호(또는 고유번호)로 받습니다.</li>
+      <li>카카오 고객센터는 <b>관련 서류를 낼 수 없는 해외 사업자는 비즈니스 채널 전환이 안 된다</b>고 안내합니다.</li>
+      <li>반면 대행사(비즈고)는 해외 사업자도 전환할 수 있고 해외 사업자등록증을 준비하라고 안내합니다.</li>
+      <li>실제 사례: 해외 법인이 신청 단계에서 한국 사업자번호 입력란에 막힌 경우도 있고, 서류로 수동 심사를 받은 경우도 있습니다.</li>
+      <li>신규 발신 채널에는 고객센터 정보 입력이 의무입니다.</li>
+    </ul>
+    <p class="src">출처: <a href="https://cs.kakao.com/helps_html/1073204966?locale=ko">카카오 고객센터</a> · <a href="https://blog.bizgo.io/howto/kakaotalk-business-channel-vs-general-channel/">비즈고 블로그</a> · <a href="https://devtalk.kakao.com/t/biz-app/150797">데브톡 사례 1</a> · <a href="https://devtalk.kakao.com/t/homming/152298">데브톡 사례 2</a> · <a href="https://blog.bizgo.io/howto/callerid-guide/">발신 채널 등록 안내</a></p></div>
+
+    <h3>확인 방법</h3>
+    <ol class="steps">
+      <li><b>카카오톡 채널이 있는지 확인.</b> 홈페이지 설정(<code>text.yml</code>)의 카카오톡 채널 링크가 비어 있습니다. 채널이 없다면 카카오비즈니스에서 먼저 일반 채널을 만듭니다.</li>
+      <li><b>비즈니스 채널 신청 화면까지 가 보기.</b> 채널 관리자센터 → 비즈니스 인증 신청에서 해외 사업자 선택지가 있는지, 한국 사업자번호가 꼭 필요한지 확인하고 화면을 캡처해 둡니다.</li>
+      <li><b>강사님께 확인:</b> 플레어다이브가 일본에서 어떤 형태(개인사업 / 법인)로 등록돼 있는지, 증빙 서류(일본 개업 신고서, 법인 등기 등)를 낼 수 있는지.</li>
+      <li><b>알림톡 대행사 2곳 이상에 문의.</b> 아래 문구를 그대로 보내면 됩니다. 대행사마다 답이 다를 수 있습니다.</li>
+      <li><b>대체 문자도 함께 질문.</b> 알림톡이 실패하면 문자로 대신 보내는 기능은 한국 발신번호를 미리 등록해야 해서, 이것도 해외 사업자에게 가능한지 같이 물어봅니다.</li>
+    </ol>
+
+    <h3>대행사 문의 문구</h3>
+    <div class="ask" id="ask1"><button data-copy="ask1">복사</button>안녕하세요. 일본 오키나와에서 한국인 대상 다이빙 숍을 운영하고 있습니다. 한국 사업자등록번호는 없고 일본에 사업자로 등록되어 있습니다.
+
+1. 일본 사업자 서류로 카카오톡 비즈니스 채널 인증과 알림톡 발신 채널 등록이 가능한가요? 가능하다면 어떤 서류가 필요하고, 번역이나 공증이 필요한가요?
+2. 알림톡이 실패할 때 문자로 대신 보내는 기능을 해외 사업자도 쓸 수 있나요? (한국 발신번호 등록 조건)
+3. 예약 안내용 템플릿 3~4개(일정 승인·결제 안내, 예약 확정, 전날 픽업 안내, 취소·환불 안내)를 생각하고 있습니다. 버튼 링크는 자체 도메인 한 개입니다. 심사에 문제가 될 부분이 있을까요?
+4. 월 100건 안팎 발송 기준으로 건당 요금, 월 기본료, 선불 여부를 알려주세요.
+5. API로 발송할 수 있나요? (서버에서 직접 호출)</div>
+
+    <h3>결과에 따라</h3>
+    <div class="result">
+      <div class="y"><b>가능하면</b> — 설계 그대로 진행
+        <ul><li>채널 인증 → 템플릿 3~4개 심사 신청 (심사 기간 감안)</li><li>대행사 API 키를 서버 환경변수에 등록</li></ul></div>
+      <div class="n"><b>안 되면</b> — 고객 알림을 바꿈
+        <ul><li><b>이메일 알림</b> + 대화창에서 요청번호로 상태 확인 (가장 단순)</li><li><b>반자동</b>: 고객이 카카오톡 채널을 친구 추가하고, 강사가 채널 1:1 채팅으로 승인·결제 링크를 직접 보냄</li><li>휴대폰 번호 대신 <b>이메일 주소</b>를 받도록 대화 흐름 수정</li></ul></div>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="item">
+    <h2><span class="n">2</span>강사 카톡으로 "나에게 보내기"가 되나 <span class="pri p2">높음</span></h2>
+    <p class="why">새 예약 요청, 승인 링크, 확정 알림을 강사님 카카오톡으로 보내는 방법입니다. 알림톡과 달리 사업자 인증 없이 될 가능성이 높아 직접 테스트해 볼 수 있습니다.</p>
+
+    <h3>지금 알려진 것</h3>
+    <div class="known"><ul>
+      <li>"나에게 보내기"는 <b>로그인한 본인의 '나와의 채팅'</b>으로만 메시지를 보냅니다. 다른 사람에게는 못 보냅니다. 강사님 계정으로 연결하면 강사님에게 오는 구조입니다.</li>
+      <li>카카오 로그인 동의항목 중 <b>'카카오톡 메시지 전송'</b> 동의가 필요하고, 동의하지 않으면 권한 오류가 납니다.</li>
+      <li>비즈앱이 필요한지, 연결 토큰이 얼마나 유지되는지, 하루 발송 한도는 테스트하면서 공식 문서로 확인해야 합니다.</li>
+    </ul>
+    <p class="src">출처: <a href="https://developers.kakao.com/docs/latest/ko/kakaotalk-message/rest-api">카카오 메시지 REST API 문서</a> · <a href="https://devtalk.kakao.com/t/topic/151196">데브톡 동의 오류 사례</a> · <a href="https://devtalk.kakao.com/t/api/125967">데브톡 메시지 API 문의</a></p></div>
+
+    <h3>확인 방법 (강사님 카카오 계정으로)</h3>
+    <ol class="steps">
+      <li>Kakao Developers에 강사님 계정으로 로그인 → 애플리케이션 추가.</li>
+      <li>카카오 로그인 활성화 → Redirect URI에 테스트 주소 등록 (도메인을 사기 전이면 <code>http://localhost:3000/callback</code>).</li>
+      <li>동의항목에서 <b>카카오톡 메시지 전송</b>을 켤 수 있는지 확인. 여기서 비즈앱 전환을 요구하면 메모해 둡니다.</li>
+      <li>브라우저로 로그인·동의 → 받은 인가 코드로 토큰 발급 → 아래 명령으로 테스트 메시지 발송.</li>
+      <li>강사님 카톡 '나와의 채팅'에 링크 버튼이 달린 메시지가 오는지, 휴대폰에서 알림이 울리는지 확인.</li>
+      <li>토큰 문서에서 <b>토큰 유지 기간</b>과 갱신 방법을 확인하고, 문서에서 <b>하루 발송 한도</b>도 확인.</li>
+    </ol>
+    <pre>curl -X POST "https://kapi.kakao.com/v2/api/talk/memo/default/send" \
+  -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+  --data-urlencode 'template_object={
+    "object_type": "text",
+    "text": "[플레어 컨시어지] 새 예약 요청 FD-1234\n12/20(일) 케라마 2명 · 어드밴스드",
+    "link": { "web_url": "https://example.com", "mobile_web_url": "https://example.com" },
+    "button_title": "요청 보기"
+  }'</pre>
+    <p class="why" style="font-size:13px">토큰은 비밀번호처럼 다뤄 주세요. 채팅이나 코드 저장소에 붙여넣지 말고 터미널에서만 쓰세요. 원하시면 이 테스트를 같이 진행해 드릴게요.</p>
+
+    <h3>결과에 따라</h3>
+    <div class="result">
+      <div class="y"><b>되면</b> — 설계 그대로
+        <ul><li>서버가 토큰을 보관하고 주기적으로 갱신</li><li>갱신 실패 시 이메일로 알림</li></ul></div>
+      <div class="n"><b>안 되면</b> — 강사 알림을 바꿈
+        <ul><li>이메일 알림 (휴대폰 메일 앱 알림)</li><li>강사님이 일본에서 LINE을 쓰신다면 LINE 공식 계정 메시지</li><li>알림톡이 된다면 강사 번호로 알림톡</li></ul></div>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="item">
+    <h2><span class="n">3</span>Square(일본 계정)로 웹에서 어떤 결제를 받나 <span class="pri p2">높음</span></h2>
+    <p class="why">pen 디자인의 결제 카드에는 카드 · Apple Pay · 카카오페이 세 버튼이 있습니다. 일본 Square 계정이 웹에서 실제로 받을 수 있는 수단만 남겨야 합니다.</p>
+
+    <h3>지금 알려진 것</h3>
+    <div class="known"><ul>
+      <li><b>카드</b>: 일본 계정에서 Web Payments SDK로 받을 수 있습니다.</li>
+      <li><b>Apple Pay · Google Pay</b>: Square가 2025년 8월 일본 판매자 지원을 발표했습니다. 하지만 2025년 9월 개발자 포럼에 "Wallet is not available in this merchant country" 오류가 났다는 보고가 있어 직접 테스트가 필요합니다.</li>
+      <li><b>PayPay</b>: 매장 QR 결제로 안내되어 있고, 웹 결제 수단으로는 확인되지 않았습니다.</li>
+      <li><b>카카오페이</b>: Square 자료에서 찾지 못했습니다. 한국 결제 수단이라 일본 Square에서는 <b>지원되지 않을 가능성이 높습니다</b>. 결제 카드에서 빼는 것을 권합니다.</li>
+    </ul>
+    <p class="src">출처: <a href="https://developer.squareup.com/docs/international-development/japan">Square 일본 개발 안내</a> · <a href="https://developer.squareup.com/docs/changelog/webpaymentsdk/2025-08-20?preview=true">Web Payments SDK 변경 내역 (2025-08-20)</a> · <a href="https://developer.squareup.com/forums/t/apple-pay-google-pay-paypay-support-in-japan-with-web-payments-sdk/23844">개발자 포럼 (2025-09)</a> · <a href="https://developer.squareup.com/docs/international-development/regional-differences">지역별 차이</a></p></div>
+
+    <h3>확인 방법</h3>
+    <ol class="steps">
+      <li>지금 Square 결제 링크를 보내는 계정이 일본 계정인지, 온라인 결제가 켜져 있는지 확인.</li>
+      <li>Square Developer에서 같은 계정으로 앱을 만들고 Sandbox(테스트) 키 받기.</li>
+      <li>Web Payments SDK 예제로 <b>카드 폼</b>과 <b>Apple Pay 버튼</b>이 뜨는지 테스트 (Apple Pay는 iPhone Safari에서, 도메인 인증 필요).</li>
+      <li>테스트 결제 → 환불 API → 웹훅 수신까지 한 번씩 확인.</li>
+      <li>수수료율, 정산 주기, 엔화 결제를 원화 카드로 할 때 고객에게 어떻게 보이는지 확인.</li>
+    </ol>
+    <h3>Square 문의 문구 (일본 Square 지원팀, 영어)</h3>
+    <div class="ask" id="ask3"><button data-copy="ask3">Copy</button>Hello, I run a dive shop in Okinawa with a Square Japan account. I want to take booking deposits (JPY) inside my own website using the Web Payments SDK.
+1. Are Apple Pay and Google Pay available via the Web Payments SDK for Japanese sellers now? Any extra activation needed?
+2. Can PayPay or any other wallet be accepted via the Web Payments SDK online?
+3. Is KakaoPay supported in any way?
+4. Can I issue full refunds via the Refunds API for these payments?
+Thank you.</div>
+
+    <h3>결과에 따라</h3>
+    <div class="result">
+      <div class="y"><b>카드 + Apple Pay 되면</b>
+        <ul><li>결제 카드 버튼: 카드 · Apple Pay (+ Google Pay)</li><li>카카오페이 버튼은 pen 디자인에서 제거</li></ul></div>
+      <div class="n"><b>카드만 되면</b>
+        <ul><li>결제 카드는 카드 입력 하나만</li><li>또는 결제 카드 대신 Square 결제 링크 열기 (지금 방식)</li></ul></div>
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <div class="item">
+    <h2><span class="n">4</span>Vercel 요금제와 기존 빌드 <span class="pri p3">보통</span></h2>
+    <div class="known"><ul>
+      <li><b>무료(Hobby) 플랜은 비상업적 개인 용도만</b> 허용되므로, 영업 사이트는 Pro 플랜이 필요합니다.</li>
+      <li>Hobby의 Cron은 <b>하루 1회</b>만, 시간도 설정한 시각의 1시간 안에서 아무 때나 실행됩니다. Pro는 1분 단위까지 됩니다.</li>
+      <li>Vercel 문서에 따르면 Cron Jobs는 "Schedules"라는 기능으로 옮겨가는 중이라 이름이나 설정 방법이 바뀔 수 있습니다.</li>
+    </ul>
+    <p class="src">출처: <a href="https://vercel.com/docs/limits/fair-use-guidelines">Vercel 공정 사용 지침</a> · <a href="https://vercel.com/docs/cron-jobs/usage-and-pricing">Cron 사용량과 요금</a> · <a href="https://vercel.com/docs/plans/hobby">Hobby 플랜</a></p></div>
+    <h3>확인 방법</h3>
+    <ol class="steps">
+      <li>Pro 플랜 월 요금과 포함 사용량을 요금 페이지에서 확인하고 결제 주체 정하기.</li>
+      <li>이 저장소를 Vercel에 연결해 <b>테스트 배포</b>: 빌드 명령 <code>python3 build.py</code>, 출력 폴더 <code>_site</code>. 미리보기 주소에서 홈페이지가 지금과 같게 나오는지 확인. (같이 해 드릴 수 있습니다.)</li>
+      <li>DB(Neon Postgres)를 Vercel에서 연결할 때 무료 범위로 충분한지 확인.</li>
+    </ol>
+  </div>
+
+  <!-- 5 -->
+  <div class="item">
+    <h2><span class="n">5</span>도메인 <span class="pri p3">보통</span></h2>
+    <ol class="steps">
+      <li>도메인 이름 정하기 (예: <code>flaredive.com</code> — 실제로 비어 있는지 확인 필요).</li>
+      <li>등록업체 선택 후 구입. DNS 설정 권한을 누가 가질지 정하기.</li>
+      <li>등록 계정은 강사님 명의로 하고, 자동 갱신을 켜 두기 (만료되면 결제·알림 링크가 모두 끊김).</li>
+      <li>기존 <code>byunggilyou-cyber.github.io</code> 주소에서 새 도메인으로 넘어가게 할 방법 정하기.</li>
+    </ol>
+  </div>
+
+  <!-- 6 -->
+  <div class="item">
+    <h2><span class="n">6</span>강사 일정이 Google Calendar에 있나 <span class="pri p3">보통</span></h2>
+    <ol class="steps">
+      <li>강사님이 지금 예약·휴무를 어디에 적고 계신지 확인 (Google Calendar, 노트, 엑셀 등).</li>
+      <li>Google Calendar라면 예약 전용 캘린더 하나를 새로 만들고 서버용 계정에 공유할 수 있는지 확인.</li>
+      <li>다른 곳이라면 2단계에서 휴무 입력은 /admin 페이지로 대신하고, 캘린더 연동은 빼도 됩니다.</li>
+    </ol>
+    <p class="flag">공통: 고객 이름·휴대폰 번호를 받기 전에 개인정보 수집 동의 문구(수집 항목, 목적, 보관 기간)를 준비해야 합니다. 한국 고객 대상이라 한국 기준도 함께 확인하는 것을 권합니다.</p>
+  </div>
+
+  <!-- 7 -->
+  <div class="item">
+    <h2><span class="n">7</span>LLM 고르기 — Claude vs Gemini <span class="pri p3">보통</span></h2>
+    <div class="known"><ul>
+      <li>서버 구조는 같습니다. 두 회사 모두 도구 호출 · 스트리밍 · 프롬프트 캐시를 지원하고, 환경변수 <code>LLM_PROVIDER</code>로 바꿉니다.</li>
+      <li>가격(100만 토큰당 입력 / 출력): Claude Haiku 5.5 <b>$0.10 / $0.50</b> · Gemini 3.5 Flash-Lite <b>$0.30 / $2.50</b> · Gemini 3.8 Flash <b>$1.50 / $7.50</b> (2027.1.1부터, 그전에는 절반).</li>
+      <li>Gemini 무료 등급은 입력이 Google 제품 개선에 쓰입니다. 유료 등급은 쓰이지 않습니다.</li>
+    </ul>
+    <p class="src">출처: <a href="https://platform.claude.com/docs/en/about-claude/pricing">Claude API 가격</a> · <a href="https://ai.google.dev/gemini-api/docs/pricing">Gemini API 가격</a> (2026.12.08 확인)</p></div>
+    <h3>확인 방법</h3>
+    <ol class="steps">
+      <li>실제 손님 질문 30개 정도 모으기 — 카톡 상담 기록에서 가격, 초보 가능 여부, 픽업, 날씨 취소, "20일에 2명 케라마" 같은 예약 문장을 골고루.</li>
+      <li>같은 시스템 프롬프트(text.yml 내용)와 같은 도구 정의로 Claude Haiku 5.5, Gemini 3.5 Flash-Lite, Gemini 3.8 Flash에 돌려 보기. (같이 해 드릴 수 있습니다.)</li>
+      <li>비교할 것: text.yml에 없는 가격 · 규칙을 지어내지 않는가, 도구를 맞는 값으로 부르는가, 한국어가 자연스러운가, 첫 글자가 뜨는 속도, 대화 1건 실제 토큰 비용.</li>
+      <li>테스트에는 무료 등급을 써도 되지만 실제 손님 이름 · 전화번호는 넣지 않기.</li>
+    </ol>
+    <p class="flag">결과에 따라: 품질이 비슷하면 비용이 낮은 쪽(현재 가격으로는 Claude Haiku 5.5)을 기본으로. 한쪽이 지어내기나 도구 오류가 눈에 띄게 적으면 그쪽을 기본으로 두고, 다른 쪽은 장애 때 바꿔 쓸 예비로 키만 등록해 둡니다.</p>
+  </div>
+</main>
+</section>
+<script>
+/* ---- booking-chatbot.html ---- */
+(() => {
+
+(() => {
+  // ---------- Icons (lucide, same names as pen) ----------
+  const P = {
+    sparkles: '<path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96l-6.14 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/><path d="M20 3v4M22 5h-4M4 17v2M5 18H3"/>',
+    minus: '<path d="M5 12h14"/>', plus: '<path d="M5 12h14M12 5v14"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    "chevron-right": '<path d="m9 18 6-6-6-6"/>', "chevron-left": '<path d="m15 18-6-6 6-6"/>',
+    "arrow-up": '<path d="m5 12 7-7 7 7M12 19V5"/>', "arrow-right": '<path d="M5 12h14m-7-7 7 7-7 7"/>',
+    turtle: '<path d="m12 10 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a8 8 0 1 0-16 0v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3l2-4h4Z"/><path d="M4.82 7.9 8 10m7.18-2.1L12 10m4.93 0H20a2 2 0 0 1 0 4H2"/>',
+    backpack: '<path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM8 10h8M8 18h8"/><path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>',
+    "cloud-sun": '<path d="M12 2v2m-7.07.93 1.41 1.41M20 12h2m-2.93-7.07-1.41 1.41m-1.71 6.31a4 4 0 0 0-5.93-4.13"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/>',
+    bus: '<path d="M8 6v6m7-6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2s-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',
+    waves: '<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
+    timer: '<path d="M10 2h4m-2 12 3-3"/><circle cx="12" cy="14" r="8"/>',
+    lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    "map-pin": '<path d="M20 10c0 5-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+    sunrise: '<path d="M12 2v8m-7.07.93 1.41 1.41M2 18h2m16 0h2m-2.93-7.07-1.41 1.41M22 22H2M8 6l4-4 4 4m0 12a4 4 0 0 0-8 0"/>',
+    car: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+    "credit-card": '<rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/>',
+    smartphone: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
+    "message-circle": '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+    "shield-check": '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+  };
+  const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ""}</svg>`;
+  document.querySelectorAll("[data-i]").forEach((el) => el.insertAdjacentHTML("afterbegin", ic(el.dataset.i)));
+
+  // ---------- Data (content/text.yml) ----------
+  const PROGRAMS = [
+    { id: "kerama", name: "케라마 제도 펀다이빙", short: "케라마", price: 28000, slot: ["종일 · 보트 3회", "08:00 출항 · 수중 사진 포함"], fun: true },
+    { id: "main", name: "본섬 펀다이빙", short: "본섬", price: 25000, slot: ["2회 다이빙", "08:30 픽업"], fun: true, limited: true },
+    { id: "emmons", name: "USS 에몬즈", short: "에몬즈", price: 28000, slot: ["2회 다이빙", "08:00 출항"], fun: true, limited: true },
+    { id: "hedo", name: "헤도 곶", short: "헤도 곶", price: 33000, slot: ["종일 · 3회 다이빙", "07:00 픽업"], fun: true, limited: true },
+    { id: "ow", name: "PADI 오픈워터 코스", short: "오픈워터", price: 65000, from: true, slot: ["코스 1일차", "한국어 진행"] },
+    { id: "team", name: "프리다이빙 · 팀 투어", short: "팀 투어", price: null },
+  ];
+  const RENTAL = { none: ["필요 없음", 0], basic: ["기본 렌탈", 4000], full: ["풀 렌탈", 5000] };
+  const STAYS = ["호텔 아베스트 나하 국제거리", "알몬트 호텔 나하 현청앞", "마이 플레이스"];
+  const LEVELS = { OW: "오픈워터", AOW: "어드밴스드 이상", none: "자격증 없음" };
+  const DEPOSIT = 5000, MAX = 4; // pen: 2명 ¥10,000 → 1인 ¥5,000
+  const TODAY = new Date(2026, 11, 9);
+  const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
+  const PATTERN = [4, 3, 0, 4, 2, 4, 1, 4, 3, 0, 4];
+  const seatsLeft = (d) => (d < TODAY ? -1 : PATTERN[(d.getDate() * 5 + d.getMonth() * 3) % PATTERN.length]);
+
+  // ---------- State ----------
+  let s, timer;
+  const $ = (id) => document.getElementById(id);
+  const msgs = $("msgs");
+  const yen = (n) => "¥" + n.toLocaleString("ko-KR");
+  const dLabel = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일 (${DAYS[d.getDay()]})`;
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const h = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+
+  // ---------- Rendering ----------
+  function add(el) { msgs.appendChild(el); msgs.scrollTop = msgs.scrollHeight; return el; }
+  function me(text) { clearChips(); add(h(`<div class="me">${esc(text)}</div>`)); }
+  function divider(t) { add(h(`<div class="divider">${t}</div>`)); }
+  function pill(html, cls = "") { add(h(`<div class="pill ${cls}">${html}</div>`)); }
+  function say(text, opt = {}) {
+    s.busy = true;
+    const t = add(h(`<div class="typing"><span class="av" style="width:24px;height:24px;font-size:12px">${ic("sparkles")}</span><span class="dots"><i></i><i></i><i></i></span></div>`));
+    setTimeout(() => {
+      t.remove();
+      const row = h(`<div class="bot"><span class="av">${ic("sparkles")}</span><div class="bubble"><p></p></div></div>`);
+      row.querySelector("p").textContent = text;
+      const b = row.querySelector(".bubble");
+      [].concat(opt.extra ? opt.extra() : []).forEach((x) => b.appendChild(x));
+      add(row);
+      s.busy = false;
+      if (opt.chips) chips(opt.chips);
+      if (opt.then) opt.then();
+      msgs.scrollTop = msgs.scrollHeight;
+    }, 420 + Math.min(text.length * 5, 480));
+  }
+  function chips(list) {
+    clearChips();
+    list = list.filter((c) => !(c.only1 && s.stage >= 2));
+    if (!list.length) return;
+    const row = add(h(`<div class="chip-row"></div>`));
+    list.forEach((c) => {
+      const b = h(`<button class="chip ${c.cls || ""}">${c.icon ? ic(c.icon) : ""}${esc(c.t)}${c.sub ? `<small>${c.sub}</small>` : ""}</button>`);
+      b.onclick = () => { if (s.busy) return; me(c.t); c.go(); };
+      row.appendChild(b);
+    });
+  }
+  function clearChips() { msgs.querySelectorAll(".chip-row").forEach((r) => r.remove()); }
+  function setStage(n) {
+    if (n > s.stage) { s.stage = n; divider(["", "① 즉시 Q&A", "② 일정 & 요청", "③ 예약금 & 확정"][n]); }
+    const names = ["질문", "일정", "예약금"];
+    $("stepper").innerHTML = names.map((t, i) =>
+      `${i ? `<span class="ln ${i < s.stage ? "on" : ""}"></span>` : ""}<span class="st ${i < s.stage ? "on" : ""}"><i>${i + 1}</i>${t}</span>`).join("");
+  }
+
+  // ---------- Stage 1: Q&A ----------
+  const toBooking = { t: "일정 보기", icon: "arrow-right", cls: "dark", only1: true, go: () => startBooking() };
+  const ANSWERS = {
+    turtle: () => say("케라마의 아카 · 게루마 쪽이 거북이를 만날 확률이 높아요. 레벨에 맞춰 이런 포인트로 안내해 드려요:", {
+      extra: () => h(`<div class="picks">
+        <div class="pick"><span class="th" style="background-image:url(../images/a05.jpg)"></span><div><strong>아카 · 니시하마</strong><span>거북이 출현률 높음 · 수심 5–18m</span></div><span class="tag">거북이</span></div>
+        <div class="pick"><span class="th" style="background-image:url(../images/a13.jpg)"></span><div><strong>게루마 · 월 포인트</strong><span>연산호 &amp; 드롭오프 · 수심 10–30m</span></div><span class="tag">AOW 추천</span></div></div>`),
+      chips: [{ t: "케라마 vs 본섬?", go: () => ANSWERS.compare() }, { t: "날씨", go: () => ANSWERS.weather() }, toBooking],
+    }),
+    gear: () => say("장비는 빌리실 수 있어요. 수영복 · 수건 · 선크림만 챙기시면 돼요.\n· 기본 렌탈 ¥4,000 / 풀 렌탈 ¥5,000 (1일)\n· 2일차부터 ¥3,000 / ¥3,500\n사이즈(키 · 발 크기)만 미리 알려주세요.", {
+      chips: [{ t: "장비 사이즈", go: () => say("예약 요청 때 키와 발 크기를 적어 주시면 맞는 웻슈트와 핀을 준비해 둘게요.", { chips: [toBooking] }) }, toBooking],
+    }),
+    weather: () => say("내일 케라마는 다이빙하기 좋아 보여요. 출항 여부는 전날 저녁에 가이드가 최종 확인해요.", {
+      extra: () => h(`<div class="forecast">${ic("waves")}목 · 케라마 · 시야 25–30m · 파고 0.5m (시안 데이터)</div>`),
+      chips: [{ t: "기상 취소되면?", go: () => ANSWERS.refund() }, toBooking],
+    }),
+    pickup: () => say("네, 국제거리(고쿠사이도리) 주변은 무료 픽업 구역이에요. 아침에 호텔 로비로 모시러 가고, 다이빙 후 같은 곳에 내려드려요.", {
+      extra: () => h(`<div class="info-rows">
+        <div class="info-row"><span class="ic">${ic("map-pin")}</span><div><small>픽업 장소</small><b>국제거리 주변 호텔 로비 · 무료</b></div></div>
+        <div class="info-row"><span class="ic">${ic("sunrise")}</span><div><small>아침 픽업</small><b>07:30 – 08:30 · 전날 밤 정확한 시간 안내</b></div></div>
+        <div class="info-row"><span class="ic">${ic("car")}</span><div><small>드롭오프</small><b>16:00 – 17:00경 · 같은 장소</b></div></div></div>`),
+      chips: [{ t: "추천 숙소", go: () => say("장비 세척을 위해 욕조가 있는 개인실을 권해요.\n· " + STAYS.join("\n· "), { chips: [toBooking] }) }, toBooking],
+    }),
+    compare: () => say("처음이시면 케라마를 추천해요.\n· 케라마 제도 ¥28,000 — 보트 3회 · 픽업 · 수중 사진, 오픈워터 이상\n· 본섬 ¥25,000 / 에몬즈 ¥28,000 / 헤도 곶 ¥33,000 — 재방문 게스트 또는 4인 이상 팀", { chips: [toBooking] }),
+    refund: () => say("취소 규정이에요.\n· 기상 · 해상 악화로 취소되면 예약금 전액 환불\n· 투어 14일 전부터 게스트 사정 취소는 예약금 환불 불가\n· 전날 · 당일 취소는 투어 요금 전액 청구", { chips: [toBooking] }),
+    winter: () => say("오키나와는 1년 내내 다이빙할 수 있어요. 겨울에는 보트코트와 추가 웻슈트를 무료로 드려요.", { chips: [toBooking] }),
+    deposit: () => say("예약금은 1인 ¥5,000(총액에 포함)이에요. 가이드가 일정을 승인하면 이 창에서 카드 · Apple Pay · 카카오페이로 바로 결제할 수 있고, 잔금은 다이빙 당일에 내시면 돼요.", { chips: [toBooking] }),
+    card: () => say("카드 정보는 채팅으로 받지 않아요. 결제는 가이드 승인 후 열리는 결제 카드에서만 진행돼요."),
+  };
+  const INTENTS = [
+    [/카드\s*번호|\d{4}[- ]?\d{4}[- ]?\d{4}/, "card"], [/거북/, "turtle"], [/취소|환불|캔슬/, "refund"],
+    [/장비|렌탈|대여|사이즈/, "gear"], [/날씨|내일|시야|파도|파고/, "weather"], [/픽업|호텔|숙소|드롭/, "pickup"],
+    [/겨울|수온|추워/, "winter"], [/예약금|결제|잔금/, "deposit"], [/본섬|비교|vs|어디가/i, "compare"],
+    [/가이드|강사|사람|직접/, "human"], [/예약|일정|날짜|자리|가능한/, "book"],
+  ];
+
+  function welcome() {
+    say("안녕하세요, 플레어 AI 컨시어지예요 👋 다이빙 포인트, 장비, 날씨, 나하 픽업까지 무엇이든 물어보세요. 일정 요청과 예약금 결제도 여기서 할 수 있어요.", {
+      extra: () => [["turtle", "거북이는 어디서 볼 수 있나요?", "turtle"], ["backpack", "장비는 뭘 챙겨야 하나요?", "gear"], ["cloud-sun", "내일 케라마 괜찮을까요?", "weather"], ["bus", "호텔 픽업 되나요?", "pickup"]]
+        .map(([i, t, k]) => { const b = h(`<button class="sugg">${ic(i)}<span>${t}</span>${ic("chevron-right")}</button>`); b.onclick = () => { if (!s.busy) { me(t); ANSWERS[k](); } }; return b; }),
+    });
+  }
+
+  // ---------- Stage 2: schedule & request ----------
+  function startBooking() {
+    setStage(2);
+    say("좋아요! 어떤 프로그램으로 일정을 볼까요?", {
+      chips: PROGRAMS.map((p) => ({ t: p.short, sub: p.price ? yen(p.price) + (p.from ? "~" : "") : "상담", go: () => pickProgram(p) })),
+    });
+  }
+  function pickProgram(p) {
+    if (p.id === "team") return handoff("프리다이빙 · 팀 투어는 인원과 일정에 맞춰 요금을 따로 안내해요.");
+    s.d = { program: p };
+    if (!p.fun) { s.d.level = LEVELS.none; return showCalendar(); }
+    say("다이빙 자격증 등급을 알려 주세요. 여러 명이면 가장 낮은 등급 기준이에요.", {
+      chips: Object.entries(LEVELS).map(([k, t]) => ({ t, go: () => pickLevel(k) })),
+    });
+  }
+  function pickLevel(k) {
+    if (k === "none") return say("펀다이빙은 오픈워터 자격증이 필요해요. PADI 오픈워터 코스(¥65,000~, 한국어 진행)로 일정을 볼까요?", {
+      chips: [{ t: "오픈워터 코스로", go: () => pickProgram(PROGRAMS.find((p) => p.id === "ow")) }, { t: "가이드에게 직접 문의", go: () => handoff("자격증 없이 체험하는 방법도 가이드가 안내해 드릴 수 있어요.") }],
+    });
+    s.d.level = LEVELS[k];
+    showCalendar();
+  }
+
+  function showCalendar() {
+    const p = s.d.program;
+    const st = { y: 2026, m: 11, sel: null, n: 2 };
+    say(`${p.name}의 실시간 예약 현황이에요. 원하는 날짜를 선택해 주세요.`, {
+      extra: () => {
+        const box = h(`<div class="cal"></div>`);
+        const draw = () => {
+          const first = new Date(st.y, st.m, 1), last = new Date(st.y, st.m + 1, 0).getDate();
+          let cells = DAYS.map((d) => `<span class="wd">${d}</span>`).join("") + "<span></span>".repeat(first.getDay());
+          for (let d = 1; d <= last; d++) {
+            const date = new Date(st.y, st.m, d), l = seatsLeft(date);
+            const cls = l < 0 ? "past" : l === 0 ? "full" : l <= 2 ? "low" : "ok";
+            const sel = st.sel && +st.sel === +date ? " sel" : "";
+            cells += `<button class="day ${cls}${sel}" data-d="${d}" ${l <= 0 ? "disabled" : ""} aria-label="${d}일 ${l > 0 ? l + "자리" : "불가"}">${d}<i></i></button>`;
+          }
+          const l = st.sel ? seatsLeft(st.sel) : 0;
+          st.n = Math.min(st.n, l || st.n);
+          box.innerHTML = `
+            <div class="cal-head"><button data-nav="-1" ${st.m === 11 && st.y === 2026 ? "disabled" : ""} aria-label="이전 달">${ic("chevron-left")}</button><strong>${st.y}년 ${st.m + 1}월</strong><button data-nav="1" ${st.y === 2027 ? "disabled" : ""} aria-label="다음 달">${ic("chevron-right")}</button></div>
+            <div class="grid7">${cells}</div>
+            <div class="legend"><span style="--c:var(--lagoon)">예약 가능</span><span style="--c:var(--warn)">마감 임박</span><span style="--c:var(--off)">마감</span></div>
+            ${st.sel ? `<div class="selbox"><strong>${dLabel(st.sel)} · 남은 자리 ${l}</strong>
+              <div class="slot"><b>${p.slot[0]}</b><span>${p.slot[1]}</span></div>
+              <div class="divers"><span>인원 · ${s.d.level}</span><span class="counter"><button data-c="-1" ${st.n <= 1 ? "disabled" : ""} aria-label="인원 줄이기">${ic("minus")}</button>${st.n}명<button data-c="1" ${st.n >= l ? "disabled" : ""} aria-label="인원 늘리기">${ic("plus")}</button></span></div></div>` : ""}
+            <button class="btn-dark" data-ok ${st.sel ? "" : "disabled"}>이 날짜로 예약 요청 ${ic("arrow-right")}</button>`;
+        };
+        box.onclick = (e) => {
+          const b = e.target.closest("button"); if (!b || b.disabled || s.busy) return;
+          if (b.dataset.nav) { st.m += +b.dataset.nav; if (st.m > 11) { st.m = 0; st.y++; } if (st.m < 0) { st.m = 11; st.y--; } st.sel = null; }
+          else if (b.dataset.d) st.sel = new Date(st.y, st.m, +b.dataset.d);
+          else if (b.dataset.c) st.n += +b.dataset.c;
+          else if ("ok" in b.dataset) { box.classList.add("done"); return pickDate(st.sel, st.n); }
+          draw();
+        };
+        draw();
+        return box;
+      },
+      chips: [{ t: "가이드에게 직접 문의", go: () => handoff("원하는 날짜가 마감이어도 가이드가 방법을 찾아볼 수 있어요.") }],
+    });
+  }
+  function pickDate(date, n) {
+    Object.assign(s.d, { date, people: n });
+    me(`${dLabel(date)} ${s.d.program.slot[0]}, ${n}명으로 할게요!`);
+    if (s.d.program.limited && n < 4) return say(`${s.d.program.name}은(는) 재방문 게스트나 4인 이상 팀만 가능해요. 전에 플레어다이브와 다이빙하신 적 있나요?`, {
+      chips: [{ t: "네, 재방문이에요", go: () => { s.d.returning = true; askRental(); } },
+        { t: "처음이에요", go: () => { s.d.program = PROGRAMS[0]; say("그럼 처음 오시는 분께 가장 추천하는 케라마 제도 펀다이빙(¥28,000, 보트 3회)으로 바꿔 둘게요. 같은 날짜로 요청해요.", { then: askRental }); } }],
+    });
+    askRental();
+  }
+  function askRental() {
+    say("장비 렌탈이 필요하세요? (1인 1일 기준)", {
+      chips: Object.entries(RENTAL).map(([k, [t, p]]) => ({ t, sub: p ? yen(p) : "", go: () => { s.d.rental = k; askStay(); } })),
+    });
+  }
+  function askStay() {
+    say("어느 숙소에 묵으세요? 국제거리 주변은 호텔 로비에서 무료로 픽업해요. 목록에 없으면 숙소 이름을 써 주세요.", {
+      chips: STAYS.map((t) => ({ t, go: () => setStay(t) })).concat([{ t: "아직 미정", go: () => setStay("미정") }]),
+      then: () => (s.expect = "stay"),
+    });
+  }
+  function setStay(v) { s.expect = null; s.d.stay = v; askContact(); }
+  function askContact() {
+    say("마지막으로 대표자 이름과 휴대폰 번호를 알려 주세요. 승인 · 확정 알림을 카카오 알림톡으로 보내드려요.\n예) 김바다 / 010-1234-5678", { then: () => { s.expect = "contact"; $("text").focus(); } });
+  }
+  function sendRequest() {
+    const d = s.d, p = d.program;
+    say("가이드에게 일정 요청을 보냈어요. 승인되면 이 창과 카카오톡으로 알려드려요.", {
+      extra: () => h(`<div class="kv">
+        <div><span>일정</span><b>${dLabel(d.date)}</b></div>
+        <div><span>플랜</span><b>${p.name} · ${p.slot[0]}</b></div>
+        <div><span>인원</span><b>${d.people}명 · ${d.level}${d.returning ? " · 재방문" : ""}</b></div>
+        <div><span>렌탈</span><b>${RENTAL[d.rental][0]}</b></div>
+        <div><span>픽업</span><b>${esc(d.stay)}</b></div>
+        <div><span>연락처</span><b>${esc(d.contact)}</b></div></div>`),
+      then: () => setTimeout(() => { pill(`${ic("check")} 가이드 유병길 · 일정 승인 (시안)`, "ok"); checkout(); }, 1600),
+    });
+  }
+
+  // ---------- Stage 3: deposit & confirm ----------
+  function checkout() {
+    setStage(3);
+    const d = s.d, p = d.program, r = RENTAL[d.rental][1];
+    const total = (p.price + r) * d.people, dep = DEPOSIT * d.people;
+    say(`가이드가 ${dLabel(d.date)} 일정을 확인했어요 ✅ 예약금을 결제하시면 바로 확정됩니다.`, {
+      extra: () => {
+        const card = h(`<div class="checkout">
+          <div class="co-top">
+            <div class="co-title"><b>PAY BOOKING DEPOSIT</b><span class="hold">${ic("timer")}<span data-t>15:00</span> 동안 자리 홀드</span></div>
+            <div class="co-sum">
+              <div><span>일정</span><b>${dLabel(d.date)} · ${p.slot[1].split(" · ")[0]}</b></div>
+              <div><span>플랜</span><b>${p.name}</b></div>
+              <div><span>인원</span><b>${d.people}명 · ${d.level}</b></div>
+              <div><span>렌탈</span><b>${RENTAL[d.rental][0]}</b></div>
+              <div><span>픽업</span><b>${esc(d.stay)}</b></div></div>
+            <div class="co-rule"></div>
+            <div class="co-amt"><div><small>지금 결제할 예약금 (1인 ${yen(DEPOSIT)})</small><strong>${yen(dep)}</strong></div>
+              <div class="rest">총 ${yen(total)}${p.from ? "~" : ""}<br>당일 잔금 ${yen(total - dep)}${p.from ? "~" : ""}</div></div>
+          </div>
+          <div class="co-pay"><small>결제 수단</small>
+            <div class="methods"><button class="on">${ic("credit-card")}카드</button><button>${ic("smartphone")}Apple Pay</button><button>${ic("message-circle")}카카오페이</button></div>
+            <button class="btn-lagoon" data-pay>${ic("lock")}예약금 결제하기 · ${yen(dep)}</button>
+            <div class="foot">${ic("shield-check")}안전 결제 · 확정 알림은 카카오톡으로 보내드려요</div></div></div>`);
+        card.querySelectorAll(".methods button").forEach((b) => (b.onclick = () => { card.querySelectorAll(".methods button").forEach((x) => x.classList.toggle("on", x === b)); }));
+        let left = 15 * 60;
+        clearInterval(timer);
+        timer = setInterval(() => {
+          left--;
+          card.querySelector("[data-t]").textContent = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
+          if (left <= 0) { clearInterval(timer); card.classList.add("done"); say("홀드 시간이 지났어요. 자리가 남아 있으면 다시 잡아 드릴게요.", { chips: [{ t: "다시 홀드", go: checkout }] }); }
+        }, 1000);
+        card.querySelector("[data-pay]").onclick = () => { if (s.busy) return; clearInterval(timer); card.classList.add("done"); paid(); };
+        return card;
+      },
+      chips: [{ t: "환불 규정 보기", go: () => ANSWERS.refund() }, { t: "가이드에게 직접 문의", go: () => handoff("결제 전에 궁금한 점이 있으시군요.") }],
+    });
+  }
+  function paid() {
+    clearChips();
+    pill(`${ic("check")} 결제 완료 (시안 · 실제 결제 없음)`, "ok");
+    const id = "FD-" + String(Date.now()).slice(-6);
+    say(`예약이 확정됐어요 🎉 예약 번호 ${id}\n확정 알림을 카카오톡으로 보냈어요. 다이빙 전날 밤 정확한 픽업 시간을 알려드릴게요.`, {
+      chips: [s.d.rental === "none" ? { t: "장비 대여 추가", go: () => say("가이드에게 렌탈 추가를 전달했어요. 사이즈(키 · 발 크기)를 알려주세요.") } : null,
+        { t: "환불 규정 보기", go: () => ANSWERS.refund() }, { t: "가이드에게 직접 문의", go: () => handoff("무엇이든 편하게 물어보세요.") }].filter(Boolean),
+    });
+  }
+
+  function handoff(reason) {
+    const d = s.d || {}, parts = [d.program && d.program.name, d.date && dLabel(d.date), d.people && d.people + "명"].filter(Boolean);
+    say(`${reason}\n가이드 유병길님께 연결해 드릴게요.${parts.length ? `\n지금까지 내용(${parts.join(" · ")})도 함께 전달해요.` : ""}`, {
+      chips: [{ t: "카카오톡으로 상담하기", cls: "kakao", go: () => say("(시안) 실제로는 대화 요약이 담긴 채로 카카오톡 채널이 열립니다.") }],
+    });
+  }
+
+  // ---------- Free text ----------
+  $("form").onsubmit = (e) => {
+    e.preventDefault();
+    const t = $("text").value.trim();
+    if (!t || s.busy) return;
+    $("text").value = "";
+    const isCard = /\d{4}[- ]?\d{4}[- ]?\d{4}/.test(t);
+    me(isCard ? "••••••••" : t);
+    if (isCard) return ANSWERS.card();
+    if (s.expect === "contact") { s.expect = null; s.d.contact = t; return sendRequest(); }
+    if (s.expect === "stay" && !INTENTS.some(([re]) => re.test(t))) return setStay(t);
+    const hit = INTENTS.find(([re]) => re.test(t));
+    if (!hit) return say("그 부분은 가이드가 정확히 답해 드릴 수 있어요. 전달해 드릴까요?", { chips: [{ t: "가이드에게 직접 문의", go: () => handoff("네, 질문을 그대로 전달할게요.") }, toBooking] });
+    if (hit[1] === "human") return handoff("네, 가이드에게 바로 연결해 드릴게요.");
+    if (hit[1] === "book") return s.stage < 2 ? startBooking() : say("지금 예약 요청을 진행하고 있어요. 위에서 이어서 골라 주세요.");
+    ANSWERS[hit[1]]();
+  };
+
+  // ---------- Shell ----------
+  function reset() {
+    clearInterval(timer);
+    s = { stage: 1, busy: false, d: null, expect: null };
+    msgs.innerHTML = "";
+    setStage(1);
+    welcome();
+  }
+  const stage = $("stage");
+  const open = (book) => {
+    stage.classList.remove("closed");
+    const go = () => (s.busy ? setTimeout(go, 150) : s.stage < 2 && (me("예약"), startBooking()));
+    if (book) go();
+  };
+  const shut = () => stage.classList.add("closed");
+  $("min").onclick = shut; $("close").onclick = shut;
+  $("launcher").onclick = () => open(false);
+  $("mAsk").onclick = () => open(false);
+  $("mBook").onclick = () => open(true);
+  const view = (mob) => { stage.classList.toggle("mob", mob); stage.classList.toggle("desk", !mob); $("vMob").classList.toggle("on", mob); $("vDesk").classList.toggle("on", !mob); shut(); };
+  $("vDesk").onclick = () => view(false);
+  $("vMob").onclick = () => view(true);
+  $("reset").onclick = () => { stage.classList.remove("closed"); reset(); };
+  reset();
+})();
+
+})();
+/* ---- system-architecture.html ---- */
+(() => {
+
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function defs(svg) {
+  const d = el("defs", {}, svg);
+  for (const [id, c] of [["ar", "#3A4651"], ["arL", "#8A949C"], ["arH", "#C77A1E"]]) {
+    const m = el("marker", { id: id + svg.id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, d);
+    el("path", { d: "M0,0 L10,5 L0,10 z", fill: c }, m);
+  }
+}
+function lines(svg, x, y, arr, opt = {}) {
+  arr.forEach((t, i) => el("text", { x, y: y + i * (opt.lh || 17), "font-size": i === 0 && opt.bold !== false ? (opt.size || 13.5) : (opt.small || 11.5), "font-weight": i === 0 && opt.bold !== false ? 700 : 400, fill: i === 0 ? "#1F2A33" : "#5E6873", "text-anchor": opt.anchor || "start" }, svg, t));
+}
+const STY = {
+  cust: ["#EEF5FF", "#6E98CF"], srv: ["#FFFFFF", "#1C244B"], mod: ["#F5F7F8", "#CBD3D9"], db: ["#FFF8E6", "#D9A93F"],
+  ext: ["#F5F6F7", "#A3ACB3"], inst: ["#FFF1E6", "#E39B3A"], dns: ["#F1F7F1", "#6FA77A"],
+};
+function box(svg, b) {
+  const [f, s] = STY[b.k];
+  el("rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10, fill: f, stroke: s, "stroke-width": b.k === "srv" ? 2 : 1.4 }, svg);
+  lines(svg, b.x + 12, b.y + 22, b.t);
+}
+function arrow(svg, a) {
+  const kind = a.human ? "arH" : a.dash ? "arL" : "ar";
+  el("path", { d: a.d, fill: "none", stroke: a.human ? "#C77A1E" : a.dash ? "#8A949C" : "#3A4651", "stroke-width": 1.6, "stroke-dasharray": a.dash || a.human ? "6 5" : "", "marker-end": `url(#${kind}${svg.id})`, ...(a.bi ? { "marker-start": `url(#${kind}${svg.id})` } : {}) }, svg);
+  if (a.l) el("text", { x: a.lx, y: a.ly, "font-size": 12, "font-weight": 600, fill: a.human ? "#A8621A" : "#1C244B", "text-anchor": a.a || "middle", class: "lbl" }, svg, a.l);
+}
+
+// ---------- Overview ----------
+(() => {
+  const s = document.getElementById("overview"); defs(s);
+  const B = [
+    { k: "dns", x: 30, y: 20, w: 250, h: 70, t: ["도메인 · DNS", "예: flaredive.com (구입 필요)", "→ Vercel 하나로 연결"] },
+    { k: "cust", x: 30, y: 120, w: 250, h: 120, t: ["고객 브라우저", "홈페이지 + AI 컨시어지 위젯", "결제 카드 안에 Square 결제창", "(카드 정보는 Square로 직접)"] },
+    { k: "srv", x: 380, y: 80, w: 440, h: 420, t: ["우리 서버 · Vercel"] },
+    { k: "mod", x: 395, y: 120, w: 410, h: 46, t: ["홈페이지 (정적)", "build.py 결과물 · GitHub에 커밋하면 자동 배포"] },
+    { k: "mod", x: 395, y: 176, w: 200, h: 66, t: ["/api/chat", "LLM 호출 · 도구 실행", "지식: text.yml"] },
+    { k: "mod", x: 605, y: 176, w: 200, h: 66, t: ["/api/… 예약 API", "달력 · 요청 · 상태 · 결제", "금액 · 자리 계산"] },
+    { k: "mod", x: 395, y: 252, w: 200, h: 56, t: ["/admin", "강사 승인 페이지"] },
+    { k: "mod", x: 605, y: 252, w: 200, h: 56, t: ["/api/webhooks/square", "결제 결과 수신"] },
+    { k: "mod", x: 395, y: 318, w: 200, h: 66, t: ["알림 모듈", "알림톡 · 나에게 보내기", "실패 시 이메일"] },
+    { k: "mod", x: 605, y: 318, w: 200, h: 66, t: ["Vercel Cron", "전날 안내 · 만료 정리", "카카오 토큰 갱신"] },
+    { k: "db", x: 395, y: 394, w: 410, h: 62, t: ["Neon Postgres — 예약 원장 (유일한 원본)", "요청 · 상태 · 인원 · 연락처 · 금액 · 대화 기록"] },
+    { k: "ext", x: 930, y: 80, w: 240, h: 70, t: ["Square", "결제 · 환불 · 웹훅", "카드 · Apple Pay"] },
+    { k: "ext", x: 930, y: 190, w: 240, h: 70, t: ["LLM API", "Claude 또는 Gemini", "답변 · 도구 호출"] },
+    { k: "ext", x: 930, y: 300, w: 240, h: 70, t: ["Google Calendar", "강사 휴무 입력", "가예약 · 확정 표시"] },
+    { k: "cust", x: 30, y: 570, w: 250, h: 80, t: ["고객 카카오톡", "알림톡 수신", "채널 1:1 상담"] },
+    { k: "ext", x: 380, y: 570, w: 210, h: 80, t: ["알림톡 발송 대행사", "→ 카카오 비즈메시지", "(휴대폰 번호로 발송)"] },
+    { k: "ext", x: 610, y: 570, w: 210, h: 80, t: ["카카오 메시지 API", "'나에게 보내기'", "(강사 계정 1회 연결)"] },
+    { k: "inst", x: 930, y: 570, w: 240, h: 80, t: ["강사 카카오톡 (휴대폰)", "새 요청 · 확정 알림", "승인 링크 · 1:1 상담"] },
+  ];
+  B.forEach((b) => box(s, b));
+  el("text", { x: 400, y: 478, "font-size": 11.5, fill: "#5E6873" }, s, "비밀키(Anthropic/Gemini · Square · Kakao · 알림톡 · Google)는 Vercel 환경변수에만");
+  const A = [
+    { d: "M280,55 L560,55 L560,80", dash: 1, l: "DNS: 도메인 → Vercel", lx: 420, ly: 48 },
+    { d: "M280,143 L380,143", l: "페이지", lx: 330, ly: 136 },
+    { d: "M280,190 L380,190", bi: 1, l: "① 대화", lx: 330, ly: 183 },
+    { d: "M280,225 L380,225", bi: 1, l: "② 예약 API", lx: 330, ly: 218 },
+    { d: "M820,115 L930,115", bi: 1, l: "⑦ 결제·웹훅", lx: 875, ly: 108 },
+    { d: "M820,225 L930,225", bi: 1, l: "③ 도구 호출", lx: 875, ly: 218 },
+    { d: "M820,335 L930,335", bi: 1, l: "④ 휴무·가예약", lx: 875, ly: 328 },
+    { d: "M485,500 L485,570", l: "⑥ 고객 알림", lx: 493, ly: 540, a: "start" },
+    { d: "M715,500 L715,570", l: "⑤ 강사 알림", lx: 723, ly: 540, a: "start" },
+    { d: "M380,610 L280,610" },
+    { d: "M820,610 L930,610" },
+    { d: "M1050,570 L1050,535 L790,535 L790,500", dash: 1, l: "⑤′ 승인 링크 열기", lx: 920, ly: 528 },
+    { d: "M155,570 L155,240", dash: 1, l: "⑥′ 이어하기 링크", lx: 163, ly: 410, a: "start" },
+    { d: "M155,650 L155,705 L1050,705 L1050,650", human: 1, bi: 1, l: "카카오톡 채널 1:1 상담 — 사람 ↔ 사람 (시스템 밖, 대화 요약만 전달)", lx: 600, ly: 699 },
+  ];
+  A.forEach((a) => arrow(s, a));
+})();
+
+// ---------- Sequence diagrams ----------
+const LANES = {
+  C: ["고객 위젯", "cust"], S: ["서버 (Vercel)", "srv"], A: ["LLM", "ext"], G: ["Google Calendar", "ext"],
+  Q: ["Square", "ext"], K: ["고객 카카오톡", "cust"], I: ["강사 카카오톡 · /admin", "inst"], D: ["DB (Postgres)", "db"],
+};
+function seq(id, lanes, steps) {
+  const s = document.getElementById(id); defs(s);
+  const W = 1120, x0 = 120, x1 = W - 90, gap = (x1 - x0) / (lanes.length - 1);
+  const X = {}; lanes.forEach((k, i) => (X[k] = x0 + i * gap));
+  let y = 74;
+  const rows = steps.map((st) => { const n = st[2].split("\n").length; const h = 22 + n * 15 + (st[0] === st[1] ? 8 : 0); const r = { st, y: y + n * 15, h }; y += h; return r; });
+  const H = y + 20;
+  s.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  lanes.forEach((k) => {
+    const [name, kind] = LANES[k], [f, c] = STY[kind], bw = Math.min(160, gap - 14);
+    el("line", { x1: X[k], x2: X[k], y1: 50, y2: H - 8, stroke: "#D3D9DE", "stroke-width": 1.4, "stroke-dasharray": "3 4" }, s);
+    el("rect", { x: X[k] - bw / 2, y: 10, width: bw, height: 38, rx: 8, fill: f, stroke: c, "stroke-width": kind === "srv" ? 2 : 1.4 }, s);
+    el("text", { x: X[k], y: 34, "font-size": 13, "font-weight": 700, fill: "#1F2A33", "text-anchor": "middle" }, s, name);
+  });
+  rows.forEach(({ st, y }, i) => {
+    const [f, t, label, opt = ""] = st, dash = opt.includes("link"), human = opt.includes("human");
+    const ls = label.split("\n");
+    el("circle", { cx: 22, cy: y - 4, r: 10, fill: "#1C244B" }, s);
+    el("text", { x: 22, y: y, "font-size": 11, "font-weight": 700, fill: "#fff", "text-anchor": "middle" }, s, i + 1);
+    if (f === t) {
+      const x = X[f];
+      el("path", { d: `M${x},${y - 6} h28 v14 h-26`, fill: "none", stroke: "#3A4651", "stroke-width": 1.5, "marker-end": `url(#ar${id})` }, s);
+      ls.forEach((l, j) => el("text", { x: x + 36, y: y + 4 - (ls.length - 1 - j) * 15, "font-size": 12.5, fill: "#1F2A33", class: "lbl" }, s, l));
+    } else {
+      arrow(s, { d: `M${X[f]},${y} L${X[t]},${y}`, dash, human });
+      const mx = (X[f] + X[t]) / 2;
+      ls.forEach((l, j) => el("text", { x: mx, y: y - 7 - (ls.length - 1 - j) * 15, "font-size": 12.5, fill: "#1F2A33", "text-anchor": "middle", class: "lbl" }, s, l));
+    }
+  });
+}
+
+seq("seqA", ["C", "S", "A", "D"], [
+  ["C", "S", "질문 + 대화 ID"],
+  ["S", "A", "지식(text.yml) + 규칙 + 대화 내용"],
+  ["A", "S", "답변 스트리밍 (필요하면 도구 호출)"],
+  ["S", "C", "답변 표시"],
+  ["S", "D", "대화 기록 저장 (30일 뒤 삭제)"],
+]);
+seq("seqB", ["C", "S", "D", "G", "I"], [
+  ["C", "S", "달력 열기 (12월)"],
+  ["S", "G", "강사 휴무 · 개인 일정 읽기"],
+  ["S", "D", "날짜별 예약 인원 읽기"],
+  ["S", "S", "남은 자리 = 4 − 예약 인원 (휴무일은 0)"],
+  ["S", "C", "달력 (남은 자리 · 마감 임박)"],
+  ["C", "S", "날짜 · 인원 · 레벨 · 렌탈 · 숙소\n이름 · 휴대폰 · 알림톡 동의"],
+  ["S", "D", "요청 저장 status=requested\n자리 가예약 (승인 대기 24시간)"],
+  ["S", "G", "'가예약' 일정 추가"],
+  ["S", "I", "나에게 보내기: 새 요청 FD-1234\n+ 승인 링크"],
+  ["S", "C", "\"요청 보냄 · 승인되면 알림톡\""],
+]);
+seq("seqC", ["I", "S", "D", "K", "C"], [
+  ["I", "S", "승인 링크 열기 (1회용 링크 + PIN)", "link"],
+  ["S", "I", "요청 상세 · AI 대화 요약\n· 다이빙 공백 등 표시"],
+  ["I", "S", "승인 + 픽업 시간 입력\n(또는 다른 날짜 제안 · 거절)"],
+  ["S", "D", "status=approved\n결제 마감 = 24시간 뒤"],
+  ["S", "K", "알림톡 '일정 승인 · 예약금 결제'\n+ 이어하기 버튼"],
+  ["K", "C", "버튼 → 도메인/?resume=토큰", "link"],
+  ["C", "S", "상태 조회"],
+  ["S", "C", "3단계 결제 카드 표시"],
+]);
+seq("seqD", ["C", "Q", "S", "D", "G", "K", "I"], [
+  ["C", "S", "결제 카드 열기 → 15분 홀드 시작"],
+  ["C", "Q", "카드 입력 (Square 결제창)\n우리 서버는 카드번호를 못 봄"],
+  ["Q", "C", "결제 토큰"],
+  ["C", "S", "토큰 + 요청 ID"],
+  ["S", "Q", "결제 생성 · 금액은 서버가 계산\n(멱등 키로 이중 결제 방지)"],
+  ["Q", "S", "결제 성공"],
+  ["S", "D", "status=confirmed"],
+  ["S", "G", "가예약 → 확정"],
+  ["S", "K", "알림톡 '예약 확정 FD-1234'"],
+  ["S", "I", "나에게 보내기: '확정'"],
+  ["S", "C", "확정 화면"],
+  ["Q", "S", "웹훅: 결제 결과 재확인\n(창을 닫아도 확정 처리)"],
+]);
+seq("seqE", ["I", "S", "D", "Q", "K"], [
+  ["S", "S", "Vercel Cron 매일 20시"],
+  ["S", "D", "내일 확정 예약 조회"],
+  ["S", "K", "알림톡 '내일 07:45 픽업 · 숙소 로비'"],
+  ["I", "S", "/admin: 기상 취소", "link"],
+  ["S", "Q", "예약금 전액 환불"],
+  ["S", "D", "status=cancelled_weather · 자리 해제"],
+  ["S", "K", "알림톡 '기상 취소 · 전액 환불'"],
+  ["S", "D", "결제 마감 지난 요청 → expired · 가예약 해제\n(조회할 때마다 확인 + 매일 정리)"],
+  ["S", "S", "카카오 토큰 갱신 · 실패 시 강사에게 이메일"],
+]);
+seq("seqF", ["C", "S", "A", "I", "K"], [
+  ["C", "S", "'가이드에게 직접 문의'"],
+  ["S", "A", "대화 요약 요청"],
+  ["A", "S", "요약 (요청번호 · 날짜 · 인원 · 질문)"],
+  ["S", "I", "나에게 보내기: 상담 요청 + 요약"],
+  ["S", "C", "요약 복사 + 채널 채팅 링크"],
+  ["C", "K", "카카오톡 채널 1:1 채팅 열기", "link"],
+  ["K", "I", "사람끼리 상담 (시스템 밖)", "human"],
+]);
+
+// ---------- State machine ----------
+(() => {
+  const s = document.getElementById("states"); defs(s);
+  const S = [
+    { k: "ext", x: 30, y: 30, w: 200, h: 64, t: ["요청됨 requested", "자리 가예약 · 승인 대기"] },
+    { k: "ext", x: 320, y: 30, w: 200, h: 64, t: ["승인됨 approved", "가예약 · 결제 대기 24시간"] },
+    { k: "cust", x: 610, y: 30, w: 200, h: 64, t: ["확정 confirmed", "자리 확정 · 캘린더 확정"] },
+    { k: "mod", x: 900, y: 30, w: 190, h: 64, t: ["완료 completed", "다이빙 후"] },
+    { k: "mod", x: 30, y: 180, w: 200, h: 64, t: ["거절 declined", "자리 해제"] },
+    { k: "mod", x: 320, y: 180, w: 200, h: 64, t: ["만료 expired", "자리 해제"] },
+    { k: "inst", x: 610, y: 180, w: 280, h: 64, t: ["취소 cancelled", "기상: 전액 환불 · 게스트: 규정대로"] },
+  ];
+  S.forEach((b) => box(s, b));
+  [
+    { d: "M230,62 L320,62", l: "강사 승인", lx: 275, ly: 55 },
+    { d: "M520,62 L610,62", l: "예약금 결제", lx: 565, ly: 55 },
+    { d: "M810,62 L900,62", l: "다이빙 날", lx: 855, ly: 55 },
+    { d: "M130,94 L130,180", l: "강사 거절", lx: 138, ly: 142, a: "start" },
+    { d: "M200,94 L360,180", l: "24시간 승인 없음", lx: 300, ly: 128, a: "end" },
+    { d: "M420,94 L420,180", l: "24시간 결제 없음", lx: 428, ly: 142, a: "start" },
+    { d: "M710,94 L710,180", l: "기상 · 게스트 취소", lx: 718, ly: 142, a: "start" },
+  ].forEach((a) => arrow(s, a));
+})();
+
+})();
+/* ---- verification-checklist.html ---- */
+(() => {
+
+document.querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => {
+  const box = document.getElementById(b.dataset.copy).cloneNode(true);
+  box.querySelector("button").remove();
+  navigator.clipboard.writeText(box.textContent.trim()).then(() => { b.textContent = "복사됨"; setTimeout(() => (b.textContent = b.dataset.copy === "ask3" ? "Copy" : "복사"), 1500); });
+});
+
+})();
+(() => {
+  const panels = [...document.querySelectorAll(".tab-panel")];
+  const names = panels.map((p) => p.dataset.tab);
+  function show(hash) {
+    let name = decodeURIComponent(hash || ""), target = null;
+    if (!names.includes(name)) {
+      target = name && document.getElementById(name);
+      const panel = target && target.closest(".tab-panel");
+      name = panel ? panel.dataset.tab : names[0];
+    }
+    panels.forEach((p) => (p.hidden = p.dataset.tab !== name));
+    document.querySelectorAll(".dz-tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === name));
+    if (target) target.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || e.defaultPrevented) return;
+    e.preventDefault();
+    const hash = a.getAttribute("href").slice(1);
+    show(hash);
+    try { history.pushState(null, "", "#" + hash); } catch (_) {}
+  });
+  window.addEventListener("popstate", () => show(location.hash.slice(1)));
+  show(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>
