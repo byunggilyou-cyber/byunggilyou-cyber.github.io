@@ -82,7 +82,7 @@ body { margin: 0; font-family: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif
 #t-chat .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #t-chat .tools div { background: var(--mist); border-radius: 10px; padding: 14px 16px; font-size: 13px; }
 #t-chat .tools code { display: block; font-weight: 600; margin-bottom: 2px; }
-#t-chat .phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+#t-chat .phases { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 #t-chat .phases div { border-top: 3px solid var(--line); padding-top: 14px; font-size: 14px; }
 #t-chat .phases div:first-child { border-color: var(--lagoon); }
 #t-chat .phases strong { color: var(--abyss); display: block; margin-bottom: 4px; }
@@ -444,6 +444,7 @@ body { margin: 0; font-family: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif
       <div><strong>1단계 · Q&amp;A + 요청서</strong>1·2단계 대화. 달력은 강사가 막아 둔 날만 표시, 요청서는 카카오톡으로 전달.</div>
       <div><strong>2단계 · 캘린더 연동</strong>실시간 남은 자리, 가예약, 15분 홀드.</div>
       <div><strong>3단계 · 채팅 안 결제</strong>가이드 승인 버튼 → Square 결제 카드 → 확정 알림.</div>
+      <div><strong>공개 · 도메인 연결</strong>3단계까지 테스트 주소(…vercel.app)에서 만든 뒤, 도메인을 연결하고 한 번에 공개.</div>
     </div>
   </section>
 </div>
@@ -528,6 +529,7 @@ body { margin: 0; font-family: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif
         <tr><td>기존 주소</td><td><code>byunggilyou-cyber.github.io</code> → 새 도메인으로 이동 안내</td><td>공유된 링크·검색 결과 유지. 검색엔진에 새 주소 등록</td></tr>
       </tbody>
     </table>
+    <p class="note"><b>연결 시점:</b> 개발하는 동안은 Vercel이 주는 테스트 주소(<code>프로젝트이름.vercel.app</code>)를 쓰고, 도메인 연결은 마지막 공개 단계에서 합니다. 단, 알림톡 템플릿 버튼에는 심사받은 링크만 쓸 수 있으므로 <b>도메인 이름 결정과 구입은 2단계(알림톡) 전에</b> 해 두고 그 도메인으로 템플릿을 심사받습니다.</p>
     <p class="note">다른 방법: 홈페이지는 GitHub Pages에 두고 <code>api.도메인</code>만 Vercel로 연결해도 됩니다. 이 경우 서버에 CORS 허용 설정이 추가로 필요합니다.</p>
   </section>
 
@@ -604,7 +606,7 @@ body { margin: 0; font-family: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif
     <table>
       <thead><tr><th>항목</th><th>요금</th><th>이 규모의 월 추정</th><th>메모</th></tr></thead>
       <tbody>
-        <tr><td>Vercel Pro</td><td>월 $20 (배포 권한 1명, 사용량 크레딧 $20 포함)</td><td><b>$20</b></td><td>영업 사이트는 Hobby(무료) 사용 불가. 데이터 전송 1TB · CPU 4시간 포함이라 이 규모는 크레딧 안. 배포 권한이 필요한 사람을 늘리면 1명당 월 $20</td></tr>
+        <tr><td>Vercel Pro</td><td>월 $20 (배포 권한 1명, 사용량 크레딧 $20 포함)</td><td><b>$20</b></td><td>실제 손님을 받는 영업 사이트는 Hobby(무료) 사용 불가. 개발 · 테스트는 Hobby로 시작하고 공개 직전 Pro로 전환. 데이터 전송 1TB · CPU 4시간 포함이라 이 규모는 크레딧 안. 배포 권한이 필요한 사람을 늘리면 1명당 월 $20</td></tr>
         <tr><td>DNS</td><td>별도 요금 없음</td><td>$0</td><td>Vercel DNS 사용. 이메일 수신은 Vercel이 하지 않으므로 메일이 필요하면 MX 레코드만 다른 서비스로</td></tr>
         <tr><td>도메인 (.com)</td><td>Pro는 첫해 무료, 이후 연 약 $11</td><td>$0 → 월 약 $1</td><td>2년째부터 매년 갱신. 자동 갱신 켜 둘 것</td></tr>
         <tr><td>Claude API — Haiku 5.5 (기본)</td><td>100만 토큰당 입력 $0.10 · 출력 $0.50</td><td><b>약 $5</b></td><td>대화 1건 ≈ 6턴, 입력 3만 · 출력 5천 토큰(생각 포함) → 건당 약 $0.005. 선불 크레딧이라 Console에서 월 사용 한도를 걸어 둠</td></tr>
@@ -615,20 +617,19 @@ body { margin: 0; font-family: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif
         <tr><td>Neon Postgres</td><td>무료 플랜으로 시작</td><td>$0</td><td>예약 · 대화 기록 수준은 무료 한도 안. 대화 기록을 30일 뒤 지우는 정책도 용량을 줄임</td></tr>
         <tr><td>Google Calendar API</td><td>무료</td><td>$0</td><td>강사 Google 계정 그대로 사용</td></tr>
         <tr><td>카카오 "나에게 보내기" · 카카오톡 채널</td><td>무료</td><td>$0</td><td>강사 알림 · 1:1 상담</td></tr>
-        <tr><td>알림톡 (2단계부터)</td><td>건당 과금, 대행사 견적 필요 (보통 1건 십 원대)</td><td>약 ₩2,000 ~ 3,000</td><td>예약 1건당 약 4통(접수 · 결제 안내 · 확정 · 전날 안내) × 40건 + 거절 · 만료 안내. 일본 사업자 가능 여부가 먼저 (<a href="#checklist">사전 확인 목록</a>)</td></tr>
-        <tr><td>Square 결제 수수료 (3단계부터)</td><td>온라인 카드 결제액의 약 3.6% (확인 필요)</td><td>약 ¥14,400</td><td>예약금 ¥10,000 × 3.6% = 건당 ¥360. 월 고정비 없음. 기상 취소로 환불할 때 수수료가 돌려지는지 Square에 확인</td></tr>
+        <tr><td>알림톡 (공개 후)</td><td>건당 과금, 대행사 견적 필요 (보통 1건 십 원대)</td><td>약 ₩2,000 ~ 3,000</td><td>예약 1건당 약 4통(접수 · 결제 안내 · 확정 · 전날 안내) × 40건 + 거절 · 만료 안내. 일본 사업자 가능 여부가 먼저 (<a href="#checklist">사전 확인 목록</a>)</td></tr>
+        <tr><td>Square 결제 수수료 (공개 후)</td><td>온라인 카드 결제액의 약 3.6% (확인 필요)</td><td>약 ¥14,400</td><td>예약금 ¥10,000 × 3.6% = 건당 ¥360. 월 고정비 없음. 기상 취소로 환불할 때 수수료가 돌려지는지 Square에 확인</td></tr>
         <tr><td>백업 이메일</td><td>발송 서비스 무료 한도</td><td>$0</td><td>카카오 알림이 실패할 때만 쓰므로 무료 한도로 충분</td></tr>
       </tbody>
     </table>
 
     <h3>합계</h3>
     <table>
-      <thead><tr><th>단계</th><th>월 고정 · 사용량</th><th>건당</th></tr></thead>
+      <thead><tr><th>시기</th><th>월 고정 · 사용량</th><th>건당</th></tr></thead>
       <tbody>
-        <tr><td>1단계</td><td>약 <b>$25</b> (Vercel $20 + Claude Haiku $5)</td><td>—</td></tr>
-        <tr><td>2단계</td><td>약 <b>$27</b> (+ 알림톡 약 ₩3,000)</td><td>—</td></tr>
-        <tr><td>3단계</td><td>약 <b>$27</b></td><td>예약금 결제액의 약 3.6%</td></tr>
-        <tr><td>2년째부터</td><td>위 금액 + 도메인 월 약 $1</td><td>—</td></tr>
+        <tr><td>개발 중 (1~3단계)</td><td>월 몇 달러 이하 (Vercel Hobby $0 · Claude 테스트 호출 · Square 테스트 모드 $0 · 알림톡 테스트 발송 소액)</td><td>—</td></tr>
+        <tr><td>도메인 구입 (2단계 전)</td><td>연 약 $11 (Pro 전에 사므로 첫해 무료 혜택 없음)</td><td>—</td></tr>
+        <tr><td>공개 후</td><td>약 <b>$27</b> (Vercel Pro $20 + Claude Haiku $5 + 알림톡 약 ₩3,000) + 도메인 월 약 $1</td><td>예약금 결제액의 약 3.6%</td></tr>
       </tbody>
     </table>
     <p class="note">합계는 Claude Haiku 5.5 기준입니다. Gemini 3.5 Flash-Lite로 바꾸면 월 약 $15, Gemini 3.8 Flash면 약 $45 ~ 80이 더해집니다. Claude를 Sonnet 5.5로 올리면 월 $60 ~ 110이 더해져 가장 큰 항목이 됩니다. 대화가 늘어도 Haiku 기준 1,000건당 약 $5씩만 늘어납니다. 금액이 크게 바뀌는 것은 대화 수, 모델 선택, 알림톡 단가 세 가지입니다.</p>
@@ -638,13 +639,15 @@ body { margin: 0; font-family: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif
   <section>
     <h2>단계별로 붙이는 순서</h2>
     <table>
-      <thead><tr><th>단계</th><th>붙이는 연결</th><th>그동안의 운영</th></tr></thead>
+      <thead><tr><th>단계</th><th>붙이는 연결</th><th>끝나면 되는 것</th><th>수업</th></tr></thead>
       <tbody>
-        <tr><td>1단계</td><td>도메인 · Vercel 이전, ① 대화 · ③ LLM, 요청 저장 → ⑤ 강사 카톡 알림, F. 사람에게 넘기기</td><td>달력은 "요청"만 받고, 자리 확인 · 결제 링크는 강사가 지금처럼 직접</td></tr>
-        <tr><td>2단계</td><td>④ Google Calendar, 남은 자리 달력, /admin 승인, ⑥ 알림톡</td><td>승인 후 Square 결제 링크는 아직 수동</td></tr>
-        <tr><td>3단계</td><td>⑦ 대화창 안 Square 결제, 웹훅 자동 확정, Cron 전날 안내 · 기상 취소 환불</td><td>전 과정 자동, 강사는 승인만</td></tr>
+        <tr><td>1단계</td><td>Vercel 이전(테스트 주소), ① 대화 · ③ LLM, 요청 저장 → ⑤ 강사 카톡 알림, F. 사람에게 넘기기</td><td>대화창에서 질문하고 예약 요청. 자리 확인 · 결제 링크는 강사가 직접</td><td>2~5강</td></tr>
+        <tr><td>2단계</td><td>④ Google Calendar, 남은 자리 달력, /admin 승인, ⑥ 알림톡 (도메인 구입 후 템플릿 심사)</td><td>남은 자리를 보고 고르고, 승인 결과를 알림톡으로. 결제 링크는 아직 수동</td><td>6~7강</td></tr>
+        <tr><td>3단계</td><td>⑦ 대화창 안 Square 결제(테스트 모드), 웹훅 자동 확정, Cron 전날 안내 · 만료 정리 · 기상 취소 환불</td><td>전 과정 자동, 강사는 승인만</td><td>8~9강</td></tr>
+        <tr><td>공개</td><td>도메인 연결(DNS · HTTPS), 카카오 Redirect URI · Square 웹훅 · Apple Pay 도메인을 새 주소로, Vercel Pro 전환, Square 실결제 전환, 공개 전 점검</td><td>실제 손님 받기. 기존 github.io 주소에서 새 주소로 안내</td><td>10강</td></tr>
       </tbody>
     </table>
+    <p class="note">공개 전까지는 테스트 주소에서만 돌리고, 실제 예약은 지금처럼 카카오톡으로 받습니다. 단계마다 손님에게 열지 않는 이유는, 중간에 주소가 바뀌면 이미 공유된 링크와 보낸 알림 링크가 끊기기 때문입니다. 수업 순서는 <a href="lesson-01-design.html#roadmap">과외 1강의 로드맵</a>과 같습니다.</p>
   </section>
 </main>
 </section>
@@ -810,6 +813,7 @@ Thank you.</div>
   <div class="item">
     <h2><span class="n">5</span>도메인 <span class="pri p3">보통</span></h2>
     <ol class="steps">
+      <li><b>시점:</b> 이름 결정과 구입은 2단계 알림톡 템플릿 심사 전, 연결은 마지막 공개 단계에서.</li>
       <li>도메인 이름 정하기 (예: <code>flaredive.com</code> — 실제로 비어 있는지 확인 필요).</li>
       <li>등록업체 선택 후 구입. DNS 설정 권한을 누가 가질지 정하기.</li>
       <li>등록 계정은 강사님 명의로 하고, 자동 갱신을 켜 두기 (만료되면 결제·알림 링크가 모두 끊김).</li>
