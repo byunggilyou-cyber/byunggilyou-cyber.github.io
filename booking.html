@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오키나와 다이빙 예약 · 나하 픽업 안내 - 플레어다이브</title>
+<meta name="description" content="공석 확인부터 예약 확정까지 4단계. 나하 국제거리 주변 숙소 픽업, 하루 일정, 예상 요금을 안내합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="hd">
+  <a class="logo" href="index.html"><img src="img/logo.jpg" alt="FLARE Dive&amp;Travel" width="126" height="43"><small>유병길 강사</small></a>
+  <nav aria-label="메인 메뉴"><a href="about.html">소개</a><a href="tour.html">다이빙 투어</a><a href="price.html" class="price">가격안내</a><a href="booking.html" aria-current="page">예약하기</a><a href="column.html">칼럼</a><a href="faq.html">FAQ</a></nav>
+  <a class="btn kakao" href="http://pf.kakao.com/_zFlZd/chat"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.48 3 2 6.58 2 11c0 2.85 1.86 5.35 4.66 6.77-.15.53-.97 3.4-1 3.63 0 0-.02.17.09.24.11.06.24.01.24.01.32-.04 3.7-2.43 4.28-2.84.56.08 1.14.12 1.73.12 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>문의하기</a>
+</div></header>
+<main>
+<div class="pt"><div class="wrap"><h1>예약하기</h1><p>공석 확인부터 예약 확정까지의 흐름과 당일 일정, 픽업 안내입니다.</p></div></div>
+<section class="band plan" id="avail"><div class="wrap">
+  <div class="head"><h2>공석 달력</h2><p>날짜를 누르면 그날 가능한 프로그램이 나옵니다. 1인 강사가 하루 한 팀만 안내하므로, 다른 투어가 있는 날은 마감으로 표시됩니다.</p></div>
+  <div class="avail" data-src="avail-sample.json" data-product="all"></div>
+</div></section>
+<section class="band"><div class="wrap">
+  <h2>예약 흐름</h2>
+  <ol class="steps">
+    <li><b>공석 확인</b><br><span class="c" style="font-size:14px;color:#555">위 <a href="#avail" style="color:var(--teal-d)">공석 달력</a>을 보고 <a href="http://pf.kakao.com/_zFlZd/chat" style="color:var(--teal-d)">카카오톡</a>으로 날짜, 인원, 코스를 알려 주십시오.</span></li>
+    <li><b>예약 양식 작성</b><br><span style="font-size:14px;color:#555">레벨, 마지막 다이빙 시기, 렌탈 사이즈 등. 작성 전에 <a href="health.html" style="color:var(--teal-d)">건강 체크리스트</a>를 확인해 주십시오.</span></li>
+    <li><b>예약금 결제</b><br><span style="font-size:14px;color:#555">인원 × ¥20,000 결제 링크(Square)를 메일로 보내 드립니다.</span></li>
+    <li><b>예약 확정</b><br><span style="font-size:14px;color:#555">결제 확인 후 확정 메일과 안내문을 보내 드립니다.</span></li>
+  </ol>
+  <div class="links" style="margin-top:16px"><a class="l" href="refund.html">환불 정책</a><a class="l" href="health.html">다이버 건강 체크리스트</a></div>
+</div></section>
+<section class="band plan" id="plan"><div class="wrap">
+  <div class="head"><h2>예상 요금 계산</h2><p>날짜별 공석은 위 공석 달력에서 확인하실 수 있습니다.</p></div>
+  <form class="card" id="calc" onsubmit="return false" style="max-width:640px">
+    <label for="c-course">코스</label>
+    <select id="c-course"></select>
+    <div class="row">
+      <div><label for="c-date">날짜</label><input type="date" id="c-date" value="2027-05-15"></div>
+      <div><label for="c-n">인원</label><input type="number" id="c-n" min="1" max="12" value="2"></div>
+      <div><label for="c-r">풀렌탈 인원</label><input type="number" id="c-r" min="0" max="12" value="1"></div>
+    </div>
+    <label class="chk" id="c-privrow"><input type="checkbox" id="c-priv"> 프라이빗 가이드 (그룹당 +¥10,000)</label>
+    <div class="sum" id="c-sum" aria-live="polite"></div>
+    <div class="cta-row"><a class="btn kakao" href="http://pf.kakao.com/_zFlZd/chat"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.48 3 2 6.58 2 11c0 2.85 1.86 5.35 4.66 6.77-.15.53-.97 3.4-1 3.63 0 0-.02.17.09.24.11.06.24.01.24.01.32-.04 3.7-2.43 4.28-2.84.56.08 1.14.12 1.73.12 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>이 내용으로 문의하기</a></div>
+  </form>
+</div></section>
+<section class="band" id="day"><div class="wrap bsum">
+  <div>
+    <h2>하루 일정</h2>
+    <p class="note">케라마 제도 보트 다이빙 기준입니다. 보트에서 3회 다이빙 후 돌아오며, 중도 하선은 불가합니다. 본섬 지역은 이동 거리에 따라 픽업 시간과 일정이 달라집니다.</p>
+    <p class="note">대략적인 일정이며, 현지 상황에 따라 일부 변경될 수 있습니다.</p>
+  </div>
+  <ol class="sched">
+    <li><b>07:00</b><span>나하 숙소 픽업</span></li>
+    <li><b>07:30</b><span>항구 도착, 장비 세팅 및 다이빙 브리핑</span></li>
+    <li><b>08:00</b><span>케라마 제도로 출항</span></li>
+    <li><b>09:00</b><span>케라마 도착, 1회 다이빙</span></li>
+    <li><b>10:00</b><span>포인트 이동, 2회 다이빙</span></li>
+    <li><b>11:00</b><span>보트에서 점심 식사</span></li>
+    <li><b>12:00</b><span>3회 다이빙</span></li>
+    <li><b>14:30</b><span>항구 도착, 로그 작성</span></li>
+    <li><b>15:30</b><span>숙소 드롭</span></li>
+  </ol>
+</div></section>
+<section class="band plan" id="pickup"><div class="wrap bsum">
+  <div class="box" style="background:#fff"><h3>픽업 가능 지역</h3><p>나하 국제거리 주변 숙소</p></div>
+  <div class="box" style="background:#fff"><h3>추천 숙소</h3><p>픽업이 편리한 국제거리 주변 숙소입니다. 이름을 누르면 구글 지도가 열립니다.</p><ul class="hotels"><li><a href="https://maps.app.goo.gl/fv5Pz4wspKC5cGJx9" rel="noopener" target="_blank">호텔 아베스트 나하 코쿠사이도오리</a></li><li><a href="https://maps.app.goo.gl/gPDKEZthrLavDnVVA" rel="noopener" target="_blank">알몬트 호텔 나하 겐초마에</a></li><li><a href="https://maps.app.goo.gl/4jNj14BUwER7gUhV8" rel="noopener" target="_blank">호텔 그레이스리 나하</a></li><li><a href="https://maps.app.goo.gl/xiFQZgSc6AHDCKHQ8" rel="noopener" target="_blank">호텔 콜렉티브</a></li><li><a href="https://maps.app.goo.gl/kyNPUSa92k4MefGU8" rel="noopener" target="_blank">HOTEL LANTANA Naha Kokusai Street</a></li><li><a href="https://maps.app.goo.gl/qGm2rxyKvRrPsPQG7" rel="noopener" target="_blank">호텔 JAL시티 나하</a></li><li><a href="https://maps.app.goo.gl/BX1RFiaJvR8bbqNC7" rel="noopener" target="_blank">호텔 아트 스테이 나하</a></li><li><a href="https://maps.app.goo.gl/FZGes7kuFwzHBTd88" rel="noopener" target="_blank">JR 규슈 호텔 블라섬 나하</a></li><li><a href="https://maps.app.goo.gl/g8JfAhFstn5wJv4d7" rel="noopener" target="_blank">STRATA Naha</a></li><li>마이플레이스 게스트하우스</li></ul><p class="note" style="margin-top:0">그 외 숙소도 가능하지만, 픽업·드롭 가능 여부는 카카오톡으로 문의해 주십시오.</p><p>픽업은 대체로 오전 7시 전후로 이른 편이라 호텔 조식은 어려울 수 있습니다. 전날 편의점에서 아침과 점심을 준비해 두시길 권합니다.</p></div>
+</div></section>
+</main>
+<footer class="band"><div class="wrap">
+  <div><b>FLARE DIVE · 유병길</b><p style="margin-top:6px">PADI IDC Staff Instructor #261547<br>오키나와 케라마·본섬 보트 다이빙</p></div>
+  <div><b>문의</b><a href="http://pf.kakao.com/_zFlZd/chat">카카오톡 채팅</a><a href="https://page.line.me/203zwhso">LINE</a><a href="https://www.instagram.com/flare_dive_travel/">Instagram</a><a href="mailto:padi261547@gmail.com">이메일</a></div>
+  <div><b>더 보기</b><a href="https://blog.naver.com/flaredive">네이버 블로그</a><a href="https://www.youtube.com/channel/UCfcu0dgi0GXDbDYLTdf3WcA">YouTube</a><a href="column.html">칼럼</a><a href="faq.html">FAQ</a><a href="refund.html">환불 정책</a><a href="health.html">다이버 건강 체크리스트</a></div>
+</div></footer>
+<div class="mbar" aria-label="빠른 메뉴"><a class="btn kakao" href="http://pf.kakao.com/_zFlZd/chat"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.48 3 2 6.58 2 11c0 2.85 1.86 5.35 4.66 6.77-.15.53-.97 3.4-1 3.63 0 0-.02.17.09.24.11.06.24.01.24.01.32-.04 3.7-2.43 4.28-2.84.56.08 1.14.12 1.73.12 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>카카오톡 문의</a><a class="btn sub" href="price.html">가격 보기</a></div>
+<script>
+{
+const C=[
+ {id:'kerama',n:'케라마 제도 (보트 3회)',p:25000,min:1,single:5000,priv:10000}];
+const $=s=>document.getElementById(s);
+const yen=v=>'¥'+v.toLocaleString('ko-KR');
+$('c-course').innerHTML=C.map(c=>`<option value="${c.id}">${c.n} · ${yen(c.p)}</option>`).join('');
+const calc=()=>{
+  const c=C.find(x=>x.id===$('c-course').value);
+  const n=Math.max(1,Math.min(12,parseInt($('c-n').value,10)||1));
+  const r=Math.max(0,Math.min(n,parseInt($('c-r').value,10)||0));
+  $('c-privrow').style.display=c.priv?'flex':'none';
+  const priv=c.priv&&$('c-priv').checked?c.priv:0;
+  const single=c.single&&n===1&&!priv?c.single:0;
+  const base=c.p*n,rent=r*5000,tot=base+single+priv+rent,dep=n*20000;
+  let h=`<div><span>${c.n} × ${n}명</span><span class="n">${yen(base)}</span></div>`;
+  if(single)h+=`<div><span>싱글차지 (합류자 발생 시 없음)</span><span class="n">${yen(single)}</span></div>`;
+  if(priv)h+=`<div><span>프라이빗 가이드</span><span class="n">${yen(priv)}</span></div>`;
+  if(rent)h+=`<div><span>풀렌탈 × ${r}명</span><span class="n">${yen(rent)}</span></div>`;
+  h+=`<div class="tot"><span>합계</span><span class="n">${yen(tot)}</span></div>`;
+  h+=`<div><span>예약금 (${n}명 × ¥20,000)</span><span class="n">${yen(dep)}</span></div>`;
+  if(n<c.min)h+=`<p class="warn">${c.min}명부터 출발하는 코스입니다. 다른 예약자와의 합류 여부는 문의해 주십시오.</p>`;
+  $('c-sum').innerHTML=h;
+};
+['c-course','c-n','c-r','c-priv'].forEach(id=>$(id).addEventListener('input',calc));
+calc();
+}
+</script><script src="avail.js" defer></script>
+</body>
+</html>
