@@ -324,6 +324,7 @@ header nav a[aria-current]{font-weight:700;box-shadow:inset 0 -2px 0 var(--navy)
 .av-detail p{margin:0 0 10px}
 .av-detail .s{font-weight:500}.av-detail .s-open{color:var(--teal-d)}.av-detail .s-ask{color:#7a5c00}.av-detail .s-closed{color:#888}
 .av-foot{margin-top:12px;font-size:13px;color:var(--mute)}
+.av-warn{margin:10px 0;padding:10px 12px;border-left:3px solid var(--teal);background:#f2fafb;color:var(--navy);font-size:14px}
 .av-legend{display:flex;gap:14px;list-style:none;padding:0;margin:0 0 6px}
 .av-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .av-legend .s-open{background:#e3f5f7;box-shadow:inset 0 0 0 1px var(--teal)}.av-legend .s-ask{background:#fff4cc;box-shadow:inset 0 0 0 1px #e0b400}.av-legend .s-closed{background:#f1f1f1;box-shadow:inset 0 0 0 1px #ccc}

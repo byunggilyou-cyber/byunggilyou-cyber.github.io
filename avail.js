@@ -103,7 +103,8 @@
     var detail = el('div', 'av-detail'); detail.setAttribute('aria-live', 'polite'); root.appendChild(detail);
     var foot = el('div', 'av-foot',
       '<ul class="av-legend"><li><i class="s-open"></i>예약 가능</li><li><i class="s-ask"></i>문의 필요</li><li><i class="s-closed"></i>마감</li></ul>' +
-      '<p>4인 이상 팀 투어는 날짜와 관계없이 카카오톡으로 일정 문의를 받습니다(휴무일 제외).<br>공석은 실시간과 다를 수 있습니다. 예약은 카카오톡 확인 후 확정됩니다.<br>' + fmtUpdated(data.updated) + '</p>');
+      '<p class="av-warn">실제 공석은 캘린더와 다를 수 있습니다.</p>' +
+      '<p>4인 이상 팀 투어는 날짜와 관계없이 카카오톡으로 일정 문의를 받습니다(휴무일 제외).<br>예약은 카카오톡 확인 후 확정됩니다.<br>' + fmtUpdated(data.updated) + '</p>');
     root.appendChild(foot);
 
     function shift(n) {
