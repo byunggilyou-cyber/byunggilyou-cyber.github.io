@@ -1,57 +1,25 @@
-# Flare Dive 홈페이지
+# Flare Dive 홈페이지 (새 시안)
 
 공개 주소: https://byunggilyou-cyber.github.io
 
-## 무엇을 어디서 고치는가
-
-| 바꾸고 싶은 것 | 고칠 파일 |
-|---|---|
-| 문구, 요금, FAQ, 숙소, 연락처, 카카오톡 링크 | `content/text.yml` |
-| 어떤 사진을 어디에 쓸지 | `content/images.yml` |
-| 사진 파일 추가 | `images` 폴더에 올리기 |
-| 색, 글꼴, 간격 (디자인) | `style.css` |
-| 페이지 구조 (섹션 추가 등) | `templates/index.html` |
-
-대부분의 수정은 **`content/text.yml`과 `content/images.yml` 두 파일**만 고치면 됩니다.
-
-## 고치는 순서 (GitHub 웹사이트에서)
-
-1. 고칠 파일(예: `content/text.yml`)을 엽니다.
-2. 오른쪽 위 연필 아이콘(Edit)을 누릅니다.
-3. 따옴표(" ") 안의 글자만 고칩니다.
-4. 초록색 **Commit changes** 버튼을 누릅니다.
-5. 1~2분 뒤 홈페이지에 자동으로 반영됩니다.
-
-진행 상황은 저장소 상단 **Actions** 탭에서 볼 수 있습니다. 초록색 체크는 성공, 빨간색 X는 실패입니다. 실패하면 대부분 따옴표가 빠졌거나 줄 앞 칸(들여쓰기)이 어긋난 경우입니다.
-
-## 사진 바꾸는 순서
-
-1. `images` 폴더를 열고 **Add file → Upload files**로 사진을 올립니다. 파일 이름은 영문과 숫자로 합니다.
-2. `content/images.yml`에서 바꿀 자리의 `file:` 값을 새 파일 이름으로 고칩니다.
-3. Commit changes를 누릅니다.
+아직 시안입니다. 검색엔진에 노출되지 않도록 `robots.txt`로 막아 두었습니다. 정식으로 열 때 이 파일을 지웁니다.
 
 ## 파일 구성
 
 ```
-content/
-  text.yml        문구
-  images.yml      사진 지정
-images/           사진 파일
-templates/
-  index.html      홈페이지 틀 (문구·사진이 들어갈 자리)
+*.html            완성된 페이지 (메인, 소개, 다이빙 투어, 가격, 예약, 칼럼, FAQ, 환불 정책, 건강 체크리스트)
 style.css         디자인
-site.js           휴대폰 메뉴 동작
-build.py          문구 + 사진 + 틀을 합쳐 홈페이지를 만드는 프로그램
-.github/workflows/deploy.yml   저장할 때마다 build.py를 자동 실행하는 설정
+avail.js          공석 달력
+avail-sample.json 공석 달력 견본 데이터 (샵 계정 웹 앱 주소가 정해지면 교체)
+faq-data.js       FAQ 문구
+img/              사진
+src/              페이지를 만드는 프로그램 (build.py, columns.py, tours.py, policy.py)
 ```
 
-완성된 홈페이지 파일(`index.html`)은 저장소에 두지 않고, 저장할 때마다 자동으로 만들어집니다.
+## 고치는 방법
 
-## 내 컴퓨터에서 미리 보기 (선택)
+문구와 요금은 `src` 폴더의 프로그램 안에 있습니다. 수정은 Claude에게 말씀하시면 프로그램을 고치고 페이지를 다시 만들어 올립니다.
 
-```
-pip install pyyaml jinja2
-python build.py
-```
+직접 만들 때는 `python3 src/build.py`를 실행하면 저장소 맨 위의 `.html`과 `style.css`가 새로 만들어집니다.
 
-`_site/index.html`을 브라우저로 열면 됩니다.
+main에 저장하면 1~2분 뒤 공개 주소에 자동으로 반영됩니다. 진행 상황은 저장소 상단 **Actions** 탭에서 볼 수 있습니다.
