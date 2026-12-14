@@ -1,6 +1,6 @@
-# content/text.yml · content/images.yml 등을 저장하면
-# 홈페이지를 자동으로 다시 만들어 GitHub Pages에 공개합니다.
-name: 홈페이지 자동 생성
+# main에 올린 html·css·js·사진을 GitHub Pages로 공개합니다.
+# tools 폴더(시안 생성 스크립트)는 공개하지 않습니다.
+name: 홈페이지 공개
 
 on:
   push:
@@ -21,11 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install pyyaml jinja2
-      - run: python build.py
+      - run: |
+          mkdir _site
+          cp *.html *.css *.js *.json robots.txt _site/
+          cp -r img _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
