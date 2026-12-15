@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="robots" content="noindex">
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="vendor/pdf-lib.min.js"></script>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif;background:#f3f6f9;color:#1d2733;font-size:16px}
+  header{background:#0b4f8a;color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center}
+  header b{font-size:17px} header small{opacity:.8}
+  main{max-width:720px;margin:0 auto;padding:16px}
+  .card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  h2{font-size:20px;margin:0 0 12px} h3{font-size:17px;margin:12px 0 8px}
+  label.opt{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #d5dde6;border-radius:10px;margin:8px 0;background:#fff}
+  label.opt input{width:22px;height:22px;flex:none;margin-top:1px}
+  label.opt.on{border-color:#0b4f8a;background:#eef5fc}
+  input[type=text],input[type=email],input[type=tel],input[type=date]{width:100%;padding:12px;border:1px solid #c9d3de;border-radius:8px;font-size:16px;margin:4px 0 10px}
+  .btn{display:block;width:100%;padding:15px;border:0;border-radius:10px;background:#0b4f8a;color:#fff;font-size:17px;font-weight:600;margin-top:10px}
+  .btn.sec{background:#e3e9f0;color:#1d2733} .btn:disabled{background:#a9b8c8}
+  .row{display:flex;gap:8px} .row>*{flex:1}
+  .yn{display:flex;gap:8px;margin:6px 0 14px} .yn button{flex:1;padding:12px;border-radius:8px;border:1px solid #c9d3de;background:#fff;font-size:16px}
+  .yn button.y.on{background:#c0392b;color:#fff;border-color:#c0392b} .yn button.n.on{background:#1e824c;color:#fff;border-color:#1e824c}
+  .strip{width:100%;border:1px solid #e1e6ec;border-radius:6px;display:block;margin-top:6px}
+  .qt{font-size:16px;line-height:1.55;margin:14px 0 6px}
+  .qt b{color:#0b4a8b;margin-right:6px}
+  details.orig summary{font-size:13px;color:#6b7785;cursor:pointer;margin-top:4px}
+  .doc{border:1px solid #d5dde6;border-radius:8px;background:#fafbfc}
+  .doc img{width:100%;display:block;border-bottom:1px solid #ddd}
+  .paper{background:#fff;padding:18px 16px;font-size:15px;line-height:1.7;color:#111;text-align:left;word-break:keep-all;overflow-wrap:anywhere}
+  .paper h1{font-size:19px;text-align:center;margin:6px 0 10px;line-height:1.35}
+  .paper h2{font-size:15.5px;margin:18px 0 6px;padding:6px 10px;background:#1d2b3a;color:#fff;border-radius:3px;line-height:1.4;text-align:left}
+  .paper p{margin:0 0 10px}
+  .paper p.num{padding-left:1.6em;text-indent:-1.6em}
+  .paper u.fill{text-decoration:none;border-bottom:1.5px solid #333;padding:0 6px;font-weight:600;color:#0a2a6a}
+  .paper .blank{display:inline-block;min-width:5em;border-bottom:1px solid #333}
+  .doc .txt{padding:14px;line-height:1.6;font-size:15px;background:#fff}
+  .sigwrap{border:2px dashed #9fb3c8;border-radius:10px;background:#fff;position:relative;margin-top:8px}
+  .sigwrap canvas{width:100%;height:170px;display:block;touch-action:none}
+  .sigwrap .hint{position:absolute;left:12px;top:8px;color:#9aa8b6;font-size:13px;pointer-events:none}
+  .clear{font-size:14px;padding:6px 10px;border:1px solid #c9d3de;border-radius:6px;background:#fff;margin-top:6px}
+  .warn{background:#fff4e5;border:1px solid #f0b44c;border-radius:10px;padding:12px;margin:10px 0}
+  .stop{background:#fdecea;border:2px solid #c0392b;border-radius:12px;padding:18px}
+  .stop h2{color:#c0392b}
+  .muted{color:#6b7a89;font-size:14px}
+  .progress{height:5px;background:#d5dde6} .progress div{height:5px;background:#f0b44c;width:0}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header><b>FLARE DIVE</b><small id="stepLabel"></small></header>
+<div class="progress"><div id="bar"></div></div>
+<main id="app"><div class="card">Loading…</div></main>
+
+<script>
+/* ===================== 문구 ===================== */
+const T = {
+ ko:{
+  start:'시작하기', next:'다음', back:'이전', submit:'제출하기', yes:'예', no:'아니오',
+  courseQ:'참가하시는 코스를 모두 체크해 주세요', fun:'펀다이빙', ow:'오픈워터 강습', cont:'연속 코스 (오픈워터 + 어드밴스드 등)', adv:'상급 강습 (어드밴스드·스페셜티 등)',
+  info:'기본 정보', name:'이름', birth:'생년월일', phone:'전화번호', email:'이메일 (서류 사본을 보내 드립니다)',
+  emg:'비상연락처', emgName:'이름', emgRel:'관계', emgPhone:'전화번호',
+  cert:'보유 라이선스 (단체·등급·번호)', guardian:'보호자 정보 (18세 미만 참가자)', gName:'보호자 이름', gRel:'참가자와의 관계', gPhone:'보호자 연락처 (활동 중 연락 가능한 번호)',
+  minorNote:'18세 미만 참가자입니다. 보호자께서 대신 작성하고 서명해 주세요.',
+  under10:'만 10세 미만은 스쿠버다이빙 강습에 참가할 수 없습니다.',
+  med:'다이버 메디컬 (10346)', medHelp:'원본 문항을 보고 하나씩 직접 답해 주세요.', q:'질문', box:'박스',
+  needDoc:'의사 소견이 필요한 항목에 "예"가 있습니다', needDocHelp:'일반 병원 소견서도 됩니다. 1년 이내 발급, "다이빙 가능, 제한 없음" 내용이어야 합니다. 소견서 사진을 올려 주세요.',
+  docPhoto:'의사 소견서 사진 올리기', docDate:'소견서 발급일', docFit:'소견서에 "다이빙 가능, 제한 없음"이 적혀 있습니다',
+  read:'위 서류를 끝까지 읽고 이해했습니다', scrollMore:'서류를 끝까지 내려 주세요',
+  sign:'참가자 서명', gsign:'보호자 서명', signHint:'여기에 손가락으로 서명하세요', clear:'다시 쓰기',
+  flipTitle:'청소년 다이빙: 책임과 위험 플립차트', flipCheck:'보호자와 아이가 함께 끝까지 보았습니다',
+  stopTitle:'담당 강사에게 이 화면을 보여주세요', stopBody:'아래 사항 때문에 제출할 수 없습니다.',
+  rNoDoc:'의사 소견서가 첨부되지 않았습니다', rOldDoc:'소견서 발급일이 1년이 지났습니다', rNotFit:'소견서에 "다이빙 가능, 제한 없음"이 확인되지 않았습니다',
+  rNoGSig:'보호자 서명이 빠져 있습니다', rUnder10:'만 10세 미만입니다',
+  changed:'메디컬 답변 변경', making:'PDF를 만드는 중입니다…', done:'제출이 완료되었습니다', doneBody:'서류 사본을 이메일로 보내 드렸습니다. 감사합니다!',
+  review:'최종 확인', fill:'빈칸을 모두 채워 주세요', photo:'사진·영상 활용 동의', equip:'장비 파손 및 분실에 따른 배상책임 서약서', gcons:'보호자 참가 동의서', y10615:'청소년 다이빙: 책임과 위험에 대한 확인서',
+  photoQ:'플레어 다이브에서 촬영한 사진 및 영상을 당사의 SNS(인스타그램, 블로그 등) 마케팅 자료로 활용하는 것에 동의하십니까?', photoA:['네','수중 사진만 OK','아니요'],
+  evidence:'전자서명 기록', lang:'언어'
+ },
+ en:{
+  start:'Start', next:'Next', back:'Back', submit:'Submit', yes:'Yes', no:'No',
+  courseQ:'Check every program you will join', fun:'Fun diving', ow:'Open Water course', cont:'Combined course (Open Water + Advanced, etc.)', adv:'Continuing education (Advanced, Specialty, etc.)',
+  info:'Your information', name:'Full name', birth:'Date of birth', phone:'Phone', email:'Email (we send you a copy)',
+  emg:'Emergency contact', emgName:'Name', emgRel:'Relationship', emgPhone:'Phone',
+  cert:'Certification (agency, level, number)', guardian:'Parent/guardian (participants under 18)', gName:'Parent/guardian name', gRel:'Relationship', gPhone:'Parent/guardian phone (reachable during the activity)',
+  minorNote:'The participant is under 18. A parent or guardian should fill in and sign the forms.',
+  under10:'Children under 10 cannot take part in scuba courses.',
+  med:'Diver Medical (10346)', medHelp:'Read each original question and answer it yourself.', q:'Question', box:'Box',
+  needDoc:'You answered "Yes" to an item that requires a physician\'s evaluation', needDocHelp:'A general doctor\'s note is accepted. It must be issued within 1 year and state you are fit to dive with no restrictions. Upload a photo of it.',
+  docPhoto:'Upload a photo of the doctor\'s note', docDate:'Date issued', docFit:'The note states "fit to dive, no restrictions"',
+  read:'I have read and understood the form above', scrollMore:'Scroll to the end of the form',
+  sign:'Participant signature', gsign:'Parent/guardian signature', signHint:'Sign here with your finger', clear:'Clear',
+  flipTitle:'Youth Diving: Responsibility and Risks Flipchart', flipCheck:'The parent and child viewed the whole flipchart together',
+  stopTitle:'Please show this screen to your instructor', stopBody:'The forms cannot be submitted because:',
+  rNoDoc:'No doctor\'s note attached', rOldDoc:'The doctor\'s note is older than 1 year', rNotFit:'"Fit to dive, no restrictions" not confirmed',
+  rNoGSig:'Parent/guardian signature missing', rUnder10:'Under 10 years old',
+  changed:'Medical answer changed', making:'Creating your PDF…', done:'Submitted', doneBody:'A copy has been sent to your email. Thank you!',
+  review:'Final check', fill:'Please fill in all fields', photo:'Photo & video consent', equip:'Liability for Equipment Damage and Loss', gcons:'Parent or Guardian Consent', y10615:'Youth Diving: Responsibility and Risks Acknowledgment',
+  photoQ:'Do you agree to FLARE DIVE using photos and/or videos taken during your dive for marketing on its social media (e.g. Instagram, blog)?', photoA:['Yes, I agree','Underwater photos only','No'],
+  evidence:'E-signature record', lang:'Language'
+ },
+ ja:{
+  start:'はじめる', next:'次へ', back:'戻る', submit:'送信する', yes:'はい', no:'いいえ',
+  courseQ:'参加するプログラムをすべて選んでください', fun:'ファンダイビング', ow:'オープンウォーター講習', cont:'連続コース（オープンウォーター＋アドバンスなど）', adv:'継続教育（アドバンス・スペシャルティなど）',
+  info:'基本情報', name:'氏名', birth:'生年月日', phone:'電話番号', email:'メールアドレス（控えをお送りします）',
+  emg:'緊急連絡先', emgName:'氏名', emgRel:'続柄', emgPhone:'電話番号',
+  cert:'お持ちのライセンス（団体・ランク・番号）', guardian:'保護者情報（18歳未満の参加者）', gName:'保護者氏名', gRel:'参加者との関係', gPhone:'保護者の連絡先（活動中に連絡が取れる番号）',
+  minorNote:'18歳未満の参加者です。保護者の方がご記入・ご署名ください。',
+  under10:'10歳未満の方はスクーバ講習に参加できません。',
+  med:'ダイバーメディカル（10346）', medHelp:'原本の質問を読み、一つずつご自身で回答してください。', q:'質問', box:'欄',
+  needDoc:'医師の評価が必要な項目に「はい」があります', needDocHelp:'一般の診断書でも構いません。1年以内に発行され、「ダイビング可、制限なし」と記載されたものの写真をアップロードしてください。',
+  docPhoto:'診断書の写真をアップロード', docDate:'発行日', docFit:'診断書に「ダイビング可、制限なし」と記載されています',
+  read:'上記の書類を最後まで読み、理解しました', scrollMore:'書類を最後までスクロールしてください',
+  sign:'参加者署名', gsign:'保護者署名', signHint:'ここに指で署名してください', clear:'書き直す',
+  flipTitle:'子供のためのダイビング：責任とリスク フリップチャート', flipCheck:'保護者と子供が一緒に最後まで見ました',
+  stopTitle:'担当インストラクターにこの画面を見せてください', stopBody:'次の理由で送信できません。',
+  rNoDoc:'診断書が添付されていません', rOldDoc:'診断書の発行日から1年を過ぎています', rNotFit:'「ダイビング可、制限なし」が確認できません',
+  rNoGSig:'保護者署名がありません', rUnder10:'10歳未満です',
+  changed:'メディカル回答の変更', making:'PDFを作成しています…', done:'送信が完了しました', doneBody:'控えをメールでお送りしました。ありがとうございました！',
+  review:'最終確認', fill:'すべての項目を入力してください', photo:'写真・動画の利用同意', equip:'器材の破損・紛失に関する賠償責任誓約書', gcons:'保護者参加同意書', y10615:'子供のためのダイビング：責任とリスク承認書',
+  photoQ:'FLARE DIVEが撮影した写真・動画を当社SNS（Instagram、ブログ等）のマーケティングに利用することに同意しますか？', photoA:['同意する','水中写真のみOK','同意しない'],
+  evidence:'電子署名記録', lang:'言語'
+ }
+};
+const INSTR = {ko:'FLARE DIVE 소속 강사 및 다이브마스터 전원', en:'All FLARE DIVE instructors and divemasters', ja:'FLARE DIVE所属の全インストラクター及びダイブマスター'};
+
+/* 샵 서류 본문 (2026-12-15 확정본) */
+const SHOP = {
+ gcons:{
+  ko:['본인은 위 참가자의 법정대리인(친권자 또는 후견인)으로서, 참가자가 FLARE DIVE의 위 스쿠버다이빙 활동에 참가하는 것을 허락합니다.','참가자의 나이에 따른 PADI 주니어 다이버 제한(최대 수심, 성인 동반 등)을 설명 들었습니다.','활동 중 긴급 상황이 생기면 응급처치와 의료기관 이송에 동의하며, 위 연락처로 연락받을 수 있게 하겠습니다.'],
+  en:['As the legal representative (parent or legal guardian) of the participant named above, I permit the participant to take part in the scuba diving activities conducted by FLARE DIVE.','I have been told about the PADI Junior Diver limits that apply to the participant\'s age (such as maximum depth and diving with an adult).','In an emergency during the activity, I consent to first aid and transport to a medical facility, and I will stay reachable at the phone number above.'],
+  ja:['私は上記参加者の法定代理人（親権者または後見人）として、参加者がFLARE DIVEの実施する上記スクーバダイビング活動に参加することを許可します。','参加者の年齢に応じたPADIジュニア・ダイバーの制限（最大水深、成人の同伴など）について説明を受けました。','活動中に緊急事態が生じた場合、応急処置および医療機関への搬送に同意し、上記連絡先で連絡が取れるようにします。']
+ },
+ equip:{
+  ko:'본인은 FLARE DIVE의 교육 및 펀 다이빙 활동에서 사용하는 장비를 본인의 고의 또는 과실(부주의, 안내받은 사용법을 따르지 않은 취급 등)로 파손하거나 분실한 경우, 이를 배상할 것에 동의합니다.\n\n단, 통상적인 사용에 따른 마모·노후나 본인의 과실 없이 발생한 고장은 배상 대상이 아닙니다.\n\n배상 금액은 수리 견적서 또는 구입 금액 자료를 제시하여 정합니다.',
+  en:'I agree to compensate FLARE DIVE if I damage or lose equipment used in its training or fun diving activities through my own intent or negligence (such as carelessness or handling that does not follow the instructions given to me).\n\nNormal wear and aging, and failures that occur without my fault, are not subject to compensation.\n\nThe amount of compensation will be set based on a repair estimate or purchase price records that are shown to me.',
+  ja:'私は、FLARE DIVEの講習およびファンダイビング活動で使用する器材を、私の故意または過失（不注意、説明を受けた使用方法に従わない取り扱いなど）により破損または紛失した場合、これを賠償することに同意します。\n\nただし、通常の使用による摩耗・劣化、および私の過失によらない故障は賠償の対象外とします。\n\n賠償額は、修理見積書または購入金額の資料を提示のうえ決定します。'
+ },
+ y10615ko:['본인(들) {P} 과(와) 자녀 {C} 은(는) 「청소년 다이빙: 책임과 위험」 영상 또는 플립차트를 보고 이해하였습니다. 우리는 다이빙이 참가자에게 고유한 위험이 따르는 모험 스포츠라는 점을 충분히 안내받고 설명받았음을 확인합니다. 이 위험에는 폐·부비동·귀에 영향을 주는 압력 관련 상해, 익사, 패닉, 그 밖의 심각한 부상 또는 사망이 포함되며 이에 한정되지 않습니다. 또한 우리는 부모와 참가자(자녀)로서 스쿠버 활동에 참가하는 데 따르는 책임을 이해하고, 그 책임을 받아들이는 데 동의합니다.','미성년 자녀의 부모/보호자로서, 자녀가 스쿠버 활동에 참가해야 할지를 판단하는 것은 전적으로 본인(들)의 책임임을 이해하고 동의합니다. 우리의 결정은 자녀의 정신적·신체적·정서적 능력과 병력에 대한 우리의 지식에 근거합니다.','자녀의 병력과 이 활동 참가에 관해 궁금한 점이 있으면 의사와 상담하는 것이 본인(들)의 책임임을 이해하고 동의합니다.','자녀가 이 프로그램을 계속해도 되는지, 그리고 프로그램 이후에도 다이빙을 계속해도 되는지 판단하기 위해 자녀의 능력과 건강을 계속 살피는 것이 본인(들)의 책임임을 이해하고 동의합니다.','자녀의 PADI 자격에 따르는 모든 감독 및 수심 제한을 지킬 것에 동의합니다.','PADI는 강사와 다이브 센터를 인증하고 PADI가 개발한 프로그램의 교재를 제공한다는 점을 이해합니다.','이 활동의 진행과 감독은 다이브 센터/리조트와 강사의 책임임을 이해합니다.','「청소년 다이빙: 책임과 위험」 영상 또는 플립차트에 설명된 본인의 책임과 자녀의 책임을 이해합니다.','본인(들)은 이 확인서를 읽고 그 조건을 이해하고 동의하며, 이 확인서가 우리와 다이브 프로페셔널, 다이브 시설 및 PADI 사이의 구속력 있는 계약임을 이해하고 동의합니다.'],
+ y10615note:'이 서류는 PADI 10615 영어, 일본어버전을 기반으로 만들어졌습니다.'
+};
+
+/* ===================== 상태 ===================== */
+let A = null;              // forms.json
+const IMG = {};            // 페이지 이미지 캐시
+const S = JSON.parse(localStorage.getItem('fdw')||'null') || {
+  step:0, lang:null, courses:{fun:false,ow:false,cont:false,adv:false}, info:{}, med:{q:Array(10).fill(null), box:{}, log:[]},
+  note:{date:'',fit:false}, docs:{}, photo:null, started:new Date().toISOString(), ua:navigator.userAgent
+};
+let NOTE_IMG = null; // 소견서 이미지(dataURL) – 저장 안 함
+const save = ()=>{ try{ localStorage.setItem('fdw', JSON.stringify(S)); }catch(e){} };
+const t = k => (T[S.lang||'ko'][k]);
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nowIso = ()=> new Date().toISOString();
+function log(ev){ (S.log=S.log||[]).push([nowIso(),ev]); save(); }
+
+// 저장·메일 담당 Apps Script 주소 (화면은 이 폴더에서 열리고, 구글은 뒤에서 PDF만 받음)
+const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbzNx9ye6nuOdsAxF4xSr0CGYK8wdS4K4gVJWA8N5Z0CW-f30ZcjE2aMK5KX4zi9-6D7HQ/exec';
+async function gs(fn, data){
+  const r = await fetch(SUBMIT_URL, {method:'POST', body:JSON.stringify(data)});  // text/plain → CORS 사전요청 없음
+  const j = await r.json(); if (!j.ok) throw new Error(j.error||'submit failed'); return j;
+}
+async function asset(name){
+  const r = await fetch('assets/'+encodeURIComponent(name)); if (!r.ok) throw new Error('asset '+name+' '+r.status);
+  if (/\.json$/.test(name)) return r.text();
+  const b = new Uint8Array(await r.arrayBuffer()); let s=''; for (let i=0;i<b.length;i+=0x8000) s+=String.fromCharCode.apply(null, b.subarray(i,i+0x8000));
+  return btoa(s);
+}
+async function pageImg(key, n){
+  const k = key+'-'+n; if (IMG[k]) return IMG[k];
+  IMG[k] = 'data:image/jpeg;base64,' + await asset(k+'.jpg'); return IMG[k];
+}
+const LKEY = {ko:'K_ko', en:'_en', ja:'J_ja'};
+function fileKey(form, lang){
+  if (form==='10615' && lang==='ko') return null;
+  return form + LKEY[lang];
+}
+
+/* ===================== 계산 ===================== */
+function age(){ const b=S.info.birth; if(!b) return null; const d=new Date(b), n=new Date(); let a=n.getFullYear()-d.getFullYear(); if(n<new Date(n.getFullYear(),d.getMonth(),d.getDate())) a--; return a; }
+const isMinor = ()=> { const a=age(); return a!==null && a<18; };
+const isCourse = ()=> S.courses.ow||S.courses.cont||S.courses.adv;
+const isYouth = ()=> { const a=age(); return a!==null && a>=10 && a<=11 && isCourse(); };
+function docList(){
+  const c=S.courses, L=[];
+  if (c.fun) L.push('10086');
+  if (c.ow||c.cont) L.push('10072');
+  if (c.cont||c.adv) L.push('10038');
+  if (c.fun||c.ow) L.push('10060');
+  if (isYouth()) L.push('10615');
+  if (isMinor()) L.push('gcons');
+  L.push('photo','equip');
+  return L;
+}
+const DIRECT=[2,4,9]; const BOXOF={0:0,1:1,3:2,5:3,6:4,7:5,8:6}; // q index -> box index
+function medNeedsDoctor(){
+  const q=S.med.q; if (DIRECT.some(i=>q[i]===true)) return true;
+  return Object.entries(BOXOF).some(([qi,bi])=> q[qi]===true && (S.med.box[bi]||[]).some(v=>v===true));
+}
+function medComplete(){
+  const q=S.med.q; if (q.some(v=>v===null)) return false;
+  const M=A.medical[S.lang];
+  return Object.entries(BOXOF).every(([qi,bi])=> q[qi]!==true || ((S.med.box[bi]||[]).length===M.boxes[bi].length && S.med.box[bi].every(v=>v!==null&&v!==undefined)));
+}
+function problems(){
+  const r=[]; const a=age();
+  if (a!==null && a<10 && isCourse()) r.push(t('rUnder10'));
+  if (medNeedsDoctor()){
+    if (!NOTE_IMG) r.push(t('rNoDoc'));
+    else {
+      if (!S.note.fit) r.push(t('rNotFit'));
+      if (!S.note.date || (Date.now()-new Date(S.note.date))>365*864e5) r.push(t('rOldDoc'));
+    }
+  }
+  if (isMinor()){
+    const miss = docList().filter(d=>!['photo'].includes(d)).some(d=>!(S.docs[d]&&S.docs[d].gsig));
+    if (miss) r.push(t('rNoGSig'));
+  }
+  if (S.med.log.length) r.push(t('changed')+': '+S.med.log.map(x=>x[1]).join(', '));
+  return r;
+}
+
+/* ===================== 화면 ===================== */
+const STEPS=['lang','course','info','medical','docs','review'];
+function go(n){ S.step=n; save(); render(); window.scrollTo(0,0); }
+async function render(){
+  const name=STEPS[S.step]; $('#bar').style.width=(S.step/(STEPS.length-1)*100)+'%';
+  $('#stepLabel').textContent = S.lang ? (S.step+1)+' / '+STEPS.length : '';
+  await VIEWS[name]();
+}
+const VIEWS = {
+ lang(){
+  $('#app').innerHTML = `<div class="card"><h2>Language / 언어 / 言語</h2>
+   ${[['ko','한국어'],['en','English'],['ja','日本語']].map(([k,v])=>`<button class="btn ${S.lang===k?'':'sec'}" onclick="S.lang='${k}';log('lang:${k}');go(1)">${v}</button>`).join('')}</div>`;
+ },
+ course(){
+  const c=S.courses;
+  $('#app').innerHTML = `<div class="card"><h2>${t('courseQ')}</h2>
+   ${['fun','ow','cont','adv'].map(k=>`<label class="opt ${c[k]?'on':''}"><input type="checkbox" ${c[k]?'checked':''} onchange="S.courses.${k}=this.checked;log('course:${k}='+this.checked);render()"> ${t(k)}</label>`).join('')}
+   <button class="btn" ${Object.values(c).some(Boolean)?'':'disabled'} onclick="go(2)">${t('next')}</button>
+   <button class="btn sec" onclick="go(0)">${t('back')}</button></div>`;
+ },
+ info(){
+  const i=S.info, f=(k,type='text',lab=t(k))=>`<label class="muted">${lab}</label><input type="${type}" value="${esc(i[k])}" oninput="S.info['${k}']=this.value;save()" ${k==='birth'?'onchange="render()"':''}>`;
+  const a=age();
+  $('#app').innerHTML = `<div class="card"><h2>${t('info')}</h2>
+   ${f('name')}${f('birth','date')}${f('phone','tel')}${f('email','email')}
+   <h3>${t('emg')}</h3>${f('emgName','text',t('emgName'))}${f('emgRel','text',t('emgRel'))}${f('emgPhone','tel',t('emgPhone'))}
+   ${S.courses.fun?f('cert','text',t('cert')):''}
+   ${isMinor()?`<div class="warn">${t('minorNote')}</div><h3>${t('guardian')}</h3>${f('gName','text',t('gName'))}${f('gRel','text',t('gRel'))}${f('gPhone','tel',t('gPhone'))}`:''}
+   ${a!==null&&a<10&&isCourse()?`<div class="stop">${t('under10')}</div>`:''}
+   <button class="btn" onclick="infoNext()">${t('next')}</button><button class="btn sec" onclick="go(1)">${t('back')}</button></div>`;
+ },
+ async medical(){
+  if (!document.getElementById('medq')) $('#app').innerHTML = `<div class="card"><h2>${t('med')}</h2><p class="muted">${t('medHelp')}</p><div id="medq"></div></div>`;
+  const M=A.medical[S.lang], key=fileKey('10346',S.lang);
+  prefetch();
+  let h='';
+  for (let i=0;i<10;i++){
+    const r=M.q[i];
+    h+=`<div class="qt"><b>${i+1}</b>${esc(r.text)}</div><div class="yn">${yn('q',i,S.med.q[i])}</div>`;
+    const bi=BOXOF[i];
+    if (bi!==undefined && S.med.q[i]===true){
+      h+=`<div class="warn"><b>${t('box')} ${'ABCDEFG'[bi]}</b>`;
+      const rows=M.boxes[bi]; S.med.box[bi]=S.med.box[bi]||Array(rows.length).fill(null);
+      for (let j=0;j<rows.length;j++){
+        h+=`<div class="qt"><b>${'ABCDEFG'[bi]}${j+1}</b>${esc(rows[j].text)}</div><div class="yn">${yn('b'+bi,j,S.med.box[bi][j])}</div>`;
+      }
+      h+='</div>';
+    }
+  }
+  if (medComplete() && medNeedsDoctor()){
+    h+=`<div class="warn"><b>${t('needDoc')}</b><p>${t('needDocHelp')}</p>
+      <label class="muted">${t('docPhoto')}</label><input type="file" accept="image/*" onchange="loadNote(this)">
+      ${NOTE_IMG?`<img src="${NOTE_IMG}" style="width:100%;margin-top:8px;border-radius:6px">`:''}
+      <label class="muted">${t('docDate')}</label><input type="date" value="${esc(S.note.date)}" onchange="S.note.date=this.value;log('note-date');save()">
+      <label class="opt"><input type="checkbox" ${S.note.fit?'checked':''} onchange="S.note.fit=this.checked;log('note-fit='+this.checked);save()"> ${t('docFit')}</label></div>`;
+  }
+  h+=`<button class="btn" ${medComplete()?'':'disabled'} onclick="go(4)">${t('next')}</button><button class="btn sec" onclick="go(2)">${t('back')}</button>`;
+  $('#medq').innerHTML=h;
+ },
+ async docs(){
+  const L=docList(); S.docIdx=Math.min(S.docIdx||0,L.length-1); const d=L[S.docIdx];
+  const title = DOCNAME[d] ? DOCNAME[d][S.lang] : {gcons:t('gcons'),photo:t('photo'),equip:t('equip')}[d];
+  S.docs[d]=S.docs[d]||{};
+  const D=S.docs[d];
+  let body='';
+  if (d==='photo'){
+    body=`<p>${t('photoQ')}</p>${t('photoA').map((x,i)=>`<label class="opt ${S.photo===i?'on':''}"><input type="radio" name="ph" ${S.photo===i?'checked':''} onchange="S.photo=${i};D_set('photo','answer',${i});render()"> ${x}</label>`).join('')}`;
+    $('#app').innerHTML=card(title, body, S.photo!==null&&S.photo!==undefined, d, false);
+    return;
+  }
+  let flip='';
+  if (d==='10615'){
+    const fk = S.lang==='ko'?'79130K_ko':(S.lang==='ja'?'79130J_ja':'79130_en');
+    const imgs=(await Promise.all(Array.from({length:9},(_,n)=>pageImg(fk,n+1)))).map(u=>`<img src="${u}">`).join('')+'<div class="end" data-what="flip"></div>';
+    flip=`<h3>${t('flipTitle')}</h3><div class="doc" id="flipdoc">${imgs}</div>
+      <label class="opt"><input type="checkbox" id="chk_flip" ${D.flip?'checked':''} ${D.flipEnd?'':'disabled'} onchange="D_set('${d}','flip',this.checked)"> ${t('flipCheck')}</label>`;
+  }
+  if (d==='gcons'||d==='equip'||(d==='10615'&&S.lang==='ko')){
+    const items = d==='gcons'?SHOP.gcons[S.lang] : d==='equip'?[SHOP.equip[S.lang]] : SHOP.y10615ko.map(x=>x.replace('{P}',esc(S.info.gName||'')).replace('{C}',esc(S.info.name||'')));
+    body = flip + `<div class="doc txt" style="padding:14px">${d==='gcons'?`<p class="muted">${esc(S.info.name)} · ${esc(S.info.birth)}<br>${esc(S.info.gName)} · ${esc(S.info.gRel)} · ${esc(S.info.gPhone)}</p>`:''}
+      ${items.map((x,i)=>`<label class="opt"><input type="checkbox" ${D['c'+i]?'checked':''} onchange="D_set('${d}','c${i}',this.checked)"> <span>${x.replace(/\n/g,'<br>')}</span></label>`).join('')}
+      ${d==='10615'?`<p class="muted">${SHOP.y10615note}</p>`:''}</div>`;
+    D.readEnd=true;
+  } else {
+    const key=fileKey(d,S.lang), n=A.pages[key], tx=(A.texts||{})[d+'_'+S.lang];
+    const imgs = tx ? `<div class="paper">${fillText(tx)}</div><div class="end" data-what="read"></div>`
+      : (await Promise.all(Array.from({length:n},(_,p)=>pageImg(key,p+1)))).map(u=>`<img src="${u}">`).join('')+'<div class="end" data-what="read"></div>';
+    body = flip + `<div class="doc" id="maindoc">${imgs}</div>
+      <label class="opt"><input type="checkbox" id="chk_read" ${D.read?'checked':''} ${D.readEnd?'':'disabled'} onchange="D_set('${d}','read',this.checked)"> ${t('read')}</label>
+      ${D.readEnd?'':`<p class="muted" id="more_read">${t('scrollMore')}</p>`}`;
+  }
+  const needG = isMinor() || d==='10615';
+  const needP = d!=='gcons';
+  $('#app').innerHTML = card(title, body + (needP?sigBox('sig',t('sign'),D.sig):'') + (needG?sigBox('gsig',t('gsign'),D.gsig):''), docReady(d), d, true);
+  initPads(d);
+  document.querySelectorAll('.doc .end').forEach(en=>{ const io=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)){ io.disconnect(); markEnd(en.dataset.what); } }); io.observe(en); });
+ },
+ review(){
+  const P=problems().filter(x=>!x.startsWith(t('changed')));
+  if (P.length){
+    $('#app').innerHTML=`<div class="stop"><h2>${t('stopTitle')}</h2><p>${t('stopBody')}</p><ul>${problems().map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+      <p class="muted">${esc(S.info.name)} · ${esc(S.info.birth)}</p></div><button class="btn sec" onclick="go(3)">${t('back')}</button>`;
+    log('blocked:'+P.join('|')); return;
+  }
+  $('#app').innerHTML=`<div class="card"><h2>${t('review')}</h2><p>${esc(S.info.name)} · ${esc(S.info.birth)}<br>${docList().map(d=>d).join(' · ')}</p>
+   <button class="btn" id="sub" onclick="doSubmit()">${t('submit')}</button><button class="btn sec" onclick="S.docIdx=0;go(4)">${t('back')}</button><p id="msg" class="muted"></p></div>`;
+ }
+};
+function card(title, body, ready, d, hasSig){
+  const L=docList(), last=S.docIdx>=L.length-1;
+  return `<div class="card"><h2>${esc(title)}</h2><p class="muted">${S.docIdx+1} / ${L.length}</p>${body}
+   <button class="btn" ${ready?'':'disabled'} onclick="docNext()">${t('next')}</button>
+   <button class="btn sec" onclick="docPrev()">${t('back')}</button></div>`;
+}
+function docReady(d){
+  const D=S.docs[d]||{};
+  if (d==='photo') return S.photo!==null&&S.photo!==undefined;
+  const needG = isMinor() || d==='10615', needP = d!=='gcons';
+  let ok = true;
+  if (d==='gcons'||d==='equip'||(d==='10615'&&S.lang==='ko')){
+    const n = d==='gcons'?3:d==='equip'?1:9; for(let i=0;i<n;i++) ok = ok && !!D['c'+i];
+  } else ok = !!D.read;
+  if (d==='10615') ok = ok && !!D.flip;
+  if (needP) ok = ok && !!D.sig;
+  if (needG) ok = ok && !!D.gsig;
+  return ok;
+}
+function D_set(d,k,v){ S.docs[d]=S.docs[d]||{}; S.docs[d][k]=v; S.docs[d][k+'_at']=nowIso(); log(d+':'+k+'='+(typeof v==='string'&&v.length>40?'[img]':v)); save(); refreshNext(d); }
+function refreshNext(d){ const b=document.querySelector('.card .btn'); if(b) b.disabled=!docReady(d); }
+function docNext(){ const L=docList(); if (S.docIdx<L.length-1){ S.docIdx++; save(); render(); window.scrollTo(0,0);} else go(5); }
+function docPrev(){ if (S.docIdx>0){ S.docIdx--; save(); render(); } else go(3); }
+function markEnd(what){
+  const d=docList()[S.docIdx]; const k = what==='read'?'readEnd':'flipEnd'; S.docs[d]=S.docs[d]||{};
+  if (!S.docs[d][k]){ S.docs[d][k]=true; save(); }
+  const c=document.getElementById(what==='read'?'chk_read':'chk_flip'); if(c) c.disabled=false;
+  const m=document.getElementById('more_'+what); if(m) m.remove();
+}
+function scrolled(el, what){
+  const d=docList()[S.docIdx]; const end = el.scrollTop + el.clientHeight >= el.scrollHeight - 30;
+  if (!end) return; const k = what==='read'?'readEnd':'flipEnd';
+  if (!S.docs[d][k]){ S.docs[d][k]=true; save(); const c=document.getElementById(what==='read'?'chk_read':'chk_flip'); if(c) c.disabled=false; }
+}
+function yn(kind,i,v){
+  return `<button class="y ${v===true?'on':''}" onclick="ans('${kind}',${i},true)">${t('yes')}</button><button class="n ${v===false?'on':''}" onclick="ans('${kind}',${i},false)">${t('no')}</button>`;
+}
+function ans(kind,i,v){
+  let prev;
+  if (kind==='q'){ prev=S.med.q[i]; S.med.q[i]=v; }
+  else { const bi=+kind.slice(1); prev=S.med.box[bi][i]; S.med.box[bi][i]=v; }
+  const label=(kind==='q'?(i+1):('ABCDEFG'[+kind.slice(1)]+'-'+(i+1)));
+  if (prev===true && v===false) S.med.log.push([nowIso(), label+' 예→아니오']);
+  log('med:'+label+'='+v); save(); const y=window.scrollY; render().then(()=>window.scrollTo(0,y));
+}
+function infoNext(){
+  const i=S.info, need=['name','birth','phone','email','emgName','emgRel','emgPhone'].concat(S.courses.fun?['cert']:[]).concat(isMinor()?['gName','gRel','gPhone']:[]);
+  if (need.some(k=>!String(i[k]||'').trim())) return alert(t('fill'));
+  const a=age(); if (a!==null && a<10 && isCourse()) return go(5);
+  go(3);
+}
+function loadNote(inp){
+  const f=inp.files[0]; if(!f) return; const r=new FileReader();
+  r.onload=()=>{ const im=new Image(); im.onload=()=>{ const c=document.createElement('canvas'); const s=Math.min(1,1600/Math.max(im.width,im.height)); c.width=im.width*s; c.height=im.height*s; c.getContext('2d').drawImage(im,0,0,c.width,c.height); NOTE_IMG=c.toDataURL('image/jpeg',0.8); log('note-uploaded'); render(); }; im.src=r.result; };
+  r.readAsDataURL(f);
+}
+
+/* 원본 이미지에서 문항 한 줄 잘라내기 */
+async function strip(key, page, rows, j){
+  const src = await pageImg(key, page); const im = await loadImg(src);
+  const sc = im.width / (A.pageW[key]||612);
+  const cy = rows[j].yes[1];
+  const same = rows.filter(r=>r.page===page).map(r=>r.yes[1]).sort((a,b)=>a-b);
+  const k = same.indexOf(cy);
+  const up = k>0 ? (cy+same[k-1])/2 : cy-14, dn = k<same.length-1 ? (cy+same[k+1])/2 : cy+14;
+  const c=document.createElement('canvas'); c.width=im.width; c.height=(dn-up)*sc;
+  c.getContext('2d').drawImage(im,0,up*sc,im.width,(dn-up)*sc,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',0.8);
+}
+function fillText(h){
+  const v={name:S.info.name, store:'FLARE DIVE', instr:INSTR[S.lang], pname:S.info.gName||'', cname:S.info.name, birth:S.info.birth||''};
+  return h.replace(/\{\{(\w+)\}\}/g,(m,k)=>`<u class="fill">${esc(v[k]||'')}</u>`);
+}
+async function fillStrip(el,key,kind,j){
+  if (!el.open || el.dataset.done) return; el.dataset.done=1;
+  const M=A.medical[S.lang]; const rows = kind==='q'?M.q:M.boxes[+kind.slice(1)];
+  const im=document.createElement('img'); im.className='strip'; el.appendChild(im); im.src=await strip(key,rows[j].page,rows,j);
+}
+async function fillFull(el,key){
+  if (!el.open || el.dataset.done) return; el.dataset.done=1;
+  const urls=await Promise.all(Array.from({length:A.pages[key]},(_,n)=>pageImg(key,n+1)));
+  urls.forEach(u=>{ const im=document.createElement('img'); im.className='strip'; im.src=u; el.appendChild(im); });
+}
+/* 필요한 페이지 이미지를 미리 받아 둔다 (동시에 여러 개) */
+let PREF=null;
+function prefetch(){
+  if (PREF) return PREF;
+  const keys=['10346'].concat(docList()).map(d=>fileKey(d,S.lang)).filter(k=>k&&A.pages[k]);
+  if (isYouth()) keys.push(S.lang==='ko'?'79130K_ko':(S.lang==='ja'?'79130J_ja':'79130_en'));
+  const jobs=[]; keys.forEach(k=>{ for(let n=1;n<=A.pages[k];n++) jobs.push([k,n]); });
+  let i=0; const worker=async()=>{ while(i<jobs.length){ const [k,n]=jobs[i++]; try{ await pageImg(k,n); }catch(e){} } };
+  PREF=Promise.all([worker(),worker(),worker(),worker()]); return PREF;
+}
+function loadImg(src){ return new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.src=src; }); }
+
+/* ===================== 서명 패드 ===================== */
+function sigBox(k,label,val){ return `<h3>${label}</h3><div class="sigwrap"><span class="hint">${val?'':t('signHint')}</span><canvas id="pad_${k}"></canvas></div><button class="clear" onclick="clearPad('${k}')">${t('clear')}</button>`; }
+function initPads(d){
+  ['sig','gsig'].forEach(k=>{
+    const c=document.getElementById('pad_'+k); if(!c) return;
+    const r=c.getBoundingClientRect(); c.width=r.width*2; c.height=r.height*2;
+    const x=c.getContext('2d'); x.lineWidth=5; x.lineCap='round'; x.lineJoin='round'; x.strokeStyle='#0a1a3a';
+    const D=S.docs[d]; if (D[k]){ const im=new Image(); im.onload=()=>x.drawImage(im,0,0,c.width,c.height); im.src=D[k]; }
+    let drawing=false, moved=false;
+    const pos=e=>{ const b=c.getBoundingClientRect(); return [(e.clientX-b.left)*2,(e.clientY-b.top)*2]; };
+    c.onpointerdown=e=>{ drawing=true; moved=false; c.setPointerCapture(e.pointerId); x.beginPath(); x.moveTo(...pos(e)); };
+    c.onpointermove=e=>{ if(!drawing) return; moved=true; x.lineTo(...pos(e)); x.stroke(); };
+    c.onpointerup=()=>{ if(!drawing) return; drawing=false; if(moved){ c.parentNode.querySelector('.hint').textContent=''; D_set(d,k,c.toDataURL('image/png')); } };
+  });
+}
+function clearPad(k){ const d=docList()[S.docIdx]; const c=document.getElementById('pad_'+k); c.getContext('2d').clearRect(0,0,c.width,c.height); D_set(d,k,null); }
+
+/* ===================== PDF 생성 ===================== */
+function fmtDate(iso, form){ const d=new Date(iso); const dd=String(d.getDate()).padStart(2,'0'), mm=String(d.getMonth()+1).padStart(2,'0'), y=d.getFullYear();
+  return (form==='10086'&&S.lang==='ja') ? `${y}/${mm}/${dd}` : `${dd}/${mm}/${y}`; }
+function textPng(text, maxW, size){
+  const k=4, c=document.createElement('canvas'), x=c.getContext('2d');
+  let s=size; x.font=`${s*k}px sans-serif`; while (x.measureText(text).width/k>maxW && s>4){ s-=0.5; x.font=`${s*k}px sans-serif`; }
+  const w=Math.ceil(x.measureText(text).width)+4, h=Math.ceil(s*k*1.3);
+  c.width=w; c.height=h; x.font=`${s*k}px sans-serif`; x.fillStyle='#0a1a6a'; x.textBaseline='bottom'; x.fillText(text,2,h-2);
+  return {url:c.toDataURL('image/png'), w:w/k, h:h/k};
+}
+async function embedPng(pdf,url){ return pdf.embedPng(await (await fetch(url)).arrayBuffer()); }
+const ORIG={ko:'원본 서류에서 이 문항 보기',en:'Show this question on the original form',ja:'原本でこの質問を見る'};
+const ORIGALL={ko:'원본 메디컬 서류 전체 보기 (안내문 포함)',en:'View the full original medical form (with instructions)',ja:'原本のメディカル全体を見る（説明を含む）'};
+const DOCNAME={
+ '10086':{ko:'PADI 10086 · 다이버 활동 면책 동의서 (펀다이빙·보트, 1년 유효)',en:'PADI 10086 · Release of Liability for Diver Activities (fun dives & boat, valid 1 year)',ja:'PADI 10086 · ダイバー活動に関する免責同意書（ファンダイブ・ボート、1年有効）'},
+ '10072':{ko:'PADI 10072 · 일반 트레이닝 면책 동의서 (오픈워터 등 강습)',en:'PADI 10072 · General Training Release (Open Water and other courses)',ja:'PADI 10072 · PADIコースの危険の告知書（オープンウォーター等の講習）'},
+ '10038':{ko:'PADI 10038 · 계속교육 서류 (어드밴스드·스페셜티용 면책 + 안전 수칙)',en:'PADI 10038 · Continuing Education Administrative Document (Advanced & specialty release + safe diving practices)',ja:'PADI 10038 · 継続教育管理書類（アドヴァンス・スペシャルティ用の免責＋安全潜水の実践）'},
+ '10060':{ko:'PADI 10060 · 안전 다이빙 수칙 확인서',en:'PADI 10060 · Standard Safe Diving Practices Statement of Understanding',ja:'PADI 10060 · 安全潜水の実践に関する理解の確認書'},
+ '10346':{ko:'PADI 10346 · 다이버 메디컬 (병력 질문서)',en:'PADI 10346 · Diver Medical Questionnaire',ja:'PADI 10346 · ダイバー病歴診断書'},
+ '10615':{ko:'PADI 10615 · 청소년(만 10~11세) 다이빙 위험 확인서',en:'PADI 10615 · Youth Diving Responsibility and Risk Awareness (ages 10–11)',ja:'PADI 10615 · 青少年（10〜11歳）ダイビングの責任とリスクの確認書'}
+};
+async function stampForm(pdf, form){
+  const key=fileKey(form,S.lang), F=A.forms[form][S.lang];
+  const src=await PDFLib.PDFDocument.load(Uint8Array.from(atob(await asset(F.file)),c=>c.charCodeAt(0)), {ignoreEncryption:true});
+  const pages=await pdf.copyPages(src, src.getPageIndices());
+  if (form==='10346') pages.forEach(pg=>{ try{ pg.node.delete(PDFLib.PDFName.of('Annots')); }catch(e){} });
+  const D=S.docs[form]||{}, at=D.sig_at||D.gsig_at||nowIso();
+  const val={ name:S.info.name, store:'FLARE DIVE', instr:INSTR[S.lang], date:fmtDate(D.sig_at||at,form), gdate:isMinor()||form==='10615'?fmtDate(D.gsig_at||at,form):'',
+    birth:S.info.birth?fmtDate(S.info.birth,form):'', pname:S.info.gName||'', cname:S.info.name };
+  for (const [role,pg,x0,x1,y] of F.f){
+    const p=pages[pg-1], H=p.getHeight();
+    if (role==='sig'||role==='gsig'){
+      const sig = form==='10346' ? (S.docs.__med||{})[role] : D[role];
+      if (!sig) continue; const im=await embedPng(pdf,sig); const h=22, w=Math.min((x1-x0)-6, h*im.width/im.height);
+      p.drawImage(im,{x:x0+4,y:H-y+1,width:w,height:w*im.height/im.width});
+    } else {
+      const v=val[role]; if(!v) continue; const tp=textPng(v,x1-x0-6,9); const im=await embedPng(pdf,tp.url);
+      p.drawImage(im,{x:x0+Math.max(3,((x1-x0)-tp.w)/2),y:H-y+1.5,width:tp.w,height:tp.h});
+    }
+  }
+  if (form==='10346'){
+    const M=A.medical[S.lang]; const mark=(r,v)=>{ const p=pages[r.page-1]; const [cx,cy0]=v?r.yes:r.no; const cy=p.getHeight()-cy0; const c=PDFLib.rgb(0.75,0.1,0.1);
+      p.drawLine({start:{x:cx-4,y:cy+0.5},end:{x:cx-1,y:cy-3.5},thickness:1.6,color:c}); p.drawLine({start:{x:cx-1,y:cy-3.5},end:{x:cx+5,y:cy+5},thickness:1.6,color:c}); };
+    M.q.forEach((r,i)=> S.med.q[i]!==null && mark(r,S.med.q[i]));
+    Object.entries(S.med.box).forEach(([bi,arr])=> (arr||[]).forEach((v,j)=> v!==null && v!==undefined && mark(M.boxes[bi][j],v)));
+  }
+  if (F.mask){
+    const mt=F.maskText? textPng(F.maskText, 700, 10):null; const mi=mt?await embedPng(pdf,mt.url):null;
+    for (const [pg,x0,y0,x1,y1] of F.mask){ const p=pages[pg-1], H=p.getHeight();
+      p.drawRectangle({x:x0,y:H-y1,width:x1-x0,height:y1-y0,color:PDFLib.rgb(0.95,0.96,0.97),borderColor:PDFLib.rgb(0.6,0.6,0.6),borderWidth:0.6});
+      if(mi) p.drawImage(mi,{x:x0+8,y:H-(y0+y1)/2-mt.h/2,width:Math.min(mt.w,x1-x0-16),height:mt.h*Math.min(1,(x1-x0-16)/mt.w)});
+    }
+  }
+  pages.forEach(p=>pdf.addPage(p));
+}
+function textPages(title, paras, extras){
+  // A4 595x842pt, 2x
+  const W=1190,H=1684,M=70, pages=[]; let c,x,y;
+  const np=()=>{ c=document.createElement('canvas'); c.width=W; c.height=H; x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,W,H); x.fillStyle='#111'; y=M; pages.push(c); };
+  np(); x.font='bold 40px sans-serif'; x.fillText(title,M,y+40); y+=80;
+  const wrap=(s,font,lh)=>{ x.font=font; const maxW=W-2*M-50; let line='';
+    const out=l=>{ if(y+lh>H-M){np();x.font=font;} x.fillText(l,M+50,y+lh); y+=lh; };
+    for (const ch of s){ if (x.measureText(line+ch).width>maxW){ const sp=line.lastIndexOf(' '); if (sp>line.length*0.6){ out(line.slice(0,sp)); line=line.slice(sp+1)+ch; } else { out(line); line=ch.trimStart(); } } else line+=ch; }
+    if(line) out(line); };
+  for (const p of paras){ for (const [pi,part] of String(p.text).split('\n\n').entries()){ if (pi===0 && p.check!==undefined){ x.font='34px sans-serif'; if(y+48>H-M) np(); x.fillText(p.check?'☑':'☐',M,y+38); } wrap(part,'31px sans-serif',48); y+=22; } }
+  const tp={pages, newPage(){ np(); tp.y=y; }, get y(){ return tp._y; }, set y(v){ tp._y=v; pages[pages.length-1].dataset.used=v; }}; tp.y=y; return tp;
+}
+async function addCanvasPages(pdf, canvases){ for (const c0 of canvases){ let c=c0;
+  if (c0.dataset.used){ const h=Math.max(500, Math.min(c0.height, +c0.dataset.used+70)); if (h<c0.height){ c=document.createElement('canvas'); c.width=c0.width; c.height=h; c.getContext('2d').drawImage(c0,0,0); } }
+  const im=await embedPng(pdf,c.toDataURL('image/png')); const ph=842*c.height/c0.width*595/842*(1190/595)/2; const H=c.height/2; const p=pdf.addPage([595,H]); p.drawImage(im,{x:0,y:0,width:595,height:H}); } }
+async function sigOnCanvas(tp, label, url, at){
+  const H=1684, M=70; let y=tp.y+30;
+  const im = url ? await loadImg(url) : null; const h = im ? 360*im.height/im.width : 0;
+  if (y+34+h > H-M){ tp.newPage(); y=tp.y; }
+  const c=tp.pages[tp.pages.length-1], x=c.getContext('2d');
+  x.font='24px sans-serif'; x.fillStyle='#333'; x.fillText(label+'  ('+new Date(at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})+' JST)',90,y+24);
+  if (im){ x.strokeStyle='#bbb'; x.strokeRect(90,y+34,360,h); x.drawImage(im,90,y+34,360,h); }
+  tp.y = y+34+h+10;
+}
+async function buildPdf(){
+  const pdf=await PDFLib.PDFDocument.create();
+  const L=docList(); const ag=age();
+  // 표지
+  const cover=textPages('FLARE DIVE — '+(S.info.name||''), [
+    {text:`${t('name')}: ${S.info.name}   ${t('birth')}: ${S.info.birth} (${ag})`},
+    {text:`${t('phone')}: ${S.info.phone}   ${t('email')}: ${S.info.email}`},
+    {text:`${t('emg')}: ${S.info.emgName} / ${S.info.emgRel} / ${S.info.emgPhone}`},
+    S.info.cert?{text:`${t('cert')}: ${S.info.cert}`}:null,
+    isMinor()?{text:`${t('guardian')}: ${S.info.gName} / ${S.info.gRel} / ${S.info.gPhone}`}:null,
+    {text:'Courses: '+Object.entries(S.courses).filter(([k,v])=>v).map(([k])=>t(k)).join(', ')},
+    ...['10346'].concat(L).map(d=>({text:'· '+(DOCNAME[d]?DOCNAME[d][S.lang]:t(d))})),
+    {text:`${t('photo')}: ${t('photoA')[S.photo]}`}
+  ].filter(Boolean));
+  await addCanvasPages(pdf, cover.pages);
+  for (const d of L){
+    if (['10086','10072','10038','10060'].includes(d) || (d==='10615'&&S.lang!=='ko')) await stampForm(pdf,d);
+    else if (d==='gcons'||d==='equip'||d==='10615'){
+      const D=S.docs[d]; const items = d==='gcons'?SHOP.gcons[S.lang] : d==='equip'?[SHOP.equip[S.lang]] : SHOP.y10615ko.map(x=>x.replace('{P}',S.info.gName||'').replace('{C}',S.info.name||''));
+      const head = d==='gcons' ? [{text:`${S.info.name} · ${S.info.birth} · ${Object.entries(S.courses).filter(([k,v])=>v).map(([k])=>t(k)).join(', ')}`},{text:`${S.info.gName} · ${S.info.gRel} · ${S.info.gPhone}`}] : [];
+      const tp=textPages(d==='gcons'?t('gcons'):d==='equip'?t('equip'):t('y10615'), head.concat(items.map((s,i)=>({text:s,check:!!D['c'+i]}))).concat(d==='10615'?[{text:SHOP.y10615note}]:[]));
+      if (d!=='gcons') await sigOnCanvas(tp, t('sign')+' — '+S.info.name, D.sig, D.sig_at);
+      if (D.gsig){ await sigOnCanvas(tp, t('gsign')+' — '+(S.info.gName||''), D.gsig, D.gsig_at); }
+      await addCanvasPages(pdf, tp.pages);
+    }
+  }
+  // 메디컬 (서명은 첫 서류의 서명을 사용하지 않고, 메디컬 확인용으로 마지막 서명 단계에서 받은 것을 사용)
+  await stampForm(pdf,'10346');
+  if (NOTE_IMG){ const im=await pdf.embedJpg(await (await fetch(NOTE_IMG)).arrayBuffer()); const p=pdf.addPage([595,842]); const s=Math.min(535/im.width,780/im.height); p.drawImage(im,{x:30,y:812-im.height*s,width:im.width*s,height:im.height*s}); }
+  // 증거 페이지
+  const jst=x=>x?new Date(x).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})+' (JST)':'-';
+  const ua=S.ua||''; const dev=/iPhone|iPad/.test(ua)?'iPhone/iPad':/Android/.test(ua)?'Android':/Mac/.test(ua)?'Mac':/Windows/.test(ua)?'Windows':'-';
+  const EVL={ko:['제출 시각','작성 시작','사용 기기','서명 시각','본인','보호자','메디컬 답변을 바꾼 기록','의사 소견서 발행일'],en:['Submitted','Started','Device','Signature times','participant','guardian','Medical answers changed','Doctor note issued'],ja:['提出日時','記入開始','使用端末','署名日時','本人','保護者','メディカル回答の変更','医師の診断書の発行日']}[S.lang];
+  const ev=[{text:`${EVL[0]}: ${jst(nowIso())}`},{text:`${EVL[1]}: ${jst(S.started)}`},{text:`${EVL[2]}: ${dev}`},{text:`${EVL[3]}:`}];
+  docList().filter(d=>d!=='photo').forEach(d=>{ const D=S.docs[d]||{}; const nm=DOCNAME[d]?DOCNAME[d][S.lang]:t(d);
+    ev.push({text:`· ${nm} — ${D.sig_at?EVL[4]+' '+jst(D.sig_at):''}${D.gsig_at?(D.sig_at?' / ':'')+EVL[5]+' '+jst(D.gsig_at):''}`}); });
+  if (S.med.log.length) ev.push({text:`${EVL[6]}: `+S.med.log.map(x=>jst(x[0])+' '+x[1]).join(' / ')});
+  if (NOTE_IMG) ev.push({text:`${EVL[7]}: ${S.note.date}`});
+  await addCanvasPages(pdf, textPages(t('evidence'), ev).pages);
+  return await pdf.saveAsBase64();
+}
+
+async function doSubmit(){
+  const b=$('#sub'); b.disabled=true; $('#msg').textContent=t('making');
+  try{
+    // 메디컬 서명: 첫 PADI 서류의 서명을 메디컬에도 사용 (같은 사람, 같은 시각 기록)
+    const first=docList().find(d=>S.docs[d]&&S.docs[d].sig) ; const fd=S.docs[first]||{};
+    S.docs.__med={sig:fd.sig, gsig:fd.gsig, sig_at:fd.sig_at, gsig_at:fd.gsig_at};
+    S.docs['10346']=S.docs.__med;
+    const pdf=await buildPdf();
+    const r=await gs('submit',{pdf, name:S.info.name, email:S.info.email, lang:S.lang, youth10_11:isYouth(), ageYears:age(), courses:Object.keys(S.courses).filter(k=>S.courses[k])});
+    localStorage.removeItem('fdw');
+    $('#app').innerHTML=`<div class="card"><h2>${t('done')}</h2><p>${t('doneBody')}</p><p class="muted">${esc(r.file)}</p></div>`;
+  }catch(e){ b.disabled=false; $('#msg').textContent='Error: '+e.message; }
+}
+
+/* ===================== 시작 ===================== */
+(async()=>{
+  try{ A=JSON.parse(await asset('forms.json')); }catch(e){ $('#app').innerHTML='<div class="card">Error: '+esc(e.message)+'</div>'; return; }
+  render();
+})();
+</script>
+</body>
+</html>
