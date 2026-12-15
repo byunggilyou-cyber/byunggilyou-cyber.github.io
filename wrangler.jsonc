@@ -1,0 +1,13 @@
+// Cloudflare Workers 설정: 홈페이지 파일(_site)은 그대로 보여 주고, /api/chat 은 worker/index.js 가 처리합니다.
+// Claude API 키는 Cloudflare 대시보드 → flaredive → 설정 → 변수 및 비밀에서 ANTHROPIC_API_KEY(비밀)로 넣습니다.
+{
+  "name": "flaredive",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "_site",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true }
+}
