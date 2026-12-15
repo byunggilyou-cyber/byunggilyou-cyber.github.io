@@ -1,7 +1,8 @@
 # 칼럼 페이지 생성 (build.py 마지막에서 exec로 실행됨: page, ptable, PRICES, INCL, OUT 사용)
-K='http://pf.kakao.com/_zFlZd/chat'
-UPDATED='2026-12-03'
-AUTHOR='<aside class="author"><img src="img/yoo.jpg" alt="유병길 강사" width="64" height="64" loading="lazy"><div><b>글 · 유병길</b><span>PADI IDC Staff Instructor #261547 · 2009년 프로 라이센스 취득 · 2015년부터 오키나와 다이빙 가이드</span><span>최종 수정 '+UPDATED+'</span></div></aside>'
+K='https://pf.kakao.com/_zFlZd/chat'
+UPDATED='2026-12-03'  # 처음 쓴 날
+MODIFIED='2026-12-15'  # 마지막으로 고친 날 (내용을 고치면 바꿈)
+AUTHOR='<aside class="author"><img src="img/yoo.jpg" alt="유병길 강사" width="64" height="64" loading="lazy"><div><b>글 · 유병길</b><span>PADI IDC Staff Instructor #261547 · 2009년 프로 라이센스 취득 · 2015년부터 오키나와 다이빙 가이드</span><span>최종 수정 '+MODIFIED+'</span></div></aside>'
 def cta(detail_href,detail_label):
     return f'<div class="acta"><p><b>공석은 <a href="booking.html#avail" style="color:var(--teal-d)">공석 달력</a>에서 확인하실 수 있습니다. 궁금한 점은 카카오톡으로 문의해 주십시오.</b><br>날짜, 인원, 다이빙 레벨을 알려 주십시오.</p><div class="cta-row" style="margin-top:12px"><a class="btn main" href="{K}">카카오톡 문의</a><a class="btn sub" href="{detail_href}">{detail_label}</a></div></div>'
 
@@ -17,20 +18,20 @@ COLS=[
  ('#','오키나와 겨울 다이빙','겨울 바다와 방한 장비, 준비물','시즌',['오키나와 겨울 다이빙','준비물'],'manza2',8),
 ]
 from collections import Counter
-cats=Counter(c[3] for c in COLS); tags=Counter(t for c in COLS for t in c[4])
+LIVE=[c for c in COLS if c[0]!='#']  # 본문이 완성된 글만 목록·사이트맵·RSS에 올림
+cats=Counter(c[3] for c in LIVE); tags=Counter(t for c in LIVE for t in c[4])
 def crow(h,t,d,cat,tg,ph,n):
     live=h!='#'
     tl=''.join(f'<span>#{x}</span>' for x in tg)
-    inner=f'<img src="img/spots/{ph}.jpg" alt="" width="612" height="409" loading="lazy"><div><span class="kw">{cat} · 공개 {n}일차</span><h2>{t}</h2><p>{d}</p><p class="tags">{tl}</p></div>'
-    return f'<li class="crow{"" if live else " soon"}">'+(f'<a href="{h}">{inner}</a>' if live else f'<div class="in">{inner}<span class="wait">작성 예정</span></div>')+'</li>'
-rows=''.join(crow(*c) for c in COLS)
-side=('<aside class="cside" aria-label="글 분류와 태그"><h2>분류</h2><ul class="clist"><li><a href="column.html" aria-current="page">전체 <span>'+str(len(COLS))+'</span></a></li>'
+    inner=f'<img src="img/spots/{ph}.jpg" alt="" width="612" height="409" loading="lazy"><div><span class="kw">{cat}</span><h2>{t}</h2><p>{d}</p><p class="tags">{tl}</p></div>'
+    return f'<li class="crow"><a href="{h}">{inner}</a></li>'
+rows=''.join(crow(*c) for c in LIVE)
+side=('<aside class="cside" aria-label="글 분류와 태그"><h2>분류</h2><ul class="clist"><li><a href="column.html" aria-current="page">전체 <span>'+str(len(LIVE))+'</span></a></li>'
  +''.join(f'<li><a href="column.html">{k} <span>{v}</span></a></li>' for k,v in cats.items())
  +'</ul><h2>태그</h2><p class="tags">'+''.join(f'<a href="column.html">#{k}</a>' for k in tags)+'</p></aside>')
 hub=f'''<div class="pt"><div class="wrap"><h1>오키나와 다이빙 칼럼</h1><p>현지에서 직접 안내하며 확인한 내용만 정리합니다. 지역, 요금, 준비 과정을 자세히 다룹니다.</p></div></div>
-<section class="band"><div class="wrap chub"><ul class="crows">{rows}</ul>{side}</div>
-<div class="wrap"><p class="sample" style="margin-top:20px">시안 단계: 사이트 오픈 후 하루에 한 편씩 자동 공개합니다. 공개일이 지나지 않은 글은 실제 사이트 목록에 보이지 않습니다. 사진은 임시이며 구글 포토 사진으로 교체합니다.</p></div></section>'''
-open(OUT+'column.html','w').write(page('오키나와 다이빙 칼럼 - 플레어다이브','오키나와 다이빙 지역, 요금, 자격증, 준비물에 관한 칼럼. PADI IDC Staff Instructor 유병길 강사가 직접 정리합니다.',hub,'칼럼'))
+<section class="band"><div class="wrap chub"><ul class="crows">{rows}</ul>{side}</div></section>'''
+save('column.html',page('오키나와 다이빙 칼럼 - 플레어다이브','오키나와 다이빙 지역, 요금, 자격증, 준비물에 관한 칼럼. PADI IDC Staff Instructor 유병길 강사가 직접 정리합니다.',hub,'칼럼'))
 
 # ---------- 케라마 칼럼
 KFAQ=[
@@ -78,7 +79,7 @@ art=f'''<nav class="crumb wrap" aria-label="현재 위치"><a href="index.html">
 <p>케라마 제도는 오키나와 본섬에서 서쪽으로 약 40km 떨어진 해상에 흩어진 섬들로 이루어진 해상국립공원입니다. 나하 항구에서 보트로 약 1시간 거리입니다.</p>
 <p>초보자에게 맞는 잔잔한 포인트부터 상급자가 찾는 드리프트·지형 포인트까지 수백 곳의 다이빙 포인트가 있습니다. 시야가 맑은 날이 많고, 산호초 지대에서 흰동가리와 바다거북을 높은 확률로 만날 수 있습니다.</p>
 <p>같은 케라마라도 보트마다 들르는 포인트와 성격이 다릅니다. 손님의 레벨과 리퀘스트를 보고 그날 이용할 보트를 고릅니다.</p>
-<figure class="afig"><img src="img/spots/kerama1.jpg" alt="케라마 제도 산호초 수중 사진" width="612" height="409" loading="lazy"><figcaption>케라마 제도에서 촬영 (교체 예정)</figcaption></figure>
+<figure class="afig"><img src="img/spots/kerama1.jpg" alt="케라마 제도 산호초 수중 사진" width="612" height="409" loading="lazy"><figcaption>케라마 제도에서 촬영</figcaption></figure>
 
 <h2 id="level">누가 참가할 수 있는가</h2>
 <p>오픈워터 다이버 이상이면 참가할 수 있습니다. 포인트는 날씨와 함께 보트를 이용하는 다이버의 레벨에 맞춰 정합니다.</p>
@@ -127,16 +128,15 @@ art=f'''<nav class="crumb wrap" aria-label="현재 위치"><a href="index.html">
 
 <section class="rel" aria-label="관련 칼럼과 검색어">
   <h2>함께 읽으면 좋은 글</h2>
-  <ul class="rlist"><li><a href="column.html">오키나와 다이빙 포인트 지역별 비교</a></li><li><a href="column.html">오키나와 스쿠버다이빙 가격, 무엇이 포함되는가</a></li><li><a href="column.html">오랜만에 다이빙하는 분을 위한 안내</a></li></ul>
+  <ul class="rlist"><li><a href="tour-fun.html">케라마 제도 펀다이빙 요금과 예약 조건</a></li><li><a href="tour-fun.html#regions">본섬 지역 다이빙: 만자, 나키진·모토부, 에몬즈, 헤도</a></li><li><a href="price.html">오키나와 다이빙 가격안내</a></li><li><a href="faq.html">자주 묻는 질문</a></li></ul>
   <p class="tags"><span>#케라마 다이빙</span><span>#케라마제도 스쿠버다이빙</span><span>#오키나와 펀다이빙</span><span>#오키나와 바다거북</span><span>#나하 픽업 다이빙</span></p>
 </section>
 </article>'''
 ALD=json.dumps([
- {"@context":"https://schema.org","@type":"Article","headline":"케라마 제도 다이빙 가이드: 처음 가는 분이 알아야 할 것","inLanguage":"ko","datePublished":UPDATED,"dateModified":UPDATED,
-  "author":{"@type":"Person","name":"유병길","jobTitle":"PADI IDC Staff Instructor","identifier":"PADI #261547","url":"https://flaredive.com/about/"},
+ {"@context":"https://schema.org","@type":"Article","headline":"케라마 제도 다이빙 가이드: 처음 가는 분이 알아야 할 것","inLanguage":"ko","datePublished":UPDATED,"dateModified":MODIFIED,
+  "author":{"@type":"Person","name":"유병길","jobTitle":"PADI IDC Staff Instructor","identifier":"PADI #261547","url":"https://flaredive.com/about"},
   "publisher":{"@type":"Organization","name":"FLARE DIVE 플레어다이브","url":"https://flaredive.com/"},
-  "about":{"@type":"Place","name":"케라마 제도 (Kerama Islands)"},"mainEntityOfPage":"https://flaredive.com/column/kerama-diving/"},
- {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://flaredive.com/"},{"@type":"ListItem","position":2,"name":"칼럼","item":"https://flaredive.com/column/"},{"@type":"ListItem","position":3,"name":"케라마 제도 다이빙 가이드"}]},
+  "about":{"@type":"Place","name":"케라마 제도 (Kerama Islands)"},"mainEntityOfPage":"https://flaredive.com/column-kerama","image":"https://flaredive.com/img/spots/kerama1.jpg"},
  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in KFAQ]}
 ],ensure_ascii=False)
-open(OUT+'column-kerama.html','w').write(page('케라마 제도 다이빙 가이드 · 레벨, 일정, 요금 - 플레어다이브','케라마 제도 보트 다이빙 안내. 나하에서 보트로 약 1시간, 오픈워터 이상 참가, 보트 3회 25,000엔(나하 숙소 픽업 포함). 하루 일정과 준비물, 자주 묻는 질문.',art,'칼럼','',f'<script type="application/ld+json">{ALD}</script>\n'))
+save('column-kerama.html',page('케라마 제도 다이빙 가이드 · 레벨, 일정, 요금 - 플레어다이브','케라마 제도 보트 다이빙 안내. 나하에서 보트로 약 1시간, 오픈워터 이상 참가, 보트 3회 25,000엔(나하 숙소 픽업 포함). 하루 일정과 준비물, 자주 묻는 질문.',art,'칼럼','',f'<script type="application/ld+json">{ALD}</script>\n'),og_type='article')

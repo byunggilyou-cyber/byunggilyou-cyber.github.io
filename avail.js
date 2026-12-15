@@ -1,7 +1,7 @@
 /* 공석 달력: 구글 캘린더 자동 계산 결과(날짜와 상태만)를 읽어 달력으로 표시
    사용: <div class="avail" data-src="URL" data-product="all|fun|course|free|team" data-tabs="1" data-months="1"></div> */
 (function () {
-  var KAKAO = 'http://pf.kakao.com/_zFlZd/chat';
+  var KAKAO = 'https://pf.kakao.com/_zFlZd/chat';
   var PRODUCTS = {
     fun:    { name: '펀다이빙', key: 'fun',
               text: { open: '예약 가능 (하루 최대 4명)', ask: '문의 필요 · 보트 공석을 확인해 안내합니다', closed: '마감' } },

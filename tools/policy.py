@@ -1,6 +1,9 @@
 # 환불 정책 + 다이버 건강 체크리스트 (build.py 끝에서 exec)
 Q=lambda t='확인 필요':f' <span class="q">{t}</span>'
-PDF='https://flaredive.com/wp-content/uploads/2025/03/10346K-%EB%8B%A4%EC%9D%B4%EB%B2%84-%EB%A9%94%EB%94%94%EC%BB%AC-%EC%96%91%EC%8B%9D-Diver-Medical-1.pdf'
+import os as _os
+PDF_LOCAL='img/padi-diver-medical-ko.pdf'  # 이 파일을 넣으면 새 사이트 파일로 연결됩니다
+PDF_OLD='https://flaredive.com/wp-content/uploads/2025/03/10346K-%EB%8B%A4%EC%9D%B4%EB%B2%84-%EB%A9%94%EB%94%94%EC%BB%AC-%EC%96%91%EC%8B%9D-Diver-Medical-1.pdf'
+PDF=PDF_LOCAL if _os.path.exists(OUT+PDF_LOCAL) else PDF_OLD
 def ptop(h1,lead): return f'<div class="pt"><div class="wrap" style="max-width:860px"><h1>{h1}</h1><p>{lead}</p></div></div>'
 def tail(): return f'''<div class="acta" style="margin-top:28px"><p><b>궁금한 점은 카카오톡으로 문의해 주십시오.</b></p><div class="cta-row" style="margin-top:12px">{kbtn('카카오톡 문의하기')}<a class="btn sub" href="booking.html">예약 안내</a></div></div>'''
 
@@ -31,7 +34,7 @@ rf=ptop('환불 정책','예약 전에 꼭 확인해 주십시오. 예약금은 
   <p class="note">건강 상태와 관련된 내용은 <a href="health.html" style="color:var(--teal-d)">다이버 건강 체크리스트</a>를 확인해 주십시오.</p>
   {tail()}
 </div></section>'''
-open(OUT+'refund.html','w').write(page('환불 정책 · 예약 취소와 위약금 - 플레어다이브','오키나와 다이빙 예약 취소와 환불 기준. 기상 악화 시 예약금 전액 환불, 취소 시점별 위약금을 안내합니다.',rf,'예약하기'))
+save('refund.html',page('환불 정책 · 예약 취소와 위약금 - 플레어다이브','오키나와 다이빙 예약 취소와 환불 기준. 기상 악화 시 예약금 전액 환불, 취소 시점별 위약금을 안내합니다.',rf,'예약하기'))
 
 H=[('폐, 호흡, 심장, 혈액',['흉부·심장·심장 판막 수술, 스텐트·심박 조율기 등 이식형 의료 기기, 기흉, 만성 폐 질환','최근 12개월 이내 천식, 쌕쌕거림, 심한 알레르기, 건초열, 기도 울혈로 운동에 제한이 있었던 경우','협심증, 운동 시 흉통, 심부전, 침수성 폐부종, 심장마비, 뇌졸중, 심장 질환 약 복용','최근 12개월 이내 반복되는 기침, 기관지염, 폐기종 진단','최근 30일 이내 폐, 호흡, 심장, 혈액과 관련된 증상']),
  ('45세 이상',['현재 흡연 또는 니코틴 흡입','높은 콜레스테롤 수치','고혈압','50세 이전에 심장 질환이나 뇌졸중으로 사망한 가족, 또는 심장 질환 가족력(부정맥, 관상 동맥 질환, 심근병증 포함)']),
@@ -59,11 +62,11 @@ hc=ptop('다이버 건강 체크리스트','다이빙은 건강한 몸과 마음
   <div class="hcl">{hl}</div>
   <div class="card" style="margin-top:24px;border-color:var(--teal)"><h2>해당 항목이 있다면</h2>
     <p>모든 항목에 해당하지 않으면 의사 검진은 필요하지 않습니다. 하나라도 해당하면 다이버 메디컬 양식을 가지고 의사의 검진을 받고, 다이빙 가능 승인을 받아 오셔야 참가할 수 있습니다. 해당 여부가 애매하다면 예약 전에 카카오톡으로 먼저 상담해 주십시오.</p>
-    <p style="margin-top:12px"><a class="btn sub" href="{PDF}">다이버 메디컬 양식 (PDF)</a>{Q('파일을 새 사이트로 옮겨야 함')}</p></div>
+    <p style="margin-top:12px"><a class="btn sub" href="{PDF}" target="_blank" rel="noopener" download>다이버 메디컬 양식 (PDF, 한국어)</a></p></div>
   <p class="note">건강 상태를 알리지 않아 참가가 중지되면 위약금이 발생합니다. <a href="refund.html" style="color:var(--teal-d)">환불 정책</a>을 함께 확인해 주십시오.</p>
   {tail()}
 </div></section>'''
-open(OUT+'health.html','w').write(page('다이버 건강 체크리스트 · 다이빙 전 메디컬 확인 - 플레어다이브','스쿠버 다이빙과 프리다이빙 전에 확인할 건강 항목. PADI 다이버 메디컬 기준, 의사 검진이 필요한 경우를 안내합니다.',hc,'예약하기'))
+save('health.html',page('다이버 건강 체크리스트 · 다이빙 전 메디컬 확인 - 플레어다이브','스쿠버 다이빙과 프리다이빙 전에 확인할 건강 항목. PADI 다이버 메디컬 기준, 의사 검진이 필요한 경우를 안내합니다.',hc,'예약하기'))
 
 # 면책서류 작성 안내 (푸터에서만 연결)
 WQ='qr-waiver/'
@@ -80,4 +83,46 @@ wf=ptop('면책서류 작성','다이빙 전에 휴대폰으로 면책서류와 
   <p class="note" style="margin-top:20px">작성 전에 <a href="health.html" style="color:var(--teal-d)">다이버 건강 체크리스트</a>를 확인해 주십시오.</p>
   {tail()}
 </div></section>'''
-open(OUT+'waiver-form.html','w').write(page('면책서류 작성 - 플레어다이브','다이빙 전 면책서류와 건강 질문서를 휴대폰으로 작성하는 페이지입니다.',wf,'','','<meta name="robots" content="noindex">\n'))
+save('waiver-form.html',page('면책서류 작성 - 플레어다이브','다이빙 전 면책서류와 건강 질문서를 휴대폰으로 작성하는 페이지입니다.',wf,''))
+
+# 사업자 정보(일본 특정상거래법 표기) + 개인정보 처리방침
+# 유님 확인이 필요한 값은 비워 두었습니다. 채우면 그대로 표에 나옵니다.
+LEGAL={
+ 'name':'플레어다이브 FLARE DIVE (FLARE Dive&Travel)',
+ 'owner':'유병길 (YOU BYUNGGIL)',
+ 'address':'',   # 사업장 주소 (비우면 '요청 시 공개' 문구)
+ 'phone':'',     # 전화번호 (비우면 '요청 시 공개' 문구)
+ 'tax':'',       # 예: '표시 금액은 소비세 포함입니다.'
+ 'retention':'', # 예: '예약 정보는 투어일로부터 3년간 보관 후 파기합니다.'
+}
+ASK='요청하시면 지체 없이 알려 드립니다. 이메일이나 카카오톡으로 문의해 주십시오.'
+lrows=[('판매업자',LEGAL['name']),('운영 책임자',LEGAL['owner']),('소재지',LEGAL['address'] or ASK),('전화번호',LEGAL['phone'] or ASK),
+ ('이메일',f'<a href="mailto:{EMAIL}">{EMAIL}</a>'),('문의',f'카카오톡 채널 {KAKAO_NAME}, LINE {LINE_ID}'),
+ ('판매 가격','각 투어 페이지와 <a href="price.html">가격안내</a>에 표시한 금액 (1인 기준, 엔화)'+((' '+LEGAL['tax']) if LEGAL['tax'] else '')),
+ ('요금 외 비용','장비 렌탈(선택), 식사·음료, 렌터카로 직접 오시는 경우 일부 항구의 주차료'),
+ ('결제 방법과 시기','예약금 1인 ¥20,000: 예약 양식 확인 후 메일로 보내 드리는 Square 결제 링크로 카드 결제. 잔금: 다이빙을 마친 뒤 신용카드 또는 엔화 현금'),
+ ('서비스 제공 시기','예약이 확정된 투어일'),
+ ('취소·환불','투어일 8일 전까지 취소 시 예약금 전액 환불, 7일 전부터 예약금 환불 불가, 전날·당일 취소와 연락 없는 불참은 투어 요금 전액. 기상 악화로 투어가 취소되면 예약금 전액 환불. 자세한 내용은 <a href="refund.html">환불 정책</a>')]
+lg=ptop('사업자 정보·개인정보 처리방침','플레어다이브의 사업자 정보와 손님 개인정보를 다루는 방법입니다.')+f'''
+<section class="band" style="padding-top:8px"><div class="wrap pol" style="max-width:860px">
+  <div class="card"><h2>사업자 정보 (特定商取引法に基づく表記)</h2>
+  <table class="ptab"><tbody>{''.join(f'<tr><th scope="row" style="width:30%">{a}</th><td>{b}</td></tr>' for a,b in lrows)}</tbody></table></div>
+  <div class="card"><h2>개인정보 처리방침</h2>
+  <h3>받는 정보</h3>
+  <ul><li>예약 양식: 대표자 이름, 인원, 코스, 날짜, 참가자별 이름·성별·자격 단체·레벨·로그 수·마지막 다이빙 시기, 렌탈 사이즈(키, 몸무게, 신발), 요청 사항, 숙소, 이메일, 전화번호</li>
+  <li>면책서류와 건강 질문서: 이름, 생년월일, 연락처, 비상 연락처, 건강 질문 답변, 서명</li>
+  <li>카카오톡·LINE·이메일 상담 내용, 홈페이지 AI 상담 대화 내용</li></ul>
+  <h3>쓰는 곳</h3>
+  <ul><li>예약 확인, 일정 안내, 픽업, 장비 준비</li><li>안전한 다이빙 진행과 비상시 연락</li><li>PADI 강습 수료 시 라이센스 발급 신청</li><li>예약금 결제와 환불 처리</li></ul>
+  <h3>함께 쓰는 서비스</h3>
+  <p>정보 보관과 처리를 위해 Google(예약 양식, 면책서류 보관), Square(예약금 결제), Cloudflare(홈페이지 운영), Anthropic(홈페이지 AI 상담) 서비스를 이용합니다. 카드 번호는 Square가 직접 처리하며 플레어다이브는 받지 않습니다.</p>
+  <h3>제3자 제공</h3>
+  <p>법령에 따른 경우와 라이센스 발급처럼 손님이 신청한 서비스에 꼭 필요한 경우를 빼고는 제3자에게 제공하지 않습니다.</p>
+  <h3>보관과 파기</h3>
+  <p>{LEGAL['retention'] or '이용 목적을 이룬 뒤에는 지체 없이 파기합니다. 법령이 보관을 요구하는 정보는 그 기간 동안 보관합니다.'}</p>
+  <h3>열람·정정·삭제 요청</h3>
+  <p>본인의 정보를 보거나 고치거나 지우고 싶으시면 <a href="mailto:{EMAIL}">{EMAIL}</a>로 연락해 주십시오.</p>
+  <p class="note">최종 수정 2026-12-15</p></div>
+  {tail()}
+</div></section>'''
+save('legal.html',page('사업자 정보·개인정보 처리방침 - 플레어다이브','플레어다이브(FLARE DIVE)의 사업자 정보, 결제와 환불 기준, 개인정보 처리방침을 안내합니다.',lg,''))

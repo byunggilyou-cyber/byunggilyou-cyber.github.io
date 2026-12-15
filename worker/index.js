@@ -3,6 +3,7 @@
 // - Claude API 키는 Cloudflare 설정의 비밀 값(ANTHROPIC_API_KEY)에만 넣고, 코드·GitHub에는 넣지 않습니다.
 import Anthropic from '@anthropic-ai/sdk';
 import { KNOWLEDGE } from './knowledge.js';
+import * as SF from './site-files.js';
 
 const MODEL = 'claude-haiku-5-5';
 // 공석 자료: 샵 구글 계정의 Apps Script 웹 앱(공석 자동 계산)이 날짜·상태만 돌려줍니다.
@@ -239,16 +240,62 @@ async function chat(request, env) {
   return json({ error: 'upstream' }, 502);
 }
 
+// 모든 응답에 붙이는 보안 헤더
+const SECURITY = {
+  'strict-transport-security': 'max-age=31536000',
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'SAMEORIGIN',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'permissions-policy': 'geolocation=(), microphone=(), camera=()',
+};
+const PAGE_PATHS = new Set(['/about', '/tour', '/tour-fun', '/tour-padi', '/tour-free', '/tour-team', '/price', '/booking', '/refund', '/health', '/faq', '/column', '/column-kerama', '/legal', '/waiver-form']);
+
+function go(to, status = 301) {
+  return new Response(null, { status, headers: { location: to, 'cache-control': status === 301 ? 'public, max-age=86400' : 'no-store', ...SECURITY } });
+}
+function text(body, type) {
+  return new Response(body, { headers: { 'content-type': type + '; charset=utf-8', 'cache-control': 'public, max-age=3600', ...SECURITY } });
+}
+
+// 주소 정리: 옛 flaredive.com 주소, .html 붙은 주소, 끝에 / 붙은 주소를 정식 주소로 보냅니다. 해당 없으면 null.
+function route(url) {
+  let p;
+  try { p = decodeURIComponent(url.pathname); } catch { p = url.pathname; }
+  const bare = p.length > 1 ? p.replace(/\/+$/, '') : p;
+  const q = url.search;
+  if (SF.FORMS[bare]) return go(SF.FORMS[bare], 302);
+  if (SF.REDIRECTS[bare]) return go(SF.REDIRECTS[bare] + (SF.REDIRECTS[bare].includes('.') ? '' : q));
+  if (SF.LANG_TEMP[bare]) return go(SF.LANG_TEMP[bare], 302);
+  for (const [pre, to] of SF.PREFIX) if (p.startsWith(pre)) return go(to);
+  if (bare === '/index.html' || bare === '/index') return go('/' + q);
+  const m = bare.match(/^\/([a-z0-9-]+)\.html$/);
+  if (m && PAGE_PATHS.has('/' + m[1])) return go('/' + m[1] + q);
+  if (p !== bare && PAGE_PATHS.has(bare)) return go(bare + q);
+  return null;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // 정식 공개 후: workers.dev·www 등 다른 주소로 오면 flaredive.com 같은 경로로 이동
+    if (SF.LIVE && url.hostname !== SF.HOST && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
+      return go('https://' + SF.HOST + url.pathname + url.search);
+    }
     if (url.pathname === '/api/avail') return handleAvail(env, request);
     if (url.pathname === '/api/chat') {
       if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
       return chat(request, env);
     }
-    // 홈페이지 파일은 Cloudflare가 먼저 처리합니다. 여기까지 온 요청은 없는 주소입니다.
-    if (env.ASSETS) return env.ASSETS.fetch(request);
-    return new Response('Not found', { status: 404 });
+    if (url.pathname === '/sitemap.xml') return text(SF.SITEMAP, 'application/xml');
+    if (url.pathname === '/rss.xml') return text(SF.RSS, 'application/rss+xml');
+    if (url.pathname === '/llms.txt') return text(SF.LLMS, 'text/plain');
+    if (url.pathname === '/robots.txt' && SF.LIVE) return text(SF.ROBOTS, 'text/plain');
+    const moved = route(url);
+    if (moved) return moved;
+    if (!env.ASSETS) return new Response('Not found', { status: 404 });
+    const res = await env.ASSETS.fetch(request);
+    const out = new Response(res.body, res);
+    for (const [k, v] of Object.entries(SECURITY)) out.headers.set(k, v);
+    return out;
   },
 };

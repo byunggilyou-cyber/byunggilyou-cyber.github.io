@@ -1,0 +1,391 @@
+# 메인·가격·예약·소개·FAQ 페이지 (build.py에서 exec. page, save, PRICES, INCL, OTHERS, ptable, ESC 사용)
+KB=lambda t='카카오톡 문의하기',cls='': f'<a class="btn kakao{cls}" href="{KAKAO}">{ICON_KAKAO}{t}</a>'
+
+# 대문 동영상: 파일을 img/ 에 넣고 이름을 적으면 켜집니다. 비워 두면 사진만 보입니다.
+# 권장: 가로 1280px, 8~12초 무음 반복, H.264 MP4 1.5MB 이하 + 같은 장면 WebM(선택). 첫 장면 사진(POSTER)은 꼭 둡니다.
+HERO_VIDEO=''          # 예: 'img/hero.mp4'
+HERO_VIDEO_WEBM=''     # 예: 'img/hero.webm'
+HERO_POSTER='img/reef.jpg'
+
+def hero_media():
+    img=f'<img src="{HERO_POSTER}" alt="오키나와 바다 산호초 위를 지나는 다이버와 물고기 떼" width="768" height="512" fetchpriority="high">'
+    if not HERO_VIDEO: return img
+    src=(f'<source data-src="{HERO_VIDEO_WEBM}" type="video/webm">' if HERO_VIDEO_WEBM else '')+f'<source data-src="{HERO_VIDEO}" type="video/mp4">'
+    return f'<div class="hmedia">{img}<video class="hvid" muted loop playsinline preload="none" poster="{HERO_POSTER}" aria-hidden="true" tabindex="-1">{src}</video></div>'
+# 느린 회선(로밍 2G·3G), 데이터 절약 모드, 움직임 줄이기 설정이면 동영상을 받지 않고 사진만 보여 줍니다.
+HEROJS='''<script>
+(()=>{const v=document.querySelector('.hvid');if(!v)return;const c=navigator.connection||{};
+if(c.saveData||/2g|3g/.test(c.effectiveType||'')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+const go=()=>{v.querySelectorAll('source').forEach(s=>s.src=s.dataset.src);v.load();v.play().then(()=>v.classList.add('on')).catch(()=>{});};
+if(document.readyState==='complete')setTimeout(go,300);else addEventListener('load',()=>setTimeout(go,300));})();
+</script>''' if HERO_VIDEO else ''
+
+def faq_item(q,a,links):
+    l=''.join(f' <a href="{h}">{t}</a>' for t,h in links)
+    return f'<details><summary>{q}</summary><p>{a}{(" "+l) if l else ""}</p></details>'
+ALLQ={q:(q,a,l) for g,items in FAQ for q,a,l in items}
+def faq_ld(qs): return {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a,l in qs]}
+
+# 상담봇 자료용 faq-data.js (FAQ 원본은 tools/faq_data.py)
+open(OUT+'faq-data.js','w').write('// 자동 생성: tools/faq_data.py 를 고치고 build.py 실행\nwindow.FAQ='+json.dumps([[g,[[q,a] for q,a,l in items]] for g,items in FAQ],ensure_ascii=False)+';\n')
+
+ORG_LD={"@context":"https://schema.org","@graph":[{**BUSINESS,**BUSINESS_EXTRA},PERSON]}
+KER=[p for p in PRICES if p[0]=='케라마 제도'][0]
+COND=f'<ul class="cond"><li><b>다이빙</b>보트 3회</li><li><b>레벨</b>{KER[6]}</li><li><b>인원</b>1명부터 출발</li><li><b>일정</b>07:00 픽업 → 15:30 드롭</li></ul>'
+INC_LINE='<p class="inc"><b>포함</b>다이빙 보험, 탱크·웨이트, 승선료, 나하 숙소 픽업·드롭, 수중 사진 촬영</p><p class="inc"><b>별도</b>장비 렌탈 (풀렌탈 ¥5,000, 2일차부터 ¥3,500), 식사</p>'
+KPH=['kerama1','kerama2','kerama3']
+SPOT_BTN=f'<button class="sp" type="button" data-i="0"><img src="img/spots/{KPH[0]}.jpg" alt="케라마 제도 수중 사진" width="612" height="409" loading="lazy"><span class="t"><h3>케라마 제도</h3><p>초보부터 상급자까지 가장 추천하는 해상국립공원. 나하 항구에서 보트로 약 1시간.</p><span class="more">사진 {len(KPH)}장 보기</span></span></button>'
+SPOTJS="""const S=[{n:'케라마 제도',ph:"""+json.dumps(KPH)+"""}];
+const lb=$('lb'),rail=$('lb-rail');let cur=0,cnt=0,last=null;
+const show=()=>{$('lb-n').textContent=`${cur+1} / ${cnt}`;};
+const go=n=>{cur=Math.max(0,Math.min(cnt-1,n));rail.children[cur]?.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});show();};
+const open=i=>{const x=S[i];last=document.activeElement;$('lb-t').textContent=x.n;rail.innerHTML=x.ph.map(f=>`<img src="img/spots/${f}.jpg" alt="${esc(x.n)}에서 촬영한 사진">`).join('');cnt=x.ph.length;cur=0;lb.hidden=false;lb.classList.add('on');document.body.style.overflow='hidden';rail.scrollLeft=0;show();$('lb-x').focus();};
+const close=()=>{lb.classList.remove('on');lb.hidden=true;document.body.style.overflow='';last&&last.focus();};
+$('spot-list').addEventListener('click',e=>{const b=e.target.closest('.sp');if(b)open(+b.dataset.i);});
+$('lb-x').addEventListener('click',close);$('lb-p').addEventListener('click',()=>go(cur-1));$('lb-nx').addEventListener('click',()=>go(cur+1));
+rail.addEventListener('scroll',()=>{const n=Math.round(rail.scrollLeft/(rail.clientWidth+12));if(n!==cur&&n<cnt){cur=n;show();}},{passive:true});
+document.addEventListener('keydown',e=>{if(lb.hidden)return;if(e.key==='Escape')close();if(e.key==='ArrowLeft')go(cur-1);if(e.key==='ArrowRight')go(cur+1);});"""
+LB='<div class="lb" id="lb" role="dialog" aria-modal="true" aria-labelledby="lb-t" hidden><div class="bar"><h3 id="lb-t">사진</h3><button class="x" id="lb-x" aria-label="닫기">×</button></div><div class="rail" id="lb-rail"></div><div class="nav"><button id="lb-p" aria-label="이전 사진">‹</button><span id="lb-n"></span><button id="lb-nx" aria-label="다음 사진">›</button></div></div>'
+
+# ---------- index
+WHY=[('강사가 직접 안내','대표강사 유병길이 예약 상담부터 바닷속 안내까지 직접 맡습니다. 1인 강사라 하루 한 팀만 받습니다.'),
+ ('확인할 수 있는 자격',f'PADI IDC Staff Instructor #261547, 일본 국가자격 잠수사(潜水士)를 보유하고 있습니다. 강사 번호는 PADI 공식 사이트에서 조회할 수 있습니다.'),
+ ('나하 숙소 픽업·드롭','나하 국제거리 주변 숙소에서 아침에 출발하고 다이빙 후 숙소까지 모셔다 드립니다. 렌터카가 없어도 됩니다.'),
+ ('보험·수중 사진 포함','케라마 펀다이빙 요금에 다이빙 보험, 탱크·웨이트, 승선료, 수중 사진 촬영이 포함되어 있습니다.')]
+FIT=[('라이센스가 없는 분','PADI 오픈워터 과정','3일 · ¥99,000 · 수영장과 비치에서 한국어로 진행. 체험다이빙은 진행하지 않습니다.','tour-padi.html'),
+ ('라이센스가 있는 분','케라마 제도 펀다이빙','보트 3회 · ¥25,000 · 오픈워터 이상, 1명부터 출발','tour-fun.html'),
+ ('프리다이빙 라이센스가 있는 분','프리다이빙 보트 종일','¥23,000 · 4명부터 진행','tour-free.html'),
+ ('4명 이상 일행','팀 투어','스쿠버·프리다이빙 맞춤 일정, 본섬 지역 포함 구성','tour-team.html')]
+idx=f'''<section class="hero">
+  {hero_media()}
+  <div class="txt wrap">
+    <h1>오키나와 다이빙, 한국인 강사가 직접 안내합니다</h1>
+    <p class="hook">케라마 제도 보트 3회 <b>¥25,000</b><span>나하 국제거리 주변 숙소 픽업·드롭 포함</span></p>
+    <div class="cta">{KB('카카오톡 문의하기',' big')}<a class="tlink" href="booking.html#avail">공석 달력 보기</a><a class="tlink" href="#price">요금과 조건 보기</a></div>
+  </div>
+</section>
+<section class="band sec why4" aria-labelledby="why-h"><div class="wrap">
+  <h2 id="why-h" class="vh">플레어다이브를 고르는 이유</h2>
+  <ul class="w4">{''.join(f'<li><b>{t}</b> <span>{d}</span></li>' for t,d in WHY)}</ul>
+</div></section>
+
+<section class="band sec plan" id="price"><div class="wrap">
+  <div class="head"><span class="eb">FUN DIVING</span><h2>케라마 제도 펀다이빙</h2><p>플레어다이브의 케라마 제도 펀다이빙은 오픈워터 이상 다이버를 위한 보트 3회 다이빙으로, 1인 25,000엔에 다이빙 보험과 나하 숙소 픽업·드롭이 포함됩니다. 케라마 제도는 나하 항구에서 보트로 약 1시간 거리의 해상국립공원입니다.</p></div>
+  <div class="prod">
+    <div class="spots one" id="spot-list">{SPOT_BTN}</div>
+    <div class="card pbox">
+      <p class="pp"><span>1인 요금</span> <b>¥25,000</b></p>
+      {COND}
+      {INC_LINE}
+      <div class="cta-row">{KB()}</div>
+      <p class="links"><a href="price.html">요금 세부 조건</a> <a href="booking.html#day">하루 일정</a> <a href="column-kerama.html">케라마 다이빙 가이드</a></p>
+    </div>
+  </div>
+  {OTHERS}
+</div></section>
+
+<section class="band sec" id="fit"><div class="wrap">
+  <div class="head"><span class="eb">WHICH TOUR</span><h2>어떤 투어가 맞을까요</h2><p>플레어다이브는 체험다이빙을 진행하지 않습니다. 라이센스 여부와 일행 수에 따라 아래에서 골라 주십시오.</p></div>
+  <ul class="fit">{''.join(f'<li><a href="{h}"><span class="who">{w}</span> <b>{t}</b> <span class="d">{d}</span> <span class="go">자세히 보기 →</span></a></li>' for w,t,d,h in FIT)}</ul>
+</div></section>
+
+<section class="band sec plan" id="about"><div class="wrap">
+  <div class="head"><span class="eb">INSTRUCTOR</span><h2>강사 소개</h2></div>
+  <div class="why">
+  <figure><img src="img/yoo.jpg" alt="보트 위의 유병길 강사" width="428" height="576" loading="lazy"><figcaption>대표강사 유병길 · PADI IDC Staff Instructor #261547</figcaption></figure>
+  <div>
+    <h2>바다에서 가장 믿을 수 있는 강사이고자 합니다</h2>
+    <p class="lead">2009년 프로 라이센스를 취득했고, 2015년부터 오키나와에서 다이빙 가이드로 일하고 있습니다. 영국 다이빙 잡지 Dive Magazine에 수중 사진가로 소개되었습니다.</p>
+    <ul class="pts" style="grid-template-columns:minmax(0,1fr)">
+      <li><b>안전과 장비</b> <span>그날의 바다와 손님 컨디션을 보고 포인트를 정하며, 렌탈 장비는 정기적으로 점검하고 수리합니다.</span></li>
+      <li><b>현지 다이빙 보트와의 연계</b> <span>같은 지역이라도 보트에 따라 포인트와 성격이 다르기에, 손님의 레벨과 스타일에 맞는 보트를 고릅니다.</span></li>
+      <li><b>숙소 픽업·드롭</b> <span>나하 국제거리 주변 숙소에서 아침에 출발하고, 다이빙 후 숙소까지 모셔다 드립니다.</span></li>
+    </ul>
+    <p style="margin-top:20px"><a class="btn sub" href="about.html">강사 소개 더 보기</a></p>
+  </div>
+  </div>
+</div></section>
+
+<section class="band sec" id="booking"><div class="wrap">
+  <div class="head"><span class="eb">BOOKING</span><h2>예약과 자주 묻는 질문</h2></div>
+  <div class="bsum">
+  <div class="card">
+    <h3>예약 안내</h3>
+    <ol class="steps" style="grid-template-columns:minmax(0,1fr)">
+      <li><b>공석 확인</b></li><li><b>예약 양식 작성</b></li><li><b>예약금 결제</b> · 인원 × ¥20,000</li><li><b>예약 확정</b></li>
+    </ol>
+    <p class="note">픽업 가능 지역: 나하 국제거리 주변 숙소</p>
+    <div class="cta-row">{KB()}<a class="btn sub" href="booking.html">예약 안내 자세히</a></div>
+  </div>
+  <div class="card">
+    <h3>자주 묻는 질문</h3>
+    <div style="margin-top:8px">{''.join(faq_item(*ALLQ[q]) for q in FAQ_TOP)}</div>
+    <p style="margin-top:18px"><a href="faq.html" style="color:var(--teal-d);font-weight:500">전체 FAQ 보기</a></p>
+  </div>
+  </div>
+</div></section>
+'''+LB
+idxjs='''<script>
+{
+const $=s=>document.getElementById(s);
+'''+ESC+SPOTJS+'''
+}
+</script>'''+HEROJS
+save('index.html',page('오키나와 스쿠버다이빙 · 한국인 강사 유병길 - 플레어다이브','오키나와 케라마 제도 보트 펀다이빙 3회 25,000엔, PADI 오픈워터 3일 99,000엔. 한국인 강사 유병길이 직접 안내하며 나하 국제거리 주변 숙소 픽업·드롭, 다이빙 보험이 포함됩니다.',idx,'',idxjs),
+ ld=[ORG_LD,faq_ld([ALLQ[q] for q in FAQ_TOP]),{"@context":"https://schema.org","@type":"WebSite","name":"플레어다이브 오키나와","url":SITE+"/","inLanguage":"ko"}])
+
+# ---------- price
+PADI=[('PADI 오픈워터 다이버','3일','수영장 및 비치','¥99,000',99000),('PADI 어드밴스드 오픈워터 다이버','2일','5회 (1일 보트 승선료 포함)','¥78,000',78000),('PADI 레스큐 다이버','2일','4회','¥87,000',87000),('EFR (응급처치)','0.5일','–','¥20,000',20000)]  # 다이브마스터는 숨김(12/8 유님)
+padi=''.join(f'<tr><td><b style="color:var(--navy)">{a}</b></td><td class="n">{b}</td><td>{c}</td><td class="y">{y}</td></tr>' for a,b,c,y,v in PADI)
+RENT=[('BCD','¥1,000'),('호흡기','¥1,000'),('웻슈트','¥1,000'),('오리발','¥500'),('부츠','¥500'),('스노클','¥500'),('마스크','¥500'),('도수 마스크','¥1,000'),('수중 카메라 (메모리카드 별도)','¥4,000'),('수중 라이트','¥1,000'),('다이브 컴퓨터','¥2,000'),('나이트록스 (1탱크당)','¥1,500')]
+rent=''.join(f'<tr><td>{a}</td><td class="y" style="font-size:16px">{y}</td></tr>' for a,y in RENT)
+pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이브의 모든 요금은 1인 기준 엔화(JPY) 정찰제입니다. 펀다이빙은 모두 보트 다이빙이며 나하 국제거리 주변 숙소 픽업·드롭과 다이빙 보험이 포함됩니다.</p></div></div>
+<section class="band" id="fun"><div class="wrap">
+  <h2>펀다이빙</h2>
+  <p class="note">케라마 제도 펀다이빙은 오픈워터 이상 다이버 대상 보트 3회 다이빙으로 1인 25,000엔이며, 1명부터 출발합니다.</p>
+  <div style="margin-top:16px">{ptable()}</div>
+  {OTHERS}
+  {INCL}
+  <ul class="note" style="padding-left:18px;display:grid;gap:4px">
+    <li>1인 참가 시 싱글차지 ¥5,000이 추가되며, 같은 날 다른 예약자가 합류하면 받지 않습니다.</li>
+    <li>프라이빗 가이드를 원하시면 그룹당 ¥10,000이 추가됩니다.</li>
+  </ul>
+</div></section>
+<section class="band plan" id="padi"><div class="wrap">
+  <h2>PADI 강습</h2>
+  <p class="note">플레어다이브의 PADI 강습은 전 과정 한국어로 진행하며, 온라인 교재(PADI eLearning), 라이센스 발급비, 장비 렌탈, 나하 숙소 픽업·드롭이 요금에 포함됩니다. 과정별 내용은 <a href="tour-padi.html" style="color:var(--teal-d)">PADI 라이센스 강습</a>에서 보실 수 있습니다.</p>
+  <div class="scroll" style="margin-top:16px;background:#fff"><table class="ptab"><thead><tr><th>강습</th><th class="n">기간</th><th>다이빙</th><th class="y">요금</th></tr></thead><tbody>{padi}</tbody></table></div>
+  <p class="note">스페셜티 코스와 패키지 구성은 문의해 주십시오.</p>
+</div></section>
+<section class="band" id="free"><div class="wrap">
+  <h2>프리다이빙</h2>
+  <div class="scroll" style="margin-top:16px"><table class="ptab"><thead><tr><th>코스</th><th class="n">인원</th><th class="y">1인 요금</th></tr></thead><tbody>
+    <tr class="hl"><td><b style="color:var(--navy)">보트 프리다이빙 (종일)</b><span class="m">4명부터</span></td><td class="n">4명부터</td><td class="y">¥23,000</td></tr>
+  </tbody></table></div>
+  <p class="note">프리다이빙 라이센스 보유자 대상이며 나하 지역 항구에 직접 집합합니다. 반일 코스는 별도로 문의해 주십시오. <a href="tour-free.html" style="color:var(--teal-d)">프리다이빙 안내</a></p>
+</div></section>
+<section class="band plan" id="rental"><div class="wrap bsum">
+  <div>
+    <h2>장비 렌탈</h2>
+    <div class="scroll" style="margin-top:16px;background:#fff"><table class="ptab"><thead><tr><th>세트</th><th class="y">요금</th></tr></thead><tbody>
+      <tr class="hl"><td><b style="color:var(--navy)">풀렌탈</b> <span class="c" style="display:block">기본 렌탈 + 다이브 컴퓨터, 라이트</span></td><td class="y">¥5,000 <span class="s" style="text-align:right">2일차부터 ¥3,500</span></td></tr>
+      <tr><td><b style="color:var(--navy)">기본 렌탈</b> <span class="c" style="display:block">BC, 호흡기, 슈트, 스노클, 마스크, 부츠, 핀</span></td><td class="y">¥4,000 <span class="s" style="text-align:right">2일차부터 ¥3,000</span></td></tr>
+    </tbody></table></div>
+    <ul class="note" style="padding-left:18px;display:grid;gap:4px">
+      <li>겨울에는 보트코트와 추가 웻슈트를 무료로 제공합니다.</li>
+      <li>시력이 나쁜 분은 도수 마스크(¥1,000)를 빌리시거나 일회용 소프트 렌즈를 착용해 주십시오.</li>
+      <li>렌탈 장비는 정기적으로 점검하고 수리합니다. 예약 양식에 키, 몸무게, 신발 사이즈를 적어 주시면 맞춰 준비합니다.</li>
+    </ul>
+  </div>
+  <div>
+    <h2 style="font-size:22px;margin-top:8px">개별 장비</h2>
+    <div class="scroll" style="margin-top:12px;background:#fff"><table class="ptab"><tbody>{rent}</tbody></table></div>
+  </div>
+</div></section>
+<section class="band" id="pay"><div class="wrap">
+  <h2>결제 방법</h2>
+  <div class="scroll" style="margin-top:16px"><table class="ptab"><thead><tr><th>구분</th><th>시기</th><th>방법</th></tr></thead><tbody>
+    <tr><td><b style="color:var(--navy)">예약금</b> <span class="c" style="display:block">1인 ¥20,000</span></td><td>예약 양식 확인 후</td><td>메일로 보내 드리는 Square 결제 링크 (엔화 카드 결제)</td></tr>
+    <tr><td><b style="color:var(--navy)">잔금</b> <span class="c" style="display:block">총액 − 예약금</span></td><td>다이빙을 마친 뒤</td><td>신용카드 또는 엔화 현금</td></tr>
+  </tbody></table></div>
+  <p class="note">취소와 환불 기준은 <a href="refund.html" style="color:var(--teal-d)">환불 정책</a>을 확인해 주십시오. 기상 악화로 투어가 취소되면 예약금을 전액 환불합니다.</p>
+</div></section>
+<section class="band plan" id="team"><div class="wrap">
+  <h2>팀 투어 (4인 이상)</h2>
+  <p class="note">스쿠버·프리다이빙 팀 일정을 구성해 드립니다. 단체 할인과 강사 팀 투어 특별가가 있으며, 일정과 요금은 별도로 상담합니다.</p>
+  <div class="cta-row">{KB('팀 투어 문의')}</div>
+</div></section>'''
+PRICE_LD=[offer_ld('케라마 제도 펀다이빙 보트 3회',25000,'오픈워터 이상, 1명부터. 다이빙 보험, 탱크·웨이트, 승선료, 나하 숙소 픽업·드롭, 수중 사진 포함'),
+ *[offer_ld(a,v,f'{b} 과정','tour-padi.html') for a,b,c,y,v in PADI],offer_ld('보트 프리다이빙 종일',23000,'프리다이빙 라이센스 보유자, 4명부터','tour-free.html')]
+save('price.html',page('오키나와 다이빙 가격 · 케라마 25,000엔, 오픈워터 99,000엔 - 플레어다이브','오키나와 케라마 보트 펀다이빙 3회 25,000엔, PADI 오픈워터 3일 99,000엔, 프리다이빙 종일 23,000엔. 포함사항, 장비 렌탈, 예약금 20,000엔과 결제 방법을 안내합니다.',pr,'가격안내'),ld=PRICE_LD)
+
+# ---------- booking
+HOTELS=[('호텔 아베스트 나하 코쿠사이도오리','https://maps.app.goo.gl/fv5Pz4wspKC5cGJx9'),('알몬트 호텔 나하 겐초마에','https://maps.app.goo.gl/gPDKEZthrLavDnVVA'),('호텔 그레이스리 나하','https://maps.app.goo.gl/4jNj14BUwER7gUhV8'),('호텔 콜렉티브','https://maps.app.goo.gl/xiFQZgSc6AHDCKHQ8'),('HOTEL LANTANA Naha Kokusai Street','https://maps.app.goo.gl/kyNPUSa92k4MefGU8'),('호텔 JAL시티 나하','https://maps.app.goo.gl/qGm2rxyKvRrPsPQG7'),('호텔 아트 스테이 나하','https://maps.app.goo.gl/BX1RFiaJvR8bbqNC7'),('JR 규슈 호텔 블라섬 나하','https://maps.app.goo.gl/FZGes7kuFwzHBTd88'),('STRATA Naha','https://maps.app.goo.gl/g8JfAhFstn5wJv4d7'),('마이플레이스 게스트하우스','')]
+hotels=''.join(f'<li><a href="{u}" target="_blank" rel="noopener">{n}</a></li>' if u else f'<li>{n}</li>' for n,u in HOTELS)
+bk=f'''<div class="pt"><div class="wrap"><h1>예약하기</h1><p>플레어다이브 예약은 공석 확인, 예약 양식 작성, 예약금(1인 ¥20,000) 결제, 예약 확정의 4단계로 진행합니다. 투어 전날과 당일 예약은 받지 않습니다.</p></div></div>
+<section class="band plan" id="avail"><div class="wrap">
+  <div class="head"><h2>공석 달력</h2><p>날짜를 누르면 그날 가능한 프로그램이 나옵니다. 1인 강사가 하루 한 팀만 안내하므로, 다른 투어가 있는 날은 마감으로 표시됩니다.</p></div>
+  {avail('all')}
+</div></section>
+<section class="band"><div class="wrap">
+  <h2>예약 흐름</h2>
+  <ol class="steps">
+    <li><b>공석 확인</b><br><span class="c" style="font-size:14px;color:#555">위 <a href="#avail" style="color:var(--teal-d)">공석 달력</a>을 보고 <a href="{KAKAO}" style="color:var(--teal-d)">카카오톡</a>으로 날짜, 인원, 코스를 알려 주십시오.</span></li>
+    <li><b>예약 양식 작성</b><br><span style="font-size:14px;color:#555">레벨, 마지막 다이빙 시기, 렌탈 사이즈 등. 작성 전에 <a href="health.html" style="color:var(--teal-d)">건강 체크리스트</a>를 확인해 주십시오.</span></li>
+    <li><b>예약금 결제</b><br><span style="font-size:14px;color:#555">인원 × ¥20,000 결제 링크(Square)를 메일로 보내 드립니다.</span></li>
+    <li><b>예약 확정</b><br><span style="font-size:14px;color:#555">결제 확인 후 확정 메일과 안내문을 보내 드립니다.</span></li>
+  </ol>
+  <div class="chk3">
+    <div><b>건강 확인</b> <span>예약 전에 <a href="health.html">다이버 건강 체크리스트</a>를 확인해 주십시오. 해당 항목이 있으면 의사 소견서가 필요합니다.</span></div>
+    <div><b>면책서류</b> <span>다이빙 전에 휴대폰으로 <a href="waiver-form.html">면책서류와 건강 질문서</a>를 작성합니다. 5분 정도 걸립니다.</span></div>
+    <div class="warn"><b>다이빙 후 비행기 탑승</b> <span>일반 권고는 하루 1회 다이빙 후 최소 12시간, 여러 번 또는 여러 날 다이빙 후 최소 18시간입니다. 귀국일에는 다이빙 일정을 잡지 마십시오.</span></div>
+  </div>
+  <div class="links" style="margin-top:16px"><a class="l" href="refund.html">환불 정책</a> <a class="l" href="health.html">다이버 건강 체크리스트</a></div>
+</div></section>
+<section class="band plan" id="plan"><div class="wrap">
+  <div class="head"><h2>예상 요금 계산</h2><p>코스와 인원, 일수, 렌탈을 고르면 총액과 예약금, 다이빙 후 정산할 잔금을 바로 계산합니다. 계산한 내용은 그대로 복사해 카카오톡으로 보내실 수 있습니다.</p></div>
+  <form class="card" id="calc" onsubmit="return false" style="max-width:680px">
+    <label for="c-course">코스</label>
+    <select id="c-course"></select>
+    <div class="row">
+      <div><label for="c-date">시작일</label><input type="date" id="c-date"></div>
+      <div><label for="c-n">인원</label><input type="number" id="c-n" min="1" max="12" value="2" inputmode="numeric"></div>
+      <div id="c-daysrow"><label for="c-days">다이빙 일수</label><input type="number" id="c-days" min="1" max="10" value="1" inputmode="numeric"></div>
+    </div>
+    <div class="row" id="c-rentrow">
+      <div><label for="c-rf">풀렌탈 인원</label><input type="number" id="c-rf" min="0" max="12" value="0" inputmode="numeric"></div>
+      <div><label for="c-rb">기본 렌탈 인원</label><input type="number" id="c-rb" min="0" max="12" value="0" inputmode="numeric"></div>
+    </div>
+    <label class="chk" id="c-privrow"><input type="checkbox" id="c-priv"> 프라이빗 가이드 (그룹당 하루 +¥10,000)</label>
+    <label for="c-hotel">숙소 이름 (선택)</label>
+    <input type="text" id="c-hotel" maxlength="60" placeholder="예: 호텔 그레이스리 나하">
+    <div class="sum" id="c-sum" aria-live="polite"></div>
+    <div class="cta-row"><button type="button" class="btn kakao" id="c-send">{ICON_KAKAO}이 내용으로 카카오톡 문의하기</button><button type="button" class="btn sub" id="c-copy">내용만 복사</button></div>
+    <label for="c-text" class="vh">문의 내용</label>
+    <textarea id="c-text" rows="6" readonly></textarea>
+    <p class="toast" id="c-toast" role="status" hidden>문의 내용이 복사되었습니다. 열리는 카카오톡 채팅창에 붙여 넣어 주십시오.</p>
+    <p class="note" style="margin-top:8px">카카오톡이 열리지 않으면 카카오톡에서 채널 <b>{KAKAO_NAME}</b>을 검색해 주십시오.</p>
+  </form>
+</div></section>
+<section class="band" id="day"><div class="wrap bsum">
+  <div>
+    <h2>하루 일정</h2>
+    <p class="note">케라마 제도 보트 다이빙 기준입니다. 보트에서 3회 다이빙 후 돌아오며, 중도 하선은 불가합니다. 본섬 지역은 이동 거리에 따라 픽업 시간과 일정이 달라집니다.</p>
+    <p class="note">대략적인 일정이며, 현지 상황에 따라 일부 변경될 수 있습니다.</p>
+  </div>
+  <ol class="sched">
+    <li><b>07:00</b><span>나하 숙소 픽업</span></li>
+    <li><b>07:30</b><span>항구 도착, 장비 세팅 및 다이빙 브리핑</span></li>
+    <li><b>08:00</b><span>케라마 제도로 출항</span></li>
+    <li><b>09:00</b><span>케라마 도착, 1회 다이빙</span></li>
+    <li><b>10:00</b><span>포인트 이동, 2회 다이빙</span></li>
+    <li><b>11:00</b><span>보트에서 점심 식사</span></li>
+    <li><b>12:00</b><span>3회 다이빙</span></li>
+    <li><b>14:30</b><span>항구 도착, 로그 작성</span></li>
+    <li><b>15:30</b><span>숙소 드롭</span></li>
+  </ol>
+</div></section>
+<section class="band plan" id="pickup"><div class="wrap bsum">
+  <div class="box" style="background:#fff"><h3>픽업 가능 지역</h3><p>나하 국제거리 주변 숙소</p><h3 style="margin-top:18px">연락처</h3><p class="note" style="margin-top:4px">앱이 열리지 않을 때는 아래 이름이나 ID로 직접 검색해 주십시오.</p>{contact_ids()}</div>
+  <div class="box" style="background:#fff"><h3>추천 숙소</h3><p>픽업이 편리한 국제거리 주변 숙소입니다. 이름을 누르면 구글 지도가 열립니다.</p><ul class="hotels">{hotels}</ul><p class="note" style="margin-top:0">그 외 숙소도 가능하지만, 픽업·드롭 가능 여부는 카카오톡으로 문의해 주십시오.</p><p>픽업은 대체로 오전 7시 전후로 이른 편이라 호텔 조식은 어려울 수 있습니다. 전날 편의점에서 아침과 점심을 준비해 두시길 권합니다.</p></div>
+</div></section>'''
+CALC=[ # id, 이름, 1인 요금(1일), 최소 인원, 일수 고정(None=입력), 렌탈 포함 여부, 싱글차지, 프라이빗
+ ('kerama','케라마 제도 펀다이빙 (보트 3회/일)',25000,1,None,False,5000,10000),
+ *[(f'padi{i}',f'{a} ({b})',v,1,1,True,0,0) for i,(a,b,c,y,v) in enumerate(PADI)],
+ ('free','보트 프리다이빙 종일',23000,4,None,None,0,0)]
+bkjs='''<script>
+{
+const C='''+json.dumps([dict(id=a,n=b,p=c,min=d,fix=e,rent=f,single=g,priv=h) for a,b,c,d,e,f,g,h in CALC],ensure_ascii=False)+''';
+const K='''+json.dumps(KAKAO)+''';
+const $=s=>document.getElementById(s);
+const yen=v=>'¥'+v.toLocaleString('ko-KR');
+const num=(id,lo,hi)=>Math.max(lo,Math.min(hi,parseInt($(id).value,10)||lo));
+$('c-course').innerHTML=C.map(c=>`<option value="${c.id}">${c.n} · ${yen(c.p)}</option>`).join('');
+const d0=new Date();d0.setDate(d0.getDate()+14);$('c-date').value=d0.toISOString().slice(0,10);
+let text='';
+const calc=()=>{
+  const c=C.find(x=>x.id===$('c-course').value);
+  const n=num('c-n',1,12),days=c.fix?c.fix:num('c-days',1,10);
+  $('c-daysrow').style.display=c.fix?'none':'';
+  $('c-rentrow').style.display=c.rent===false?'':'none';
+  $('c-privrow').style.display=c.priv?'flex':'none';
+  const rf=c.rent===false?Math.min(n,num('c-rf',0,12)):0, rb=c.rent===false?Math.min(n-rf,num('c-rb',0,12)):0;
+  const priv=c.priv&&$('c-priv').checked?c.priv*days:0;
+  const single=c.single&&n===1&&!priv?c.single*days:0;
+  const dayRent=(first,next)=>first+(days-1)*next;
+  const base=c.p*n*(c.fix?1:days), rent=rf*dayRent(5000,3500)+rb*dayRent(4000,3000);
+  const tot=base+single+priv+rent, dep=n*20000, bal=Math.max(0,tot-dep);
+  const L=[];
+  L.push([`${c.n} × ${n}명`+(c.fix?'':` × ${days}일`),base]);
+  if(single)L.push([`싱글차지 (합류자가 생기면 받지 않음)`,single]);
+  if(priv)L.push([`프라이빗 가이드`,priv]);
+  if(rf)L.push([`풀렌탈 × ${rf}명 (2일차부터 ¥3,500)`,rf*dayRent(5000,3500)]);
+  if(rb)L.push([`기본 렌탈 × ${rb}명 (2일차부터 ¥3,000)`,rb*dayRent(4000,3000)]);
+  let h=L.map(([a,v])=>`<div><span>${a}</span><span class="n">${yen(v)}</span></div>`).join('');
+  h+=`<div class="tot"><span>예상 총액</span><span class="n">${yen(tot)}</span></div>`;
+  h+=`<div><span>지금 결제할 예약금 (${n}명 × ¥20,000)</span><span class="n">${yen(dep)}</span></div>`;
+  h+=`<div><span>다이빙 후 정산할 잔금</span><span class="n">${yen(bal)}</span></div>`;
+  if(n<c.min)h+=`<p class="warn">${c.min}명부터 진행하는 코스입니다. 다른 예약자와의 합류 여부는 문의해 주십시오.</p>`;
+  if(c.rent===true)h+=`<p class="note">강습 요금에 장비 렌탈이 포함되어 있습니다.</p>`;
+  if(c.rent===null)h+=`<p class="note">프리다이빙 장비 렌탈은 사전에 문의해 주십시오.</p>`;
+  $('c-sum').innerHTML=h;
+  const hotel=$('c-hotel').value.trim();
+  text=['[플레어다이브 예약 문의]',`코스: ${c.n}`,`시작일: ${$('c-date').value}`+(c.fix?'':` / ${days}일`),`인원: ${n}명`,
+    c.rent===false?`렌탈: 풀렌탈 ${rf}명, 기본 렌탈 ${rb}명`:'',priv?'프라이빗 가이드 희망':'',hotel?`숙소: ${hotel}`:'',
+    `예상 총액: ${yen(tot)} (예약금 ${yen(dep)}, 잔금 ${yen(bal)})`].filter(Boolean).join('\\n');
+  $('c-text').value=text;
+};
+['c-course','c-n','c-days','c-rf','c-rb','c-priv','c-date','c-hotel'].forEach(id=>$(id).addEventListener('input',calc));
+const copy=()=>navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(text).then(()=>true,()=>false):Promise.resolve(false);
+const sel=()=>{$('c-text').focus();$('c-text').select();};
+$('c-copy').addEventListener('click',()=>copy().then(ok=>{if(!ok)sel();$('c-toast').hidden=!ok;}));
+$('c-send').addEventListener('click',()=>copy().then(ok=>{$('c-toast').hidden=!ok;if(!ok)sel();setTimeout(()=>{location.href=K;},ok?900:2500);}));
+calc();
+}
+</script>'''+COPYJS
+save('booking.html',page('오키나와 다이빙 예약 · 공석 달력, 나하 픽업 - 플레어다이브','오키나와 다이빙 예약 4단계와 공석 달력. 예약금 1인 20,000엔, 나하 국제거리 주변 숙소 픽업, 케라마 하루 일정, 예상 요금 계산기와 카카오톡 문의를 안내합니다.',bk,'예약하기',bkjs+AVJS))
+
+# ---------- about
+SPEC=['Peak Performance Buoyancy','Digital Underwater Photographer','Enriched Air Diver','Deep Diver','Drift Diver','Night Diver','Sidemount Diver','Equipment Specialist','Project AWARE','AWARE Coral Reef Conservation']
+ab=f'''<section class="band"><div class="wrap why">
+  <figure><img src="img/yoo.jpg" alt="보트 위의 유병길 강사" width="428" height="576" fetchpriority="high"><figcaption>대표강사 유병길 (YOU BYUNGGIL)</figcaption></figure>
+  <div>
+    <h1 style="font-size:clamp(28px,4vw,40px)">바다에서 가장 믿을 수 있는 강사이고자 합니다</h1>
+    <p class="lead">플레어다이브 대표강사 유병길은 2009년 프로 라이센스를 취득했고, 2015년부터 오키나와에서 다이빙 가이드로 일하고 있습니다. 케라마 제도부터 본섬 최북단까지, 한 분 한 분의 다이빙을 직접 챙깁니다.</p>
+    <ul class="pts">
+      <li><b>안전 제일</b> <span>그날의 바다 상태와 손님 컨디션을 보고 포인트를 정합니다.</span></li>
+      <li><b>철저히 관리된 장비</b> <span>모든 렌탈 장비는 정기적인 점검과 수리를 거칩니다.</span></li>
+      <li><b>소규모 안내</b> <span>처음이거나 오랜만에 다이빙하시는 분도 불안하지 않도록 천천히 진행합니다.</span></li>
+      <li><b>케라마부터 본섬 전역까지</b> <span>2015년부터 오키나와 곳곳의 바다를 안내해 왔습니다.</span></li>
+      <li><b>현지 다이빙 보트와의 연계</b> <span>손님의 레벨과 리퀘스트에 맞춰 목적지와 보트를 정합니다. 같은 지역이라도 보트에 따라 포인트와 성격이 다르기에, 손님의 스타일에 맞는 다이빙을 안내합니다.</span></li>
+      <li><b>숙소 픽업·드롭</b> <span>나하 국제거리 주변 숙소에서 아침에 출발하고, 다이빙 후 숙소까지 모셔다 드립니다.</span></li>
+    </ul>
+  </div>
+</div></section>
+<section class="band plan" id="career"><div class="wrap">
+  <h2>경력</h2>
+  <ul class="tl">
+    <li><b>2009년</b> <span>프로 라이센스 취득</span></li>
+    <li><b>2015년~</b> <span>오키나와 다이빙 가이드 (케라마 제도, 오키나와 본섬)</span></li>
+    <li><b>현재</b> <span>PADI IDC Staff Instructor #261547, 플레어다이브 대표강사</span></li>
+  </ul>
+  <p class="note">영국 다이빙 잡지 Dive Magazine에 오키나와의 수중 사진가로 소개되었습니다. <a href="{DIVE_MAG}" target="_blank" rel="noopener" style="color:var(--teal-d)">기사 보기 (영문)</a></p>
+</div></section>
+<section class="band" id="cred"><div class="wrap">
+  <h2>두 가지 핵심 자격</h2>
+  <div class="cred">
+    <div class="card"><h3>PADI IDC Staff Instructor #261547</h3>
+      <p>IDC Staff Instructor는 PADI 강사 개발 과정(IDC)에서 강사 후보생의 교육을 돕고 평가에 참여할 수 있는 상위 강사 등급입니다. 유병길 강사는 매년 PADI 교육 기준 업데이트와 책임배상보험을 갱신합니다.</p>
+      <p class="note">PADI 공식 사이트의 Pro Check에서 강사 번호 261547로 현재 자격 상태를 누구나 조회할 수 있습니다.</p></div>
+    <div class="card"><h3>일본 잠수사 (潜水士) 국가자격</h3>
+      <p>잠수사는 일본 후생노동성 소관의 국가자격으로, 일본에서 공기 호흡 장비를 사용해 수중 업무를 하려면 필요한 면허입니다. 국가시험에 합격해 취득하며, 일본 현지 법규에 맞춰 수중 안내를 진행합니다.</p></div>
+  </div>
+</div></section>
+<section class="band plan" id="spec"><div class="wrap">
+  <h2>보유 자격</h2>
+  <ul class="specs">
+    <li>PADI Dive Instructor #261547</li><li>IDC Staff Instructor</li><li>Specialty Instructor</li><li>일본 잠수사 (潜水士)</li>
+  </ul>
+  <h3 style="font-size:17px;margin-top:20px">스페셜티</h3>
+  <ul class="specs">{''.join(f'<li>{x}</li>' for x in SPEC)}</ul>
+</div></section>
+<section class="band" id="care"><div class="wrap">
+  <h2>장비 관리와 보험</h2>
+  <ul class="pts">
+    <li><b>장비 정비</b> <span>모든 렌탈 장비는 오버홀(분해 정비) 교육을 받은 강사가 주기적으로 정비하고 관리합니다.</span></li>
+    <li><b>다이빙 보험</b> <span>펀다이빙과 강습 요금에 다이빙 보험이 포함되어 있습니다.</span></li>
+  </ul>
+  <div class="cta-row" style="margin-top:20px">{KB()}<a class="btn sub" href="tour.html">다이빙 투어 보기</a></div>
+</div></section>'''
+save('about.html',page('오키나와 한국인 다이빙 강사 유병길 · PADI #261547 - 플레어다이브','플레어다이브 대표강사 유병길. PADI IDC Staff Instructor #261547, 일본 국가자격 잠수사 보유. 2009년 프로 라이센스 취득, 2015년부터 오키나와 다이빙 가이드.',ab,'소개'),
+ ld=[{"@context":"https://schema.org","@type":"ProfilePage","mainEntity":PERSON},{"@context":"https://schema.org",**BUSINESS,**BUSINESS_EXTRA}])
+
+# ---------- faq (자바스크립트 없이도 모두 읽히도록 html에 직접)
+fq=f'''<div class="pt"><div class="wrap" style="max-width:860px"><h1>자주 묻는 질문</h1><p>오키나와 다이빙 예약 전에 손님들이 자주 묻는 질문 {sum(len(i) for g,i in FAQ)}가지를 정리했습니다.</p>
+<nav class="fqnav" aria-label="질문 분류">{''.join(f'<a href="#g{i}">{g}</a>' for i,(g,items) in enumerate(FAQ,1))}</nav></div></div>
+<section class="band" style="padding-top:8px"><div class="wrap" style="max-width:860px">
+  {''.join(f'<div class="faqg" id="g{i}"><h2>{g}</h2>{"".join(faq_item(q,a,l) for q,a,l in items)}</div>' for i,(g,items) in enumerate(FAQ,1))}
+  <div class="cta-row">{KB()}<a class="btn sub" href="booking.html">예약 안내</a></div>
+</div></section>'''
+save('faq.html',page('오키나와 다이빙 자주 묻는 질문 31가지 - 플레어다이브','라이센스 없이 참가, 나하 픽업, 예약금 20,000엔, 잔금 결제, 기상 악화 환불, 비행기 탑승, 겨울 다이빙 등 오키나와 다이빙 예약 전에 자주 묻는 질문과 답.',fq,'FAQ'),
+ ld=[faq_ld([x for g,items in FAQ for x in items])])

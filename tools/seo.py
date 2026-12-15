@@ -1,0 +1,237 @@
+# 검색·공유용 설정과 도우미 (build.py가 import 합니다)
+#
+# ★ flaredive.com으로 정식 이전하는 날 할 일: LAUNCH = True 로 바꾸고 `python3 tools/build.py` 실행 후 올리기.
+#   - 모든 페이지의 noindex(검색 금지 표시)가 빠집니다.
+#   - robots.txt가 검색엔진·AI·카카오톡 미리보기 봇을 허용하고 sitemap 주소를 알립니다.
+#   - *.workers.dev 주소로 들어온 손님은 flaredive.com 같은 경로로 301 이동합니다.
+#   - 아래 VERIFY에 구글·네이버 소유 확인 값을 넣으면 <head>에 들어갑니다.
+import json, os, re, html as _h, datetime
+
+LAUNCH = False
+SITE = 'https://flaredive.com'
+TODAY = datetime.date.today().isoformat()
+VERIFY = {  # 서치 콘솔 / 네이버 서치어드바이저에서 받은 content 값
+    'google-site-verification': '',
+    'naver-site-verification': '',
+}
+KAKAO = 'https://pf.kakao.com/_zFlZd/chat'
+KAKAO_NAME = 'FLARE Dive n Travel'  # 카카오톡 채널 검색 이름
+LINE_URL = 'https://page.line.me/203zwhso'
+LINE_ID = '@203zwhso'
+EMAIL = 'padi261547@gmail.com'
+OG_IMAGE = '/img/og.jpg'  # 1200×630 JPG (카카오톡·페이스북 미리보기)
+SAME_AS = ['https://www.instagram.com/flare_dive_travel/', 'https://www.youtube.com/channel/UCfcu0dgi0GXDbDYLTdf3WcA',
+           'https://blog.naver.com/flaredive', 'https://pf.kakao.com/_zFlZd', LINE_URL]
+DIVE_MAG = 'https://divemagazine.com/underwater-photography/featured-photographer/byunggil-you'
+
+# 파일 → (공개 주소, 이동 경로 이름, 상위 파일). 주소는 .html 없이 씁니다(Cloudflare가 about.html을 /about 으로 보여 줌).
+PAGES = {
+    'index.html': ('/', '홈', None),
+    'about.html': ('/about', '강사 소개', 'index.html'),
+    'tour.html': ('/tour', '다이빙 투어', 'index.html'),
+    'tour-fun.html': ('/tour-fun', '펀다이빙', 'tour.html'),
+    'tour-padi.html': ('/tour-padi', 'PADI 라이센스 강습', 'tour.html'),
+    'tour-free.html': ('/tour-free', '프리다이빙', 'tour.html'),
+    'tour-team.html': ('/tour-team', '팀 투어', 'tour.html'),
+    'price.html': ('/price', '가격안내', 'index.html'),
+    'booking.html': ('/booking', '예약하기', 'index.html'),
+    'refund.html': ('/refund', '환불 정책', 'booking.html'),
+    'health.html': ('/health', '다이버 건강 체크리스트', 'booking.html'),
+    'faq.html': ('/faq', '자주 묻는 질문', 'index.html'),
+    'column.html': ('/column', '칼럼', 'index.html'),
+    'column-kerama.html': ('/column-kerama', '케라마 제도 다이빙 가이드', 'column.html'),
+    'legal.html': ('/legal', '사업자 정보·개인정보 처리방침', 'index.html'),
+    'waiver-form.html': ('/waiver-form', '면책서류 작성', 'index.html'),
+}
+NOINDEX_ALWAYS = {'waiver-form.html'}
+
+
+def url(fn):
+    return SITE + PAGES[fn][0]
+
+
+def crumbs(fn):
+    out = []
+    while fn:
+        out.append(fn)
+        fn = PAGES[fn][2]
+    return out[::-1]
+
+
+def breadcrumb_ld(fn):
+    cs = crumbs(fn)
+    if len(cs) < 2:
+        return None
+    return {"@context": "https://schema.org", "@type": "BreadcrumbList",
+            "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": PAGES[f][1], "item": url(f)} for i, f in enumerate(cs)]}
+
+
+PERSON = {
+    "@type": "Person", "@id": SITE + "/about#yoo", "name": "유병길", "alternateName": "YOU BYUNGGIL",
+    "jobTitle": "PADI IDC Staff Instructor", "url": SITE + "/about", "image": SITE + "/img/yoo.jpg",
+    "worksFor": {"@id": SITE + "/#business"},
+    "hasCredential": [
+        {"@type": "EducationalOccupationalCredential", "name": "PADI IDC Staff Instructor", "identifier": "PADI #261547",
+         "recognizedBy": {"@type": "Organization", "name": "PADI", "url": "https://www.padi.com/"}},
+        {"@type": "EducationalOccupationalCredential", "name": "일본 잠수사 (潜水士) 국가자격",
+         "credentialCategory": "license", "recognizedBy": {"@type": "Organization", "name": "일본 후생노동성"}}],
+    "knowsAbout": ["Scuba Diving", "Kerama Islands Diving", "Okinawa Diving", "USS Emmons Wreck Diving", "Underwater Photography", "PADI Diver Training"],
+    "knowsLanguage": ["ko", "ja"],
+    "subjectOf": {"@type": "Article", "name": "Featured photographer: Byunggil You", "url": DIVE_MAG, "publisher": {"@type": "Organization", "name": "Dive Magazine"}},
+}
+BUSINESS = {
+    "@type": "SportsActivityLocation", "@id": SITE + "/#business",
+    "name": "플레어다이브 FLARE DIVE", "alternateName": ["FLARE Dive&Travel", "플레어다이브 오키나와"],
+    "description": "오키나와 케라마 제도 보트 펀다이빙과 PADI 라이센스 강습. 한국인 강사 유병길이 직접 안내하며 나하 국제거리 주변 숙소 픽업·드롭을 제공합니다.",
+    "url": SITE + "/", "logo": SITE + "/img/logo.jpg", "image": SITE + OG_IMAGE, "email": EMAIL,
+    "priceRange": "¥20,000~¥99,000", "currenciesAccepted": "JPY", "paymentAccepted": "Cash, Credit Card",
+    "knowsLanguage": ["ko", "ja"],
+    "areaServed": [{"@type": "City", "name": "Naha"}, {"@type": "Place", "name": "Kerama Islands"}, {"@type": "AdministrativeArea", "name": "Okinawa"}],
+    "founder": {"@id": SITE + "/about#yoo"}, "employee": {"@id": SITE + "/about#yoo"},
+    "sameAs": SAME_AS,
+    # 주소·전화·영업시간·좌표는 유님 확인 후 BUSINESS_EXTRA에 넣습니다 (구글 비즈니스 프로필과 글자 하나까지 같게).
+}
+BUSINESS_EXTRA = {}
+
+
+def offer_ld(name, price, desc='', fn='price.html', unit=None):
+    o = {"@type": "Offer", "price": str(price), "priceCurrency": "JPY", "availability": "https://schema.org/InStock", "url": url(fn)}
+    s = {"@context": "https://schema.org", "@type": "Service", "name": name, "serviceType": "Scuba diving",
+         "provider": {"@id": SITE + "/#business"}, "areaServed": "Okinawa, Japan", "offers": o}
+    if desc:
+        s["description"] = desc
+    return s
+
+
+def ld_tag(objs):
+    objs = [o for o in objs if o]
+    if not objs:
+        return ''
+    return '<script type="application/ld+json">' + json.dumps(objs if len(objs) > 1 else objs[0], ensure_ascii=False) + '</script>\n'
+
+
+def head(fn, title, desc, og_image=None, og_type='website'):
+    """<title> 아래에 들어갈 canonical, Open Graph, 소유 확인, robots 태그."""
+    u = url(fn)
+    img = SITE + (og_image or OG_IMAGE)
+    e = lambda s: _h.escape(s, quote=True)
+    t = [f'<link rel="canonical" href="{u}">']
+    if not LAUNCH:
+        t.insert(0, '<meta name="robots" content="noindex, nofollow"><!-- 정식 공개 전: tools/seo.py LAUNCH=True 로 바꾸면 사라집니다 -->')
+    elif fn in NOINDEX_ALWAYS:
+        t.insert(0, '<meta name="robots" content="noindex">')
+    for k, v in VERIFY.items():
+        if v:
+            t.append(f'<meta name="{k}" content="{e(v)}">')
+    t += [f'<meta property="og:type" content="{og_type}">', '<meta property="og:site_name" content="플레어다이브 오키나와">',
+          f'<meta property="og:title" content="{e(title)}">', f'<meta property="og:description" content="{e(desc)}">',
+          f'<meta property="og:url" content="{u}">', '<meta property="og:locale" content="ko_KR">',
+          f'<meta property="og:image" content="{img}">', '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
+          '<meta property="og:image:alt" content="오키나와 바닷속 동굴을 지나는 다이버">',
+          '<meta name="twitter:card" content="summary_large_image">',
+          '<link rel="alternate" type="application/rss+xml" title="플레어다이브 칼럼" href="/rss.xml">']
+    return '\n'.join(t) + '\n'
+
+
+ICON_KAKAO = '<svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.48 3 2 6.58 2 11c0 2.85 1.86 5.35 4.66 6.77-.15.53-.97 3.4-1 3.63 0 0-.02.17.09.24.11.06.24.01.24.01.32-.04 3.7-2.43 4.28-2.84.56.08 1.14.12 1.73.12 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>'
+
+
+def contact_ids():
+    """카카오톡·LINE 앱이 안 열릴 때(인스타그램·네이버 앱 안 브라우저) 직접 검색할 수 있게 ID를 글자로 보여 줌."""
+    row = lambda k, v: f'<li><span class="k">{k}</span> <span class="v">{v}</span> <button type="button" class="cp" data-copy="{v}">복사</button></li>'
+    return ('<ul class="ids" aria-label="연락처 직접 검색">' + row('카카오톡 채널', KAKAO_NAME) + row('LINE ID', LINE_ID) + row('이메일', EMAIL) + '</ul>')
+
+
+COPYJS = '''<script>
+document.addEventListener('click',e=>{const b=e.target.closest('button.cp');if(!b)return;const v=b.dataset.copy;
+const ok=()=>{const t=b.textContent;b.textContent='복사됨';setTimeout(()=>b.textContent=t,1500)};
+if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(v).then(ok,()=>prompt('복사해 주십시오',v));else prompt('복사해 주십시오',v);});
+</script>'''
+
+
+def finish(fn, html):
+    """완성된 html 다듬기: 내부 링크를 정식 주소로, 라벨·값 사이 공백, 외부 새 창 링크 보안."""
+    def rel(m):
+        name, frag = m.group(1), m.group(2) or ''
+        f = name + '.html'
+        if f not in PAGES:
+            return m.group(0)
+        return f'href="{PAGES[f][0]}{frag}"'
+    html = re.sub(r'href="([a-z0-9-]+)\.html(#[^"]*)?"', rel, html)
+    # 글자만 뽑을 때 "다이빙보트 3회"처럼 붙지 않도록
+    html = re.sub(r'</b>(?=[^\s<])', '</b> ', html)
+    html = re.sub(r'</b><(span|a )', r'</b> <\1', html)
+    # 새 창 외부 링크
+    html = re.sub(r'target="_blank" rel="noopener"', 'target="_blank" rel="noopener noreferrer"', html)
+    return html
+
+
+# ---------------- 사이트 루트 파일 (Workers가 직접 응답: worker/site-files.js)
+AI_BOTS = ['Googlebot', 'Googlebot-Image', 'Yeti', 'Bingbot', 'Applebot', 'Daumoa', 'Google-Extended', 'OAI-SearchBot', 'ChatGPT-User',
+           'GPTBot', 'PerplexityBot', 'ClaudeBot', 'Claude-SearchBot', 'kakaotalk-scrap', 'facebookexternalhit', 'Facebot', 'Twitterbot', 'Linespider']
+
+
+def robots():
+    lines = ['# FLARE DIVE robots.txt']
+    for b in AI_BOTS:
+        lines += [f'User-agent: {b}', 'Allow: /', 'Disallow: /api/', 'Disallow: /qr-waiver/', '']
+    lines += ['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: /qr-waiver/', '', f'Sitemap: {SITE}/sitemap.xml', '']
+    return '\n'.join(lines)
+
+
+def sitemap(mods):
+    items = ''.join(f'<url><loc>{url(f)}</loc><lastmod>{d}</lastmod></url>' for f, d in mods)
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{items}</urlset>\n'
+
+
+def rss(items):
+    """items: [(file, title, desc, date)]"""
+    def rfc(d):
+        return datetime.datetime.strptime(d, '%Y-%m-%d').strftime('%a, %d %b %Y 09:00:00 +0900')
+    e = lambda s: _h.escape(s, quote=False)
+    body = ''.join(f'<item><title>{e(t)}</title><link>{url(f)}</link><guid isPermaLink="true">{url(f)}</guid><description>{e(d)}</description><pubDate>{rfc(dt)}</pubDate></item>' for f, t, d, dt in items)
+    last = rfc(max(dt for *_, dt in items)) if items else rfc(TODAY)
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>플레어다이브 오키나와 다이빙 칼럼</title>'
+            f'<link>{SITE}/column</link><description>오키나와 다이빙 지역, 요금, 강습, 준비물 안내. 유병길 강사(PADI #261547)가 직접 정리합니다.</description>'
+            f'<language>ko</language><lastBuildDate>{last}</lastBuildDate>{body}</channel></rss>\n')
+
+
+# 옛 flaredive.com(WordPress·Shopify) 주소 → 새 주소 (flaredive-audit/redirects.csv 기준)
+REDIRECTS = {
+    '/okinawa-fun-diving': '/tour-fun', '/padi-diver-course': '/tour-padi', '/padi-specialty-diver': '/tour-padi',
+    '/freediving-snorkeling': '/tour-free', '/sea-lion-tour-2026detail': '/tour-team', '/contact': '/booking',
+    '/cancellation-policy': '/refund', '/medical-check-for-scuba': '/health', '/scuba-health-check': '/health',
+    '/booking/health-check': '/health', '/booking/cancellation-policy': '/refund',
+    '/오시는-길': '/booking', '/숙소-주변-안내': '/booking', '/숙소-소개': '/booking', '/recruit': '/about',
+    '/pages/about': '/about', '/pages/contact': '/booking', '/pages/faq': '/faq', '/pages/price': '/price',
+    '/pages/cancellation-policy': '/refund', '/pages/medical-check-for-scuba': '/health',
+    '/products/padi-openwater-diver': '/tour-padi', '/products/padi-advanced-openwater-diver': '/tour-padi',
+    '/products/padi-specialty-diver': '/tour-padi', '/okinawa-whale-snorkeling': '/', '/shop': '/',
+    '/feed': '/rss.xml', '/img_202210032006410-mp4': '/', '/10346k-다이버-메디컬-양식-diver-medical-1': '/health',
+    '/sitemap_index.xml': '/sitemap.xml', '/page-sitemap.xml': '/sitemap.xml', '/sitemap-1.xml': '/sitemap.xml',
+    '/image-sitemap-1.xml': '/sitemap.xml', '/video-sitemap-1.xml': '/sitemap.xml', '/news-sitemap.xml': '/sitemap.xml',
+    '/post-sitemap.xml': '/sitemap.xml', '/product-sitemap.xml': '/sitemap.xml', '/wp-sitemap.xml': '/sitemap.xml',
+    '/scuba/fun-diving': '/tour-fun', '/scuba/padi-courses': '/tour-padi', '/team-tour': '/tour-team',
+}
+# 앞부분이 같으면 이동 (긴 것부터 검사)
+PREFIX = [('/products/', '/tour-fun'), ('/collections/', '/tour-fun'), ('/category/', '/'), ('/wp-admin', '/'), ('/wp-json', '/'),
+          ('/m_okinawa-', '/'), ('/wp-content/uploads/', '/')]
+# 영어·일본어 페이지는 아직 없어 한국어 페이지로 임시 이동(302). 외국어 페이지를 만들면 바꿉니다.
+LANG_TEMP = {'/en': '/', '/ja': '/', '/ja/home': '/', '/okinawa-fun-diving-en': '/tour-fun', '/okinawa-fun-diving-jp': '/tour-fun',
+             '/price-en': '/price', '/contact-en': '/booking', '/contact-jp': '/booking', '/faq-en': '/faq', '/faq-jp': '/faq',
+             '/cancellation-policy-en': '/refund', '/cancellation-policy-jp': '/refund', '/medical-check-for-scuba-en': '/health',
+             '/medical-check-for-scuba-jp': '/health', '/padi-diving-certification-en': '/tour-padi', '/padi-diver-course-en': '/tour-padi',
+             '/padi-diver-course-jp': '/tour-padi', '/padi-specialty-diver-en': '/tour-padi', '/padi-specialty-diver-jp': '/tour-padi',
+             '/freediving-snorkeling-en': '/tour-free', '/accommodation': '/booking', '/accommodation-2': '/booking', '/accomodation': '/booking',
+             '/okinawa-discover-diving-jp': '/', '/en/shop': '/', '/ja/shop': '/'}
+# 예약 양식 바로가기(폼을 바꾸면 여기 한 줄만 수정)
+FORMS = {'/booking/form': 'https://forms.gle/LV2ZF9UDpRUNjx2o7', '/en/booking/form': 'https://forms.gle/7roXJ232bU7UsaBS7'}
+
+
+def worker_module(mods, rss_items, llms_txt):
+    data = {
+        'LIVE': LAUNCH, 'HOST': SITE.split('//')[1], 'ROBOTS': robots(), 'SITEMAP': sitemap(mods), 'RSS': rss(rss_items), 'LLMS': llms_txt,
+        'REDIRECTS': REDIRECTS, 'PREFIX': PREFIX, 'LANG_TEMP': LANG_TEMP, 'FORMS': FORMS,
+    }
+    return ('// 자동 생성 파일입니다. 직접 고치지 말고 tools/seo.py 를 고친 뒤 python3 tools/build.py 를 실행하십시오.\n'
+            + ''.join(f'export const {k} = {json.dumps(v, ensure_ascii=False)};\n' for k, v in data.items()))
