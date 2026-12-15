@@ -64,7 +64,7 @@ const T = {
   courseQ:'참가하시는 코스를 모두 체크해 주세요', fun:'펀다이빙', ow:'오픈워터 강습', cont:'연속 코스 (오픈워터 + 어드밴스드 등)', adv:'상급 강습 (어드밴스드·스페셜티 등)',
   info:'기본 정보', name:'이름', birth:'생년월일', phone:'전화번호', email:'이메일 (서류 사본을 보내 드립니다)',
   emg:'비상연락처', emgName:'이름', emgRel:'관계', emgPhone:'전화번호',
-  cert:'보유 라이선스 (단체·등급·번호)', guardian:'보호자 정보 (18세 미만 참가자)', gName:'보호자 이름', gRel:'참가자와의 관계', gPhone:'보호자 연락처 (활동 중 연락 가능한 번호)',
+  cert:'보유 라이선스 (단체·등급·번호) — 선택, 현장에서 보여 주셔도 됩니다', guardian:'보호자 정보 (18세 미만 참가자)', gName:'보호자 이름', gRel:'참가자와의 관계', gPhone:'보호자 연락처 (활동 중 연락 가능한 번호)',
   minorNote:'18세 미만 참가자입니다. 보호자께서 대신 작성하고 서명해 주세요.',
   under10:'만 10세 미만은 스쿠버다이빙에 참가할 수 없습니다.',
   med:'다이버 메디컬 (10346)', autoAge:'입력하신 생년월일로 자동 선택되었습니다.', medHelp:'원본 문항을 보고 하나씩 직접 답해 주세요.', q:'질문', box:'박스',
@@ -86,7 +86,7 @@ const T = {
   courseQ:'Check every program you will join', fun:'Fun diving', ow:'Open Water course', cont:'Combined course (Open Water + Advanced, etc.)', adv:'Continuing education (Advanced, Specialty, etc.)',
   info:'Your information', name:'Full name', birth:'Date of birth', phone:'Phone', email:'Email (we send you a copy)',
   emg:'Emergency contact', emgName:'Name', emgRel:'Relationship', emgPhone:'Phone',
-  cert:'Certification (agency, level, number)', guardian:'Parent/guardian (participants under 18)', gName:'Parent/guardian name', gRel:'Relationship', gPhone:'Parent/guardian phone (reachable during the activity)',
+  cert:'Certification (agency, level, number) — optional, you may show your card on site', guardian:'Parent/guardian (participants under 18)', gName:'Parent/guardian name', gRel:'Relationship', gPhone:'Parent/guardian phone (reachable during the activity)',
   minorNote:'The participant is under 18. A parent or guardian should fill in and sign the forms.',
   under10:'Children under 10 cannot take part in scuba diving.',
   med:'Diver Medical (10346)', autoAge:'Selected automatically from your date of birth.', medHelp:'Read each original question and answer it yourself.', q:'Question', box:'Box',
@@ -108,7 +108,7 @@ const T = {
   courseQ:'参加するプログラムをすべて選んでください', fun:'ファンダイビング', ow:'オープンウォーター講習', cont:'連続コース（オープンウォーター＋アドバンスなど）', adv:'継続教育（アドバンス・スペシャルティなど）',
   info:'基本情報', name:'氏名', birth:'生年月日', phone:'電話番号', email:'メールアドレス（控えをお送りします）',
   emg:'緊急連絡先', emgName:'氏名', emgRel:'続柄', emgPhone:'電話番号',
-  cert:'お持ちのライセンス（団体・ランク・番号）', guardian:'保護者情報（18歳未満の参加者）', gName:'保護者氏名', gRel:'参加者との関係', gPhone:'保護者の連絡先（活動中に連絡が取れる番号）',
+  cert:'お持ちのライセンス（団体・ランク・番号）— 任意、当日現地でご提示いただいても構いません', guardian:'保護者情報（18歳未満の参加者）', gName:'保護者氏名', gRel:'参加者との関係', gPhone:'保護者の連絡先（活動中に連絡が取れる番号）',
   minorNote:'18歳未満の参加者です。保護者の方がご記入・ご署名ください。',
   under10:'10歳未満の方はスクーバダイビングに参加できません。',
   med:'ダイバーメディカル（10346）', autoAge:'ご入力の生年月日から自動で選択されました。', medHelp:'原本の質問を読み、一つずつご自身で回答してください。', q:'質問', box:'欄',
@@ -402,7 +402,7 @@ function ans(kind,i,v){
 }
 function keepRender(){ const y=window.scrollY; render().then(()=>window.scrollTo(0,y)); }
 function infoNext(){
-  const i=S.info, need=['name','birth','phone','email','emgName','emgRel','emgPhone'].concat(S.courses.fun?['cert']:[]).concat(isMinor()?['gName','gRel','gPhone']:[]);
+  const i=S.info, need=['name','birth','phone','email','emgName','emgRel','emgPhone'].concat(isMinor()?['gName','gRel','gPhone']:[]);
   const miss=need.filter(k=>!String(i[k]||'').trim());
   document.querySelectorAll('#app input').forEach(el=>el.classList.remove('bad'));
   if (miss.length){
