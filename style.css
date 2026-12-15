@@ -340,3 +340,7 @@ header nav a[aria-current]{font-weight:700;box-shadow:inset 0 -2px 0 var(--navy)
 .hc{border-bottom:1px solid var(--line)}.hc summary{cursor:pointer;padding:14px 4px;font-weight:500;color:var(--navy);display:flex;gap:10px;align-items:center}
 .hc .no{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;font-size:13px;flex:none}
 .hc ul{padding:0 8px 14px 44px}
+.wfq{display:flex;gap:28px;align-items:center;flex-wrap:wrap;background:var(--pane);border-radius:8px;padding:24px}
+.wfq-t{flex:1 1 300px}
+.wfq-q{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--mute);font-size:13px;text-decoration:none}
+.wfq-q img{width:200px;height:200px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px}
