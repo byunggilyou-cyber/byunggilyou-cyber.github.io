@@ -65,7 +65,7 @@ const T = {
   cert:'보유 라이선스 (단체·등급·번호)', guardian:'보호자 정보 (18세 미만 참가자)', gName:'보호자 이름', gRel:'참가자와의 관계', gPhone:'보호자 연락처 (활동 중 연락 가능한 번호)',
   minorNote:'18세 미만 참가자입니다. 보호자께서 대신 작성하고 서명해 주세요.',
   under10:'만 10세 미만은 스쿠버다이빙 강습에 참가할 수 없습니다.',
-  med:'다이버 메디컬 (10346)', medHelp:'원본 문항을 보고 하나씩 직접 답해 주세요.', q:'질문', box:'박스',
+  med:'다이버 메디컬 (10346)', autoAge:'입력하신 생년월일로 자동 선택되었습니다.', medHelp:'원본 문항을 보고 하나씩 직접 답해 주세요.', q:'질문', box:'박스',
   needDoc:'의사 소견이 필요한 항목에 "예"가 있습니다', needDocHelp:'일반 병원 소견서도 됩니다. 1년 이내 발급, "다이빙 가능, 제한 없음" 내용이어야 합니다. 소견서 사진을 올려 주세요.',
   docPhoto:'의사 소견서 사진 올리기', docDate:'소견서 발급일', docFit:'소견서에 "다이빙 가능, 제한 없음"이 적혀 있습니다',
   read:'위 서류를 끝까지 읽고 이해했습니다', scrollMore:'서류를 끝까지 내려 주세요',
@@ -87,7 +87,7 @@ const T = {
   cert:'Certification (agency, level, number)', guardian:'Parent/guardian (participants under 18)', gName:'Parent/guardian name', gRel:'Relationship', gPhone:'Parent/guardian phone (reachable during the activity)',
   minorNote:'The participant is under 18. A parent or guardian should fill in and sign the forms.',
   under10:'Children under 10 cannot take part in scuba courses.',
-  med:'Diver Medical (10346)', medHelp:'Read each original question and answer it yourself.', q:'Question', box:'Box',
+  med:'Diver Medical (10346)', autoAge:'Selected automatically from your date of birth.', medHelp:'Read each original question and answer it yourself.', q:'Question', box:'Box',
   needDoc:'You answered "Yes" to an item that requires a physician\'s evaluation', needDocHelp:'A general doctor\'s note is accepted. It must be issued within 1 year and state you are fit to dive with no restrictions. Upload a photo of it.',
   docPhoto:'Upload a photo of the doctor\'s note', docDate:'Date issued', docFit:'The note states "fit to dive, no restrictions"',
   read:'I have read and understood the form above', scrollMore:'Scroll to the end of the form',
@@ -109,7 +109,7 @@ const T = {
   cert:'お持ちのライセンス（団体・ランク・番号）', guardian:'保護者情報（18歳未満の参加者）', gName:'保護者氏名', gRel:'参加者との関係', gPhone:'保護者の連絡先（活動中に連絡が取れる番号）',
   minorNote:'18歳未満の参加者です。保護者の方がご記入・ご署名ください。',
   under10:'10歳未満の方はスクーバ講習に参加できません。',
-  med:'ダイバーメディカル（10346）', medHelp:'原本の質問を読み、一つずつご自身で回答してください。', q:'質問', box:'欄',
+  med:'ダイバーメディカル（10346）', autoAge:'ご入力の生年月日から自動で選択されました。', medHelp:'原本の質問を読み、一つずつご自身で回答してください。', q:'質問', box:'欄',
   needDoc:'医師の評価が必要な項目に「はい」があります', needDocHelp:'一般の診断書でも構いません。1年以内に発行され、「ダイビング可、制限なし」と記載されたものの写真をアップロードしてください。',
   docPhoto:'診断書の写真をアップロード', docDate:'発行日', docFit:'診断書に「ダイビング可、制限なし」と記載されています',
   read:'上記の書類を最後まで読み、理解しました', scrollMore:'書類を最後までスクロールしてください',
@@ -272,9 +272,12 @@ const VIEWS = {
   const M=A.medical[S.lang], key=fileKey('10346',S.lang);
   prefetch();
   let h='';
+  const ag=age(); if (ag!==null) S.med.q[1] = ag>=45;   // 2번(45세 이상)은 생년월일로 자동 선택
   for (let i=0;i<10;i++){
     const r=M.q[i];
-    h+=`<div class="qt"><b>${i+1}</b>${esc(r.text)}</div><div class="yn">${yn('q',i,S.med.q[i])}</div>`;
+    h+= (i===1 && ag!==null)
+      ? `<div class="qt"><b>${i+1}</b>${esc(r.text)}</div><div class="yn">${yn('q',i,S.med.q[i]).replace(/onclick="[^"]*"/g,'disabled')}</div><p class="muted">${t('autoAge')}</p>`
+      : `<div class="qt"><b>${i+1}</b>${esc(r.text)}</div><div class="yn">${yn('q',i,S.med.q[i])}</div>`;
     const bi=BOXOF[i];
     if (bi!==undefined && S.med.q[i]===true){
       h+=`<div class="warn"><b>${t('box')} ${'ABCDEFG'[bi]}</b>`;
