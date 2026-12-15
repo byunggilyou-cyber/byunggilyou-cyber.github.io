@@ -1,5 +1,5 @@
-# 공개 전 임시 설정(2026-12-15): AI 도구가 미리보기 사이트를 읽을 수 있도록 접근을 허용합니다.
-# 검색 색인은 모든 페이지의 <meta name="robots" content="noindex"> 로 계속 막습니다.
-# 점검이 끝나면 다시 "Disallow: /" 로 되돌립니다.
+# Temporary (2026-12-15): open to AI tools for a pre-launch review.
+# Search indexing stays blocked by <meta name="robots" content="noindex"> on every page.
+# Revert to "Disallow: /" after the review.
 User-agent: *
 Allow: /
