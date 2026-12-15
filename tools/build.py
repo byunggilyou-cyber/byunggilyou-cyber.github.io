@@ -249,6 +249,7 @@ def page(title,desc,body,cur,script='',ld=''):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><!-- 공개 전 임시: 검색 색인 금지. flaredive.com 공개 때 삭제 -->
 <title>{title}</title>
 <meta name="description" content="{desc}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
