@@ -1,0 +1,12 @@
+{
+  "name": "flaredive-site",
+  "private": true,
+  "description": "플레어다이브 홈페이지 + AI 상담봇 (Cloudflare Workers)",
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
+  }
+}
