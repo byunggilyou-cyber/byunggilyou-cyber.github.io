@@ -64,3 +64,20 @@ hc=ptop('다이버 건강 체크리스트','다이빙은 건강한 몸과 마음
   {tail()}
 </div></section>'''
 open(OUT+'health.html','w').write(page('다이버 건강 체크리스트 · 다이빙 전 메디컬 확인 - 플레어다이브','스쿠버 다이빙과 프리다이빙 전에 확인할 건강 항목. PADI 다이버 메디컬 기준, 의사 검진이 필요한 경우를 안내합니다.',hc,'예약하기'))
+
+# 면책서류 작성 안내 (푸터에서만 연결)
+WQ='qr-waiver/'
+wf=ptop('면책서류 작성','다이빙 전에 휴대폰으로 면책서류와 건강 질문서를 작성해 주십시오. 한국어, English, 日本語로 작성할 수 있습니다.')+f'''
+<section class="band" style="padding-top:8px"><div class="wrap" style="max-width:860px">
+  <div class="wfq">
+    <div class="wfq-t">
+      <p>작성에 5분 정도 걸립니다. 서명까지 마치면 입력하신 이메일로 서명한 서류 사본(PDF)을 보내 드립니다.</p>
+      <div class="cta-row"><a class="btn main big" href="{WQ}">면책서류 작성하기</a></div>
+      <p class="note" style="margin-top:14px">현장에서는 이 QR 코드를 휴대폰 카메라로 비추면 같은 화면이 열립니다. QR 코드를 누르면 크게 볼 수 있습니다.</p>
+    </div>
+    <a class="wfq-q" href="img/waiver-qr.png" target="_blank" rel="noopener" title="QR 코드 크게 보기"><img src="img/waiver-qr.png" alt="면책서류 작성 페이지로 연결되는 QR 코드" width="200" height="200"><span>눌러서 크게 보기</span></a>
+  </div>
+  <p class="note" style="margin-top:20px">작성 전에 <a href="health.html" style="color:var(--teal-d)">다이버 건강 체크리스트</a>를 확인해 주십시오.</p>
+  {tail()}
+</div></section>'''
+open(OUT+'waiver-form.html','w').write(page('면책서류 작성 - 플레어다이브','다이빙 전 면책서류와 건강 질문서를 휴대폰으로 작성하는 페이지입니다.',wf,'','','<meta name="robots" content="noindex">\n'))
