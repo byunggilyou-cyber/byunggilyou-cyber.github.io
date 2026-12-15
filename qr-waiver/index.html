@@ -11,6 +11,8 @@
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif;background:#f3f6f9;color:#1d2733;font-size:16px}
   header{background:#0b4f8a;color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center}
   header b{font-size:17px} header small{opacity:.8}
+  input.bad{border:2px solid #c0392b!important;background:#fdf0ee} .errmsg{color:#c0392b;font-weight:bold}
+  #restart{background:none;border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:6px;padding:4px 8px;font-size:12px;margin-left:8px}
   main{max-width:720px;margin:0 auto;padding:16px}
   .card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
   h2{font-size:20px;margin:0 0 12px} h3{font-size:17px;margin:12px 0 8px}
@@ -50,7 +52,7 @@
 </style>
 </head>
 <body>
-<header><b>FLARE DIVE</b><small id="stepLabel"></small></header>
+<header><b>FLARE DIVE</b><span><small id="stepLabel"></small><button id="restart" onclick="restartAll(true)">↺</button></span></header>
 <div class="progress"><div id="bar"></div></div>
 <main id="app"><div class="card">Loading…</div></main>
 
@@ -62,9 +64,9 @@ const T = {
   courseQ:'참가하시는 코스를 모두 체크해 주세요', fun:'펀다이빙', ow:'오픈워터 강습', cont:'연속 코스 (오픈워터 + 어드밴스드 등)', adv:'상급 강습 (어드밴스드·스페셜티 등)',
   info:'기본 정보', name:'이름', birth:'생년월일', phone:'전화번호', email:'이메일 (서류 사본을 보내 드립니다)',
   emg:'비상연락처', emgName:'이름', emgRel:'관계', emgPhone:'전화번호',
-  cert:'보유 라이선스 (단체·등급·번호)', guardian:'보호자 정보 (18세 미만 참가자)', gName:'보호자 이름', gRel:'참가자와의 관계', gPhone:'보호자 연락처 (활동 중 연락 가능한 번호)',
+  cert:'보유 라이선스 (단체·등급·번호) — 선택, 현장에서 보여 주셔도 됩니다', guardian:'보호자 정보 (18세 미만 참가자)', gName:'보호자 이름', gRel:'참가자와의 관계', gPhone:'보호자 연락처 (활동 중 연락 가능한 번호)',
   minorNote:'18세 미만 참가자입니다. 보호자께서 대신 작성하고 서명해 주세요.',
-  under10:'만 10세 미만은 스쿠버다이빙 강습에 참가할 수 없습니다.',
+  under10:'만 10세 미만은 스쿠버다이빙에 참가할 수 없습니다.',
   med:'다이버 메디컬 (10346)', autoAge:'입력하신 생년월일로 자동 선택되었습니다.', medHelp:'원본 문항을 보고 하나씩 직접 답해 주세요.', q:'질문', box:'박스',
   needDoc:'의사 소견이 필요한 항목에 "예"가 있습니다', needDocHelp:'일반 병원 소견서도 됩니다. 1년 이내 발급, "다이빙 가능, 제한 없음" 내용이어야 합니다. 소견서 사진을 올려 주세요.',
   docPhoto:'의사 소견서 사진 올리기', docDate:'소견서 발급일', docFit:'소견서에 "다이빙 가능, 제한 없음"이 적혀 있습니다',
@@ -74,7 +76,7 @@ const T = {
   stopTitle:'담당 강사에게 이 화면을 보여주세요', stopBody:'아래 사항 때문에 제출할 수 없습니다.',
   rNoDoc:'의사 소견서가 첨부되지 않았습니다', rOldDoc:'소견서 발급일이 1년이 지났습니다', rNotFit:'소견서에 "다이빙 가능, 제한 없음"이 확인되지 않았습니다',
   rNoGSig:'보호자 서명이 빠져 있습니다', rUnder10:'만 10세 미만입니다',
-  changed:'메디컬 답변 변경', making:'PDF를 만드는 중입니다…', done:'제출이 완료되었습니다', doneBody:'서류 사본을 이메일로 보내 드렸습니다. 감사합니다!',
+  changed:'메디컬 답변 변경', making:'PDF를 만드는 중입니다…', done:'제출이 완료되었습니다', doneBody:'서류 사본을 아래 이메일 주소로 보내 드렸습니다. 감사합니다!', newApp:'새 신청 시작 (다음 분)', attached:'첨부됨 ✓', noteNeeded:'의사 소견서 사진, 발행일, 확인 체크를 모두 넣어야 다음으로 넘어갈 수 있습니다.',
   review:'최종 확인', fill:'빈칸을 모두 채워 주세요', photo:'사진·영상 활용 동의', equip:'장비 파손 및 분실에 따른 배상책임 서약서', gcons:'보호자 참가 동의서', y10615:'청소년 다이빙: 책임과 위험에 대한 확인서',
   photoQ:'플레어 다이브에서 촬영한 사진 및 영상을 당사의 SNS(인스타그램, 블로그 등) 마케팅 자료로 활용하는 것에 동의하십니까?', photoA:['네','수중 사진만 OK','아니요'],
   evidence:'전자서명 기록', lang:'언어'
@@ -84,9 +86,9 @@ const T = {
   courseQ:'Check every program you will join', fun:'Fun diving', ow:'Open Water course', cont:'Combined course (Open Water + Advanced, etc.)', adv:'Continuing education (Advanced, Specialty, etc.)',
   info:'Your information', name:'Full name', birth:'Date of birth', phone:'Phone', email:'Email (we send you a copy)',
   emg:'Emergency contact', emgName:'Name', emgRel:'Relationship', emgPhone:'Phone',
-  cert:'Certification (agency, level, number)', guardian:'Parent/guardian (participants under 18)', gName:'Parent/guardian name', gRel:'Relationship', gPhone:'Parent/guardian phone (reachable during the activity)',
+  cert:'Certification (agency, level, number) — optional, you may show your card on site', guardian:'Parent/guardian (participants under 18)', gName:'Parent/guardian name', gRel:'Relationship', gPhone:'Parent/guardian phone (reachable during the activity)',
   minorNote:'The participant is under 18. A parent or guardian should fill in and sign the forms.',
-  under10:'Children under 10 cannot take part in scuba courses.',
+  under10:'Children under 10 cannot take part in scuba diving.',
   med:'Diver Medical (10346)', autoAge:'Selected automatically from your date of birth.', medHelp:'Read each original question and answer it yourself.', q:'Question', box:'Box',
   needDoc:'You answered "Yes" to an item that requires a physician\'s evaluation', needDocHelp:'A general doctor\'s note is accepted. It must be issued within 1 year and state you are fit to dive with no restrictions. Upload a photo of it.',
   docPhoto:'Upload a photo of the doctor\'s note', docDate:'Date issued', docFit:'The note states "fit to dive, no restrictions"',
@@ -96,7 +98,7 @@ const T = {
   stopTitle:'Please show this screen to your instructor', stopBody:'The forms cannot be submitted because:',
   rNoDoc:'No doctor\'s note attached', rOldDoc:'The doctor\'s note is older than 1 year', rNotFit:'"Fit to dive, no restrictions" not confirmed',
   rNoGSig:'Parent/guardian signature missing', rUnder10:'Under 10 years old',
-  changed:'Medical answer changed', making:'Creating your PDF…', done:'Submitted', doneBody:'A copy has been sent to your email. Thank you!',
+  changed:'Medical answer changed', making:'Creating your PDF…', done:'Submitted', doneBody:'A copy has been sent to the email address below. Thank you!', newApp:'Start a new form (next person)', attached:'Attached ✓', noteNeeded:'Please add the photo of the doctor\'s note, its issue date and the confirmation check to continue.',
   review:'Final check', fill:'Please fill in all fields', photo:'Photo & video consent', equip:'Liability for Equipment Damage and Loss', gcons:'Parent or Guardian Consent', y10615:'Youth Diving: Responsibility and Risks Acknowledgment',
   photoQ:'Do you agree to FLARE DIVE using photos and/or videos taken during your dive for marketing on its social media (e.g. Instagram, blog)?', photoA:['Yes, I agree','Underwater photos only','No'],
   evidence:'E-signature record', lang:'Language'
@@ -106,9 +108,9 @@ const T = {
   courseQ:'参加するプログラムをすべて選んでください', fun:'ファンダイビング', ow:'オープンウォーター講習', cont:'連続コース（オープンウォーター＋アドバンスなど）', adv:'継続教育（アドバンス・スペシャルティなど）',
   info:'基本情報', name:'氏名', birth:'生年月日', phone:'電話番号', email:'メールアドレス（控えをお送りします）',
   emg:'緊急連絡先', emgName:'氏名', emgRel:'続柄', emgPhone:'電話番号',
-  cert:'お持ちのライセンス（団体・ランク・番号）', guardian:'保護者情報（18歳未満の参加者）', gName:'保護者氏名', gRel:'参加者との関係', gPhone:'保護者の連絡先（活動中に連絡が取れる番号）',
+  cert:'お持ちのライセンス（団体・ランク・番号）— 任意、当日現地でご提示いただいても構いません', guardian:'保護者情報（18歳未満の参加者）', gName:'保護者氏名', gRel:'参加者との関係', gPhone:'保護者の連絡先（活動中に連絡が取れる番号）',
   minorNote:'18歳未満の参加者です。保護者の方がご記入・ご署名ください。',
-  under10:'10歳未満の方はスクーバ講習に参加できません。',
+  under10:'10歳未満の方はスクーバダイビングに参加できません。',
   med:'ダイバーメディカル（10346）', autoAge:'ご入力の生年月日から自動で選択されました。', medHelp:'原本の質問を読み、一つずつご自身で回答してください。', q:'質問', box:'欄',
   needDoc:'医師の評価が必要な項目に「はい」があります', needDocHelp:'一般の診断書でも構いません。1年以内に発行され、「ダイビング可、制限なし」と記載されたものの写真をアップロードしてください。',
   docPhoto:'診断書の写真をアップロード', docDate:'発行日', docFit:'診断書に「ダイビング可、制限なし」と記載されています',
@@ -118,7 +120,7 @@ const T = {
   stopTitle:'担当インストラクターにこの画面を見せてください', stopBody:'次の理由で送信できません。',
   rNoDoc:'診断書が添付されていません', rOldDoc:'診断書の発行日から1年を過ぎています', rNotFit:'「ダイビング可、制限なし」が確認できません',
   rNoGSig:'保護者署名がありません', rUnder10:'10歳未満です',
-  changed:'メディカル回答の変更', making:'PDFを作成しています…', done:'送信が完了しました', doneBody:'控えをメールでお送りしました。ありがとうございました！',
+  changed:'メディカル回答の変更', making:'PDFを作成しています…', done:'送信が完了しました', doneBody:'控えを下記のメールアドレスにお送りしました。ありがとうございました！', newApp:'新しく記入を始める（次の方）', attached:'添付済み ✓', noteNeeded:'医師の診断書の写真、発行日、確認チェックをすべて入力すると次へ進めます。',
   review:'最終確認', fill:'すべての項目を入力してください', photo:'写真・動画の利用同意', equip:'器材の破損・紛失に関する賠償責任誓約書', gcons:'保護者参加同意書', y10615:'子供のためのダイビング：責任とリスク承認書',
   photoQ:'FLARE DIVEが撮影した写真・動画を当社SNS（Instagram、ブログ等）のマーケティングに利用することに同意しますか？', photoA:['同意する','水中写真のみOK','同意しない'],
   evidence:'電子署名記録', lang:'言語'
@@ -163,7 +165,9 @@ const JR = {
 };
 function gconsItems(){ const a=age(), j=JR[S.lang]; const it=SHOP.gcons[S.lang].slice(); it[1]= a<=11 ? j.a : a<=14 ? j.b : j.c; return it; }
 let NOTE_IMG = null; // 소견서 이미지(dataURL) – 저장 안 함
-const save = ()=>{ try{ localStorage.setItem('fdw', JSON.stringify(S)); }catch(e){} };
+function restartAll(ask){ if (ask && !confirm('처음부터 다시 작성할까요? / Start over? / 最初からやり直しますか？')) return; try{localStorage.removeItem('fdw');}catch(e){} location.replace(location.pathname); }
+let SAVE_OFF=false;
+const save = ()=>{ if (SAVE_OFF) return; try{ localStorage.setItem('fdw', JSON.stringify(S)); }catch(e){} };
 const t = k => (T[S.lang||'ko'][k]);
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -220,7 +224,7 @@ function medComplete(){
 }
 function problems(){
   const r=[]; const a=age();
-  if (a!==null && a<10 && isCourse()) r.push(t('rUnder10'));
+  if (a!==null && a<10) r.push(t('rUnder10'));
   if (medNeedsDoctor()){
     if (!NOTE_IMG) r.push(t('rNoDoc'));
     else {
@@ -257,14 +261,14 @@ const VIEWS = {
    <button class="btn sec" onclick="go(0)">${t('back')}</button></div>`;
  },
  info(){
-  const i=S.info, f=(k,type='text',lab=t(k))=>`<label class="muted">${lab}</label><input type="${type}" value="${esc(i[k])}" oninput="S.info['${k}']=this.value;save()" ${k==='birth'?'onchange="render()"':''}>`;
+  const i=S.info, f=(k,type='text',lab=t(k))=>`<label class="muted">${lab}</label><input type="${type}" data-k="${k}" value="${esc(i[k])}" oninput="S.info['${k}']=this.value;this.classList.remove('bad');save()" ${k==='birth'?'onchange="render()"':''}>`;
   const a=age();
   $('#app').innerHTML = `<div class="card"><h2>${t('info')}</h2>
    ${f('name')}${f('birth','date')}${f('phone','tel')}${f('email','email')}
    <h3>${t('emg')}</h3>${f('emgName','text',t('emgName'))}${f('emgRel','text',t('emgRel'))}${f('emgPhone','tel',t('emgPhone'))}
    ${S.courses.fun?f('cert','text',t('cert')):''}
    ${isMinor()?`<div class="warn">${t('minorNote')}</div><h3>${t('guardian')}</h3>${f('gName','text',t('gName'))}${f('gRel','text',t('gRel'))}${f('gPhone','tel',t('gPhone'))}`:''}
-   ${a!==null&&a<10&&isCourse()?`<div class="stop">${t('under10')}</div>`:''}
+   ${a!==null&&a<10?`<div class="stop">${t('under10')}</div>`:''}
    <button class="btn" onclick="infoNext()">${t('next')}</button><button class="btn sec" onclick="go(1)">${t('back')}</button></div>`;
  },
  async medical(){
@@ -290,12 +294,14 @@ const VIEWS = {
   }
   if (medComplete() && medNeedsDoctor()){
     h+=`<div class="warn"><b>${t('needDoc')}</b><p>${t('needDocHelp')}</p>
-      <label class="muted">${t('docPhoto')}</label><input type="file" accept="image/*" onchange="loadNote(this)">
+      <label class="muted">${t('docPhoto')}</label>${NOTE_IMG?`<p><b style="color:#1e824c">${t('attached')}</b></p>`:''}<input type="file" accept="image/*" ${NOTE_IMG?'style="color:transparent"':''} onchange="loadNote(this)">
       ${NOTE_IMG?`<img src="${NOTE_IMG}" style="width:100%;margin-top:8px;border-radius:6px">`:''}
-      <label class="muted">${t('docDate')}</label><input type="date" value="${esc(S.note.date)}" onchange="S.note.date=this.value;log('note-date');save()">
-      <label class="opt"><input type="checkbox" ${S.note.fit?'checked':''} onchange="S.note.fit=this.checked;log('note-fit='+this.checked);save()"> ${t('docFit')}</label></div>`;
+      <label class="muted">${t('docDate')}</label><input type="date" value="${esc(S.note.date)}" onchange="S.note.date=this.value;log('note-date');save();keepRender()">
+      <label class="opt"><input type="checkbox" ${S.note.fit?'checked':''} onchange="S.note.fit=this.checked;log('note-fit='+this.checked);save();keepRender()"> ${t('docFit')}</label></div>`;
   }
-  h+=`<button class="btn" ${medComplete()?'':'disabled'} onclick="go(4)">${t('next')}</button><button class="btn sec" onclick="go(2)">${t('back')}</button>`;
+  const noteOk = !medNeedsDoctor() || (NOTE_IMG && S.note.fit && S.note.date);
+  if (medComplete() && !noteOk) h+=`<p class="errmsg">${t('noteNeeded')}</p>`;
+  h+=`<button class="btn" ${medComplete()&&noteOk?'':'disabled'} onclick="go(4)">${t('next')}</button><button class="btn sec" onclick="go(2)">${t('back')}</button>`;
   $('#medq').innerHTML=h;
  },
  async docs(){
@@ -343,7 +349,9 @@ const VIEWS = {
       <p class="muted">${esc(S.info.name)} · ${esc(S.info.birth)}</p></div><button class="btn sec" onclick="go(3)">${t('back')}</button>`;
     log('blocked:'+P.join('|')); return;
   }
-  $('#app').innerHTML=`<div class="card"><h2>${t('review')}</h2><p>${esc(S.info.name)} · ${esc(S.info.birth)}<br>${docList().map(d=>d).join(' · ')}</p>
+  $('#app').innerHTML=`<div class="card"><h2>${t('review')}</h2><p><b>${esc(S.info.name)}</b> · ${esc(S.info.birth)}<br>${Object.keys(S.courses).filter(k=>S.courses[k]).map(k=>esc(t(k))).join(', ')}</p>
+   <ul>${docList().map(d=>`<li>${esc(DOCNAME[d]?DOCNAME[d][S.lang]:{gcons:t('gcons'),photo:t('photo'),equip:t('equip')}[d])}</li>`).join('')}</ul>
+   <p class="muted">${esc(S.info.email)}</p>
    <button class="btn" id="sub" onclick="doSubmit()">${t('submit')}</button><button class="btn sec" onclick="S.docIdx=0;go(4)">${t('back')}</button><p id="msg" class="muted"></p></div>`;
  }
 };
@@ -392,15 +400,23 @@ function ans(kind,i,v){
   if (prev===true && v===false) S.med.log.push([nowIso(), label+' 예→아니오']);
   log('med:'+label+'='+v); save(); const y=window.scrollY; render().then(()=>window.scrollTo(0,y));
 }
+function keepRender(){ const y=window.scrollY; render().then(()=>window.scrollTo(0,y)); }
 function infoNext(){
-  const i=S.info, need=['name','birth','phone','email','emgName','emgRel','emgPhone'].concat(S.courses.fun?['cert']:[]).concat(isMinor()?['gName','gRel','gPhone']:[]);
-  if (need.some(k=>!String(i[k]||'').trim())) return alert(t('fill'));
-  const a=age(); if (a!==null && a<10 && isCourse()) return go(5);
+  const i=S.info, need=['name','birth','phone','email','emgName','emgRel','emgPhone'].concat(isMinor()?['gName','gRel','gPhone']:[]);
+  const miss=need.filter(k=>!String(i[k]||'').trim());
+  document.querySelectorAll('#app input').forEach(el=>el.classList.remove('bad'));
+  if (miss.length){
+    miss.forEach(k=>{ const el=document.querySelector(`#app input[data-k="${k}"]`); if(el) el.classList.add('bad'); });
+    const first=document.querySelector('#app input.bad'); if(first){ first.scrollIntoView({block:'center'}); first.focus(); }
+    let m=document.getElementById('fillMsg'); if(!m){ m=document.createElement('p'); m.id='fillMsg'; m.className='errmsg'; document.querySelector('#app .card').appendChild(m); }
+    m.textContent=t('fill'); return;
+  }
+  const a=age(); if (a!==null && a<10) return go(5);
   go(3);
 }
 function loadNote(inp){
   const f=inp.files[0]; if(!f) return; const r=new FileReader();
-  r.onload=()=>{ const im=new Image(); im.onload=()=>{ const c=document.createElement('canvas'); const s=Math.min(1,1600/Math.max(im.width,im.height)); c.width=im.width*s; c.height=im.height*s; c.getContext('2d').drawImage(im,0,0,c.width,c.height); NOTE_IMG=c.toDataURL('image/jpeg',0.8); log('note-uploaded'); render(); }; im.src=r.result; };
+  r.onload=()=>{ const im=new Image(); im.onload=()=>{ const c=document.createElement('canvas'); const s=Math.min(1,1600/Math.max(im.width,im.height)); c.width=im.width*s; c.height=im.height*s; c.getContext('2d').drawImage(im,0,0,c.width,c.height); NOTE_IMG=c.toDataURL('image/jpeg',0.8); log('note-uploaded'); keepRender(); }; im.src=r.result; };
   r.readAsDataURL(f);
 }
 
@@ -590,7 +606,9 @@ async function doSubmit(){
     const pdf=await buildPdf();
     const r=await gs('submit',{pdf, name:S.info.name, email:S.info.email, lang:S.lang, youth10_11:isYouth(), ageYears:age(), courses:Object.keys(S.courses).filter(k=>S.courses[k])});
     localStorage.removeItem('fdw');
-    $('#app').innerHTML=`<div class="card"><h2>${t('done')}</h2><p>${t('doneBody')}</p><p class="muted">${esc(r.file)}</p></div>`;
+    $('#app').innerHTML=`<div class="card"><h2>${t('done')}</h2><p>${t('doneBody')}</p><p><b>${esc(S.info.email)}</b></p><p class="muted">${esc(r.file)}</p>
+      <button class="btn" onclick="restartAll(false)">${t('newApp')}</button></div>`;
+    SAVE_OFF=true; S.info={}; S.docs={}; S.med={q:[],box:{},log:[]}; NOTE_IMG=null;   // 메모리에 남은 개인정보도 지움 (화면은 그대로)
   }catch(e){ b.disabled=false; $('#msg').textContent='Error: '+e.message; }
 }
 

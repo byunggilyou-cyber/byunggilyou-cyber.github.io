@@ -80,11 +80,20 @@ function submit(data) {
   var blob = Utilities.newBlob(Utilities.base64Decode(data.pdf), 'application/pdf', fileName);
   var file = folder.createFile(blob);
 
-  // 손님 사본
+  // 손님 사본 (영어 메일이 스팸으로 분류되던 문제: 짧은 본문 + 첨부만 있는 메일을 피하려고 이름·날짜·연락처를 넣은 정식 본문으로 보냄)
   if (data.email) {
-    var subj = { ko: '[FLARE DIVE] 서명하신 서류 사본입니다', en: '[FLARE DIVE] Copy of your signed forms', ja: '[FLARE DIVE] ご署名いただいた書類の控え' }[data.lang] || '[FLARE DIVE] Copy of your signed forms';
-    var body = { ko: '서명하신 서류의 사본을 첨부합니다. 감사합니다.\nFLARE DIVE', en: 'Attached is a copy of the forms you signed. Thank you.\nFLARE DIVE', ja: 'ご署名いただいた書類の控えを添付いたします。ありがとうございました。\nFLARE DIVE' }[data.lang];
-    GmailApp.sendEmail(data.email, subj, body, { attachments: [blob], name: 'FLARE DIVE' });
+    var nm = String(data.name || '').trim();
+    var day = Utilities.formatDate(now, CONFIG.TZ, 'yyyy-MM-dd');
+    var L = {
+      ko: { s: 'FLARE DIVE 서류 제출 확인 (' + day + ')',
+            b: nm + ' 님, 안녕하세요.\n\n' + day + '에 FLARE DIVE 다이빙 참가 서류를 제출해 주셔서 감사합니다.\n서명하신 서류 사본(PDF)을 첨부해 드립니다. 보관해 두시기 바랍니다.\n\n궁금하신 점은 이 메일에 회신해 주십시오.\n\nFLARE DIVE (오키나와)\n유병길' },
+      en: { s: 'Your FLARE DIVE dive forms (' + day + ')',
+            b: 'Hello ' + nm + ',\n\nThank you for completing your dive forms with FLARE DIVE on ' + day + '.\nA PDF copy of the forms you signed is attached for your records.\n\nIf you have any questions, just reply to this email.\n\nBest regards,\nYou Byunggil\nFLARE DIVE, Okinawa' },
+      ja: { s: 'FLARE DIVE 書類提出の確認（' + day + '）',
+            b: nm + ' 様\n\n' + day + 'にFLARE DIVEのダイビング参加書類をご提出いただき、ありがとうございます。\nご署名いただいた書類の控え（PDF）を添付いたします。大切に保管してください。\n\nご不明な点はこのメールにご返信ください。\n\nFLARE DIVE（沖縄）\nユ・ビョンギル' }
+    }[data.lang] || null;
+    if (!L) L = { s: 'Your FLARE DIVE dive forms (' + day + ')', b: 'Attached is a copy of the forms you signed.\nFLARE DIVE, Okinawa' };
+    GmailApp.sendEmail(data.email, L.s, L.b, { attachments: [blob], name: 'FLARE DIVE', replyTo: CONFIG.OWNER_EMAIL });
   }
 
   // 10~11세 강습생: 사장님 알림 + 한국어 플립차트 첨부
