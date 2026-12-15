@@ -9,5 +9,9 @@
     "directory": "_site",
     "binding": "ASSETS"
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // 같은 사람(IP)당 1분에 질문 8개까지만 받습니다. 넘으면 "잠시 후 다시 시도" 안내.
+  "ratelimits": [
+    { "name": "CHAT_LIMITER", "namespace_id": "1001", "simple": { "limit": 8, "period": 60 } }
+  ]
 }
