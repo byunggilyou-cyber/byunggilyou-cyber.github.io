@@ -236,7 +236,7 @@ css+='''
 open(OUT+'style.css','w').write(css)
 
 # 공석 달력 데이터 주소: 샵 계정 Apps Script 웹 앱 URL로 교체 (지금은 견본)
-AVAIL_URL='avail-sample.json'
+AVAIL_URL='/api/avail'
 def avail(product='fun',tabs=False,mini=False):
     return f'<div class="avail{" mini" if mini else ""}" data-src="{AVAIL_URL}" data-product="{product}"'+(' data-tabs="1"' if tabs else '')+'></div>'
 AVJS='<script src="avail.js" defer></script>'

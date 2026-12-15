@@ -5,8 +5,11 @@ import Anthropic from '@anthropic-ai/sdk';
 import { KNOWLEDGE } from './knowledge.js';
 
 const MODEL = 'claude-haiku-5-5';
-// 공석 자료: 홈페이지 공석 달력과 같은 파일. 구글 캘린더 웹 앱 주소가 생기면 여기와 tools/build.py의 AVAIL_URL을 같이 바꿉니다.
-const AVAIL_SRC = 'avail-sample.json';
+// 공석 자료: 샵 구글 계정의 Apps Script 웹 앱(공석 자동 계산)이 날짜·상태만 돌려줍니다.
+// 홈페이지 달력과 상담봇은 모두 /api/avail 을 거쳐 이 주소를 읽고, 5분 동안 저장해 둡니다.
+// 주소가 비어 있으면 견본 파일(avail-sample.json)을 씁니다.
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwcCzWa_iKMD74dDWNAD-xd7PXV03HCaO3DggBwjJJObzoMjJEeGVYH39xGLVMqGf8/exec';
+const AVAIL_CACHE_SEC = 300;
 const ALLOWED_HOSTS = ['flaredive.padi261547.workers.dev', 'flaredive.com', 'www.flaredive.com', 'localhost', '127.0.0.1'];
 const MAX_MESSAGES = 16; // 한 번에 보내는 대화 길이 (최근 것만)
 const MAX_CHARS = 800; // 손님 메시지 한 개 최대 글자 수
@@ -85,13 +88,42 @@ function todayJST() {
   return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 }
 
-async function loadAvailability(env, request) {
-  let res;
-  if (/^https?:/.test(AVAIL_SRC)) res = await fetch(AVAIL_SRC);
-  else if (env.ASSETS) res = await env.ASSETS.fetch(new URL('/' + AVAIL_SRC, request.url));
-  else throw new Error('no assets binding');
+async function fetchAvailabilityText(env, request) {
+  if (!APPS_SCRIPT_URL) {
+    if (!env.ASSETS) throw new Error('no assets binding');
+    const res = await env.ASSETS.fetch(new URL('/avail-sample.json', request.url));
+    if (!res.ok) throw new Error('availability ' + res.status);
+    return res.text();
+  }
+  const cache = caches.default;
+  const key = new Request('https://avail-cache.internal/v1');
+  const hit = await cache.match(key);
+  if (hit) return hit.text();
+  const res = await fetch(APPS_SCRIPT_URL, { redirect: 'follow' });
   if (!res.ok) throw new Error('availability ' + res.status);
-  return res.json();
+  const text = await res.text();
+  const data = JSON.parse(text); // 형식 확인 (구글 오류 화면이면 여기서 실패)
+  if (!Array.isArray(data.days)) throw new Error('availability format');
+  await cache.put(key, new Response(text, { headers: { 'Cache-Control': `max-age=${AVAIL_CACHE_SEC}` } }));
+  return text;
+}
+
+async function loadAvailability(env, request) {
+  return JSON.parse(await fetchAvailabilityText(env, request));
+}
+
+async function handleAvail(env, request) {
+  try {
+    const text = await fetchAvailabilityText(env, request);
+    return new Response(text, {
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${AVAIL_CACHE_SEC}` },
+    });
+  } catch {
+    return new Response(JSON.stringify({ error: 'unavailable' }), {
+      status: 502,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+    });
+  }
 }
 
 async function checkAvailability(input, env, request) {
@@ -210,6 +242,7 @@ async function chat(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/avail') return handleAvail(env, request);
     if (url.pathname === '/api/chat') {
       if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
       return chat(request, env);
