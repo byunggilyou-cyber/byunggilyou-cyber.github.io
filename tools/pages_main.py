@@ -31,7 +31,7 @@ open(OUT+'faq-data.js','w').write('// 자동 생성: tools/faq_data.py 를 고�
 
 ORG_LD={"@context":"https://schema.org","@graph":[{**BUSINESS,**BUSINESS_EXTRA},PERSON]}
 KER=[p for p in PRICES if p[0]=='케라마 제도'][0]
-COND=f'<ul class="cond"><li><b>다이빙</b>보트 3회</li><li><b>레벨</b>{KER[6]}</li><li><b>인원</b>1명부터 출발</li><li><b>일정</b>07:00 픽업 → 15:30 드롭</li></ul>'
+COND=f'<ul class="cond"><li><b>다이빙</b>보트 3회</li><li><b>레벨</b>{KER[6]}</li><li><b>인원</b>2명 기준 (1명은 싱글차지 ¥5,000)</li><li><b>일정</b>07:00 픽업 → 15:30 드롭</li></ul>'
 INC_LINE='<p class="inc"><b>포함</b>다이빙 보험, 탱크·웨이트, 승선료, 나하 숙소 픽업·드롭, 수중 사진 촬영</p><p class="inc"><b>별도</b>장비 렌탈 (풀렌탈 ¥5,000, 2일차부터 ¥3,500), 식사</p>'
 KPH=['kerama1','kerama2','kerama3']
 SPOT_BTN=f'<button class="sp" type="button" data-i="0"><img src="img/spots/{sp(KPH[0])}" alt="케라마 제도 수중 사진" width="612" height="409" loading="lazy"><span class="t"><h3>케라마 제도</h3><p>초보부터 상급자까지 가장 추천하는 해상국립공원. 나하 항구에서 보트로 약 1시간.</p><span class="more">사진 {len(KPH)}장 보기</span></span></button>'
@@ -52,14 +52,14 @@ WHY=[('유병길 강사와 함께하는 팀','대표강사 유병길이 예약 �
  ('확인할 수 있는 자격',f'PADI IDC Staff Instructor #261547, 일본 국가자격 잠수사(潜水士)를 보유하고 있습니다. 강사 번호는 PADI 공식 사이트에서 조회할 수 있습니다.'),
  ('나하 숙소 픽업·드롭','나하 국제거리 주변 숙소에서 아침에 출발하고 다이빙 후 숙소까지 모셔다 드립니다. 렌터카가 없어도 됩니다.'),
  ('보험·수중 사진 포함','케라마 펀다이빙 요금에 다이빙 보험, 탱크·웨이트, 승선료, 수중 사진 촬영이 포함되어 있습니다.')]
-FIT=[('라이센스가 없는 분','PADI 오픈워터 과정','3일 · ¥99,000 · 수영장과 비치에서 한국어로 진행. 체험다이빙은 진행하지 않습니다.','tour-padi.html'),
- ('라이센스가 있는 분','케라마 제도 펀다이빙','보트 3회 · ¥25,000 · 오픈워터 이상, 1명부터 출발','tour-fun.html'),
+FIT=[('라이센스가 없는 분','PADI 오픈워터 과정','2일 · ¥65,000 · 수영장과 비치에서 한국어로 진행. 체험다이빙은 진행하지 않습니다.','tour-padi.html'),
+ ('라이센스가 있는 분','케라마 제도 펀다이빙','보트 3회 · ¥25,000 · 오픈워터 이상, 2명 기준','tour-fun.html'),
  ('프리다이빙 라이센스가 있는 분','프리다이빙 보트 종일','¥23,000 · 4명부터 진행','tour-free.html'),
  ('4명 이상 일행','팀 투어','스쿠버·프리다이빙 맞춤 일정, 본섬 지역 포함 구성','tour-team.html')]
 idx=f'''<section class="hero">
   {hero_media()}
   <div class="txt wrap">
-    <h1>오키나와 다이빙, 한국인 강사가 직접 안내합니다</h1>
+    <h1>오키나와 다이빙, 한국인 강사가 안내합니다</h1>
     <p class="hook">케라마 제도 보트 3회 <b>¥25,000</b><span>나하 국제거리 주변 숙소 픽업·드롭 포함</span></p>
     <div class="cta">{KB('카카오톡 문의하기',' big')}<a class="tlink" href="booking.html#avail">공석 달력 보기</a><a class="tlink" href="#price">요금과 조건 보기</a></div>
   </div>
@@ -132,11 +132,11 @@ const $=s=>document.getElementById(s);
 '''+ESC+SPOTJS+'''
 }
 </script>'''+HEROJS
-save('index.html',page('오키나와 스쿠버다이빙 · 한국인 강사 유병길 - 플레어다이브','오키나와 케라마 제도 보트 펀다이빙 3회 25,000엔, PADI 오픈워터 3일 99,000엔. 한국인 강사 유병길과 함께하는 팀이 안내하며 나하 국제거리 주변 숙소 픽업·드롭, 다이빙 보험이 포함됩니다.',idx,'',idxjs),
+save('index.html',page('오키나와 스쿠버다이빙 · 한국인 강사 유병길 - 플레어다이브','오키나와 케라마 제도 보트 펀다이빙 3회 25,000엔, PADI 오픈워터 2일 65,000엔. 한국인 강사 유병길과 함께하는 팀이 안내하며 나하 국제거리 주변 숙소 픽업·드롭, 다이빙 보험이 포함됩니다.',idx,'',idxjs),
  ld=[ORG_LD,faq_ld([ALLQ[q] for q in FAQ_TOP]),{"@context":"https://schema.org","@type":"WebSite","name":"플레어다이브 오키나와","url":SITE+"/","inLanguage":"ko"}])
 
 # ---------- price
-PADI=[('PADI 오픈워터 다이버','3일','수영장 및 비치','¥99,000',99000),('PADI 어드밴스드 오픈워터 다이버','2일','5회 (1일 보트 승선료 포함)','¥78,000',78000),('PADI 레스큐 다이버','2일','4회','¥87,000',87000),('EFR (응급처치)','0.5일','–','¥20,000',20000)]  # 다이브마스터는 숨김(12/8 유님)
+PADI=[('PADI 오픈워터 다이버','2일','수영장 및 비치','¥65,000',65000),('PADI 어드밴스드 오픈워터 다이버','2일','5회 (1일 보트 승선료 포함)','¥78,000',78000),('PADI 레스큐 다이버','2일','4회','¥87,000',87000),('EFR (응급처치)','0.5일','–','¥20,000',20000)]  # 다이브마스터는 숨김(12/8 유님)
 padi=''.join(f'<tr><td><b style="color:var(--navy)">{a}</b></td><td class="n">{b}</td><td>{c}</td><td class="y">{y}</td></tr>' for a,b,c,y,v in PADI)
 def _ex(title,rows,total,n,note=''):
     dep=20000*n
@@ -147,10 +147,10 @@ EXAMPLES=(_ex('혼자 케라마 1일 (렌탈 없음)',[('케라마 펀다이빙 
  +_ex('2명 케라마 2일 연속 + 풀렌탈',[('케라마 펀다이빙 2일 × 2명',100000),('풀렌탈 1일차 × 2명',10000),('풀렌탈 2일차 × 2명 (할인가 ¥3,500)',7000)],117000,2,'1인당 ¥58,500입니다.'))
 RENT=[('BCD','¥1,000'),('호흡기','¥1,000'),('웻슈트','¥1,000'),('오리발','¥500'),('부츠','¥500'),('스노클','¥500'),('마스크','¥500'),('도수 마스크','¥1,000'),('수중 카메라 (메모리카드 별도)','¥4,000'),('수중 라이트','¥1,000'),('다이브 컴퓨터','¥2,000'),('나이트록스 (1탱크당)','¥1,500')]
 rent=''.join(f'<tr><td>{a}</td><td class="y" style="font-size:16px">{y}</td></tr>' for a,y in RENT)
-pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이브의 모든 요금은 1인 기준 엔화(JPY) 정찰제입니다. 펀다이빙은 모두 보트 다이빙이며 나하 국제거리 주변 숙소 픽업·드롭과 다이빙 보험이 포함됩니다.</p></div></div>
+pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이브의 모든 요금은 1인 기준 엔화(JPY) 정찰제입니다. 펀다이빙은 모두 보트 다이빙이며 나하 국제거리 주변 숙소 픽업·드롭과 다이빙 보험이 포함됩니다. 표시 금액은 세금 포함이며, 카드 결제 수수료는 따로 받지 않습니다.</p></div></div>
 <section class="band" id="fun"><div class="wrap">
   <h2>펀다이빙</h2>
-  <p class="note">케라마 제도 펀다이빙은 오픈워터 이상 다이버 대상 보트 3회 다이빙으로 1인 25,000엔이며, 1명부터 출발합니다.</p>
+  <p class="note">케라마 제도 펀다이빙은 오픈워터 이상 다이버 대상 보트 3회 다이빙으로 1인 25,000엔이며, 2명 기준입니다(1명은 싱글차지 5,000엔).</p>
   <div style="margin-top:16px">{ptable()}</div>
   {OTHERS}
   {INCL}
@@ -169,6 +169,7 @@ pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이
   <h2>PADI 강습</h2>
   <p class="note">플레어다이브의 PADI 강습은 전 과정 한국어로 진행하며, 온라인 교재(PADI eLearning), 라이센스 발급비, 장비 렌탈, 나하 숙소 픽업·드롭이 요금에 포함됩니다. 과정별 내용은 <a href="tour-padi.html" style="color:var(--teal-d)">PADI 라이센스 강습</a>에서 보실 수 있습니다.</p>
   <div class="scroll" style="margin-top:16px;background:#fff"><table class="ptab"><thead><tr><th>강습</th><th class="n">기간</th><th>다이빙</th><th class="y">요금</th></tr></thead><tbody>{padi}</tbody></table></div>
+  <p class="note" style="margin-top:10px">오픈워터는 2명부터 진행하며, 1명만 참가하시면 싱글차지 ¥10,000(코스당)이 추가됩니다. 2일차를 보트 다이빙으로 바꾸면 1인 ¥7,500이 추가됩니다.</p>
   <p class="note">스페셜티 코스와 패키지 구성은 문의해 주십시오.</p>
 </div></section>
 <section class="band" id="free"><div class="wrap">
@@ -187,7 +188,9 @@ pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이
     </tbody></table></div>
     <ul class="note" style="padding-left:18px;display:grid;gap:4px">
       <li>겨울에는 보트코트와 추가 웻슈트를 무료로 제공합니다.</li>
-      <li>시력이 나쁜 분은 도수 마스크(¥1,000)를 빌리시거나 일회용 소프트 렌즈를 착용해 주십시오.</li>
+      <li>시력이 나쁜 분은 일회용 소프트 렌즈를 권합니다. 도수 마스크(-3 디옵터, ¥1,000)도 있습니다.</li>
+      <li>웻슈트는 몸무게 110kg까지 맞는 사이즈가 있으며, 그 이상은 개인 슈트를 준비해 주십시오. 두께는 수온 26℃ 이상인 여름 3mm, 그 외 시기 5mm입니다.</li>
+      <li>렌탈 추가·변경은 투어 전날 정오(12:00)까지 알려 주십시오. 당일에는 픽업 후 바로 항구로 갑니다.</li>
       <li>렌탈 장비는 정기적으로 점검하고 수리합니다. 예약 양식에 키, 몸무게, 신발 사이즈를 적어 주시면 맞춰 준비합니다.</li>
     </ul>
   </div>
@@ -209,9 +212,9 @@ pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이
   <p class="note">스쿠버·프리다이빙 팀 일정을 구성해 드립니다. 단체 할인과 강사 팀 투어 특별가가 있으며, 일정과 요금은 별도로 상담합니다.</p>
   <div class="cta-row">{KB('팀 투어 문의')}</div>
 </div></section>'''
-PRICE_LD=[offer_ld('케라마 제도 펀다이빙 보트 3회',25000,'오픈워터 이상, 1명부터. 다이빙 보험, 탱크·웨이트, 승선료, 나하 숙소 픽업·드롭, 수중 사진 포함'),
+PRICE_LD=[offer_ld('케라마 제도 펀다이빙 보트 3회',25000,'오픈워터 이상, 2명 기준(1명은 싱글차지 ¥5,000). 다이빙 보험, 탱크·웨이트, 승선료, 나하 숙소 픽업·드롭, 수중 사진 포함'),
  *[offer_ld(a,v,f'{b} 과정','tour-padi.html') for a,b,c,y,v in PADI],offer_ld('보트 프리다이빙 종일',23000,'프리다이빙 라이센스 보유자, 4명부터','tour-free.html')]
-save('price.html',page('오키나와 다이빙 가격 · 케라마 25,000엔, 오픈워터 99,000엔 - 플레어다이브','오키나와 케라마 보트 펀다이빙 3회 25,000엔, PADI 오픈워터 3일 99,000엔, 프리다이빙 종일 23,000엔. 포함사항, 장비 렌탈, 예약금 20,000엔과 결제 방법을 안내합니다.',pr,'가격안내'),ld=PRICE_LD)
+save('price.html',page('오키나와 다이빙 가격 · 케라마 25,000엔, 오픈워터 65,000엔 - 플레어다이브','오키나와 케라마 보트 펀다이빙 3회 25,000엔, PADI 오픈워터 2일 65,000엔, 프리다이빙 종일 23,000엔. 포함사항, 장비 렌탈, 예약금 20,000엔과 결제 방법을 안내합니다.',pr,'가격안내'),ld=PRICE_LD)
 
 # ---------- booking
 HOTELS=[('호텔 아베스트 나하 코쿠사이도오리','https://maps.app.goo.gl/fv5Pz4wspKC5cGJx9'),('알몬트 호텔 나하 겐초마에','https://maps.app.goo.gl/gPDKEZthrLavDnVVA'),('호텔 그레이스리 나하','https://maps.app.goo.gl/4jNj14BUwER7gUhV8'),('호텔 콜렉티브','https://maps.app.goo.gl/xiFQZgSc6AHDCKHQ8'),('HOTEL LANTANA Naha Kokusai Street','https://maps.app.goo.gl/kyNPUSa92k4MefGU8'),('호텔 JAL시티 나하','https://maps.app.goo.gl/qGm2rxyKvRrPsPQG7'),('호텔 아트 스테이 나하','https://maps.app.goo.gl/BX1RFiaJvR8bbqNC7'),('JR 규슈 호텔 블라섬 나하','https://maps.app.goo.gl/FZGes7kuFwzHBTd88'),('STRATA Naha','https://maps.app.goo.gl/g8JfAhFstn5wJv4d7'),('마이플레이스 게스트하우스','')]
@@ -289,7 +292,7 @@ bk=f'''<div class="pt"><div class="wrap"><h1>예약하기</h1><p>플레어다이
 </div></section>'''
 CALC=[ # id, 이름, 1인 요금(1일), 최소 인원, 일수 고정(None=입력), 렌탈 포함 여부, 싱글차지, 프라이빗
  ('kerama','케라마 제도 펀다이빙 (보트 3회/일)',25000,1,None,False,5000,10000),
- *[(f'padi{i}',f'{a} ({b})',v,1,1,True,0,0) for i,(a,b,c,y,v) in enumerate(PADI)],
+ *[(f'padi{i}',f'{a} ({b})',v,1,1,True,10000 if i==0 else 0,0) for i,(a,b,c,y,v) in enumerate(PADI)],
  ('free','보트 프리다이빙 종일',23000,4,None,None,0,0)]
 bkjs='''<script>
 {

@@ -289,6 +289,11 @@ footer .fid{margin-top:8px;font-size:13px;color:var(--mute);line-height:1.7}
 .ex h3{font-size:17px;color:var(--navy);margin:0 0 8px}.ex table{width:100%;border-collapse:collapse;font-size:14px}.ex td{padding:6px 0;border-bottom:1px solid var(--line)}.ex td.n{text-align:right;white-space:nowrap}.ex tr.tot td{font-weight:700;color:var(--teal-d);font-size:16px}.ex .note{margin-top:8px;font-size:13px}
 .yt{margin:20px 0}.yt-b{position:relative;display:block;width:100%;padding:0;border:0;background:#000;cursor:pointer;aspect-ratio:16/9;overflow:hidden;border-radius:10px}.yt-b img{width:100%;height:100%;object-fit:cover;opacity:.85}.yt-p{position:absolute;left:50%;top:50%;width:68px;height:48px;margin:-24px 0 0 -34px;background:#f00;border-radius:12px}.yt-p:after{content:"";position:absolute;left:27px;top:14px;border-style:solid;border-width:10px 0 10px 18px;border-color:transparent transparent transparent #fff}.yt iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px}.yt figcaption{font-size:13px;color:var(--mute);margin-top:6px}
 .colcta{margin:28px 0}
+.band.special{background:linear-gradient(180deg,#0f2a44 0,#163a5c 100%);color:#e8f1f6}.band.special .head h2,.band.special .head p{color:#fff}.band.special .eb{color:#8fe0e8}.band.special .note{color:#c9d8e2}
+.band.special .ptab{background:#fff;color:#333}.band.special .ptab .note{color:var(--mute)}.band.special .rg{border-color:#2c5578;position:relative;color:#333}
+.sp-badge{display:inline-block;margin:6px 0 10px;padding:4px 12px;border-radius:20px;background:#f2c14e;color:#1c244b!important;font-weight:700;font-size:14px}
+.rg-tag{position:absolute;top:10px;left:10px;background:#f2c14e;color:#1c244b;font-size:12px;font-weight:700;padding:3px 10px;border-radius:12px}
+.rg-price{font-size:15px;color:var(--navy);margin:8px 0}.rg-price b{font-size:18px}
 .toast{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--navy);color:#fff;font-size:14px}
 .fqnav{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}.fqnav a{font-size:14px;border:1px solid var(--line);border-radius:20px;padding:4px 12px;text-decoration:none;color:var(--navy)}
 .faqg{scroll-margin-top:80px}.faqg h2{font-size:20px;color:var(--teal-d);margin-top:28px}
@@ -352,14 +357,14 @@ def save(fn,html,ld=None,og=None,og_type='website'):
     open(OUT+fn,'w').write(html); SAVED[fn]=(H.unescape(t),H.unescape(d))
 ESC="const esc=s=>String(s).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));"
 
-PRICES=[('케라마 제도','보트 3회','1명','¥25,000',True,'초보부터 상급자까지 가장 추천','오픈워터 이상'),
+PRICES=[('케라마 제도','보트 3회','2명','¥25,000',True,'초보부터 상급자까지 가장 추천','오픈워터 이상'),
 ('만자','보트 2회','2명','¥23,000',False,'','어드밴스드 이상, 수중 라이트 소지'),
 ('나키진·모토부','보트 2회','2명','¥25,000',False,'','오픈워터 이상'),
 ('에몬즈','보트 2회','4명','¥28,000',False,'','어드밴스드 50로그 이상 또는 딥 스페셜티, 전날 체크 다이빙'),
-('헤도','보트 2회','4명','¥33,000',False,'3회 ¥38,000','어드밴스드 50로그 이상 또는 드리프트·DSMB 스페셜티, 전날 체크 다이빙')]
+('헤도','보트 2회','4명','¥33,000',False,'','어드밴스드 50로그 이상 또는 드리프트·DSMB 스페셜티, 전날 체크 다이빙')]
 INCL='''<div class="incl"><div><b>요금에 포함</b><ul><li>다이빙 보험</li><li>탱크·웨이트</li><li>승선료</li><li>나하 숙소 픽업·드롭</li><li>수중 사진 촬영 무료 서비스</li></ul></div><div><b>준비물</b><ul><li>다이빙 장비 (렌탈 가능)</li><li>식사 및 음료</li><li>수영복, 수건</li><li>멀미약</li></ul></div></div>'''
 FRONT=['케라마 제도']
-OTHERS='<p class="others"><b>본섬 지역 (만자, 나키진·모토부, 에몬즈, 헤도)</b><br>2일 이상 다이빙하시는 분과 재방문 손님께 따로 안내합니다. 일정과 레벨을 카카오톡으로 알려 주십시오.</p>'
+OTHERS='<p class="others"><b>본섬 지역 (만자, 나키진·모토부, 에몬즈, 헤도)</b><br>2일 이상 다이빙하시는 분과 재방문 손님께 따로 안내하는 특별 투어 지역입니다. <a href="tour-fun.html#regions">지역별 요금과 참가 조건 보기</a></p>'
 def ptable():
     lv=lambda l:f'<span style="color:#cc3366">{l}</span>' if l=='확인 필요' else l
     rows=''.join(f'<tr{" class=hl" if hl else ""}><td><b style="color:var(--navy)">{a}</b>{f"<span class=s>{tag}</span>" if tag else ""}<span class="m">{lv(l)} · 최소 {m}</span></td><td style="white-space:nowrap">{d}</td><td class="n">{lv(l)}</td><td class="n">{m}부터</td><td class="y">{y}</td></tr>' for a,d,m,y,hl,tag,l in PRICES if a in FRONT)
@@ -417,7 +422,7 @@ llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가�
 - 하루 한 팀만 소규모로 안내합니다. 한국어·일본어 상담
 
 ## 펀다이빙 (모두 보트 다이빙)
-- 케라마 제도 보트 3회: 1인 25,000엔, 오픈워터 이상, 1명부터 출발
+- 케라마 제도 보트 3회: 1인 25,000엔, 오픈워터 이상, 2명 기준. 1명이면 싱글차지 5,000엔(하루당, 같은 날 합류자가 생기면 없음). 프라이빗 가이드 그룹당 하루 10,000엔
 - 싱글차지: 1인 참가 시 5,000엔 (같은 날 합류자가 생기면 받지 않음)
 - 프라이빗 가이드: 그룹당 10,000엔 추가
 - 포함: 다이빙 보험, 탱크·웨이트, 승선료, 나하 국제거리 주변 숙소 픽업·드롭, 수중 사진 촬영
@@ -429,7 +434,7 @@ llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가�
 - 체험다이빙(무자격자 대상)과 고래 투어는 진행하지 않습니다
 
 ## PADI 강습 (한국어 진행)
-- 오픈워터 다이버: 3일, 99,000엔, 수영장과 비치
+- 오픈워터 다이버: 2일, 65,000엔, 수영장과 비치. 2명부터 진행(1명이면 싱글차지 코스당 10,000엔), 2일차를 보트로 바꾸면 7,500엔 추가
 - 어드밴스드 오픈워터: 2일, 78,000엔, 어드벤처 다이브 5회(1일 보트 승선료 포함)
 - 레스큐 다이버: 2일, 87,000엔 (EFR 24개월 이내 이수 필요)
 - EFR 응급처치: 반나절, 20,000엔

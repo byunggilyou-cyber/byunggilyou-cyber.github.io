@@ -6,7 +6,7 @@
     fun:    { name: '펀다이빙', key: 'fun',
               text: { open: '예약 가능 (하루 최대 4명)', ask: '문의 필요 · 보트 공석을 확인해 안내합니다', closed: '마감' } },
     course: { name: 'PADI 오픈워터', key: 'courseStart',
-              text: { open: '이 날 시작 가능 (3일 과정, 2명까지)', one: '이 날 시작 가능 (3일 과정, 1명)', ask: '문의 필요', closed: '마감' } },
+              text: { open: '이 날 시작 가능 (2일 과정, 2명까지)', one: '이 날 시작 가능 (2일 과정, 1명)', ask: '문의 필요', closed: '마감' } },
     free:   { name: '프리다이빙', key: 'free',
               text: { open: '예약 가능 (4인 이상)', ask: '문의 필요', closed: '마감' } },
     team:   { name: '팀 투어', key: 'team',
@@ -23,8 +23,8 @@
     var m = merged(r);
     if (m === 'open') {
       return '<span class="s s-open">예약 가능</span><br>펀다이빙 최대 4명 · 프리다이빙 4인 이상<br>' +
-        (r.courseStart === 'open' ? 'PADI 오픈워터: 이 날 시작 가능 (3일 과정, 2명까지)' :
-         r.courseStart === 'one' ? 'PADI 오픈워터: 이 날 시작 가능 (3일 과정, 1명)' :
+        (r.courseStart === 'open' ? 'PADI 오픈워터: 이 날 시작 가능 (2일 과정, 2명까지)' :
+         r.courseStart === 'one' ? 'PADI 오픈워터: 이 날 시작 가능 (2일 과정, 1명)' :
          'PADI 오픈워터: 3일 연속 일정이 비지 않아 이 날 시작은 문의해 주십시오');
     }
     if (m === 'ask') {

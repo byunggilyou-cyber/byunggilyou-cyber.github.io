@@ -87,14 +87,19 @@ BUSINESS = {
     "name": "플레어다이브 FLARE DIVE", "alternateName": ["FLARE Dive&Travel", "플레어다이브 오키나와"],
     "description": "오키나와 케라마 제도 보트 펀다이빙과 PADI 라이센스 강습. 한국인 강사 유병길과 함께하는 팀이 안내하며 나하 국제거리 주변 숙소 픽업·드롭을 제공합니다.",
     "url": SITE + "/", "logo": SITE + "/img/logo.jpg", "image": SITE + OG_IMAGE, "email": EMAIL,
-    "priceRange": "¥20,000~¥99,000", "currenciesAccepted": "JPY", "paymentAccepted": "Cash, Credit Card",
+    "priceRange": "¥20,000~¥87,000", "currenciesAccepted": "JPY", "paymentAccepted": "Cash, Credit Card",
     "knowsLanguage": ["ko", "ja"],
     "areaServed": [{"@type": "City", "name": "Naha"}, {"@type": "Place", "name": "Kerama Islands"}, {"@type": "AdministrativeArea", "name": "Okinawa"}],
     "founder": {"@id": SITE + "/about#yoo"}, "employee": {"@id": SITE + "/about#yoo"},
     "sameAs": SAME_AS,
     # 주소·전화·영업시간·좌표는 유님 확인 후 BUSINESS_EXTRA에 넣습니다 (구글 비즈니스 프로필과 글자 하나까지 같게).
 }
-BUSINESS_EXTRA = {}
+BUSINESS_EXTRA = {  # 12/16 유님: 방문 매장 없음, 구글 지도는 서비스 지역 나하로 등록
+    "telephone": "+81-80-2220-6583",
+    "openingHours": "Mo-Su 08:00-20:00",
+    "address": {"@type": "PostalAddress", "addressLocality": "Urasoe", "addressRegion": "Okinawa", "addressCountry": "JP"},
+    "paymentAccepted": "Cash, Credit Card, Bank Transfer",
+}
 
 
 def offer_ld(name, price, desc='', fn='price.html', unit=None):

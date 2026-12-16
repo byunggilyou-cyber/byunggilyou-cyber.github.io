@@ -63,7 +63,7 @@ const TOOLS = [
 
 const STATUS = {
   fun: { open: '예약 가능(하루 최대 4명)', ask: '문의 필요(보트 공석 확인)', closed: '마감' },
-  courseStart: { open: '시작 가능(3일 과정, 2명까지)', one: '시작 가능(1명)', ask: '문의 필요', closed: '마감' },
+  courseStart: { open: '시작 가능(2일 과정, 2명까지)', one: '시작 가능(1명)', ask: '문의 필요', closed: '마감' },
   free: { open: '예약 가능(4인 이상)', ask: '문의 필요', closed: '마감' },
   team: { open: '일정 문의 가능', ask: '일정 문의 가능', closed: '마감' },
 };
