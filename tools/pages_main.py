@@ -5,7 +5,7 @@ KB=lambda t='카카오톡 문의하기',cls='': f'<a class="btn kakao{cls}" href
 # 권장: 가로 1280px, 8~12초 무음 반복, H.264 MP4 1.5MB 이하 + 같은 장면 WebM(선택). 첫 장면 사진(POSTER)은 꼭 둡니다.
 HERO_VIDEO=''          # 예: 'img/hero.mp4'
 HERO_VIDEO_WEBM=''     # 예: 'img/hero.webm'
-HERO_POSTER='img/reef.jpg'
+HERO_POSTER='img/okinawa-coral-reef-diver.jpg'
 
 def hero_media():
     img=f'<img src="{HERO_POSTER}" alt="오키나와 바다 산호초 위를 지나는 다이버와 물고기 떼" width="768" height="512" fetchpriority="high">'
@@ -34,12 +34,12 @@ KER=[p for p in PRICES if p[0]=='케라마 제도'][0]
 COND=f'<ul class="cond"><li><b>다이빙</b>보트 3회</li><li><b>레벨</b>{KER[6]}</li><li><b>인원</b>1명부터 출발</li><li><b>일정</b>07:00 픽업 → 15:30 드롭</li></ul>'
 INC_LINE='<p class="inc"><b>포함</b>다이빙 보험, 탱크·웨이트, 승선료, 나하 숙소 픽업·드롭, 수중 사진 촬영</p><p class="inc"><b>별도</b>장비 렌탈 (풀렌탈 ¥5,000, 2일차부터 ¥3,500), 식사</p>'
 KPH=['kerama1','kerama2','kerama3']
-SPOT_BTN=f'<button class="sp" type="button" data-i="0"><img src="img/spots/{KPH[0]}.jpg" alt="케라마 제도 수중 사진" width="612" height="409" loading="lazy"><span class="t"><h3>케라마 제도</h3><p>초보부터 상급자까지 가장 추천하는 해상국립공원. 나하 항구에서 보트로 약 1시간.</p><span class="more">사진 {len(KPH)}장 보기</span></span></button>'
-SPOTJS="""const S=[{n:'케라마 제도',ph:"""+json.dumps(KPH)+"""}];
+SPOT_BTN=f'<button class="sp" type="button" data-i="0"><img src="img/spots/{sp(KPH[0])}" alt="케라마 제도 수중 사진" width="612" height="409" loading="lazy"><span class="t"><h3>케라마 제도</h3><p>초보부터 상급자까지 가장 추천하는 해상국립공원. 나하 항구에서 보트로 약 1시간.</p><span class="more">사진 {len(KPH)}장 보기</span></span></button>'
+SPOTJS="""const S=[{n:'케라마 제도',ph:"""+json.dumps([sp(x) for x in KPH])+"""}];
 const lb=$('lb'),rail=$('lb-rail');let cur=0,cnt=0,last=null;
 const show=()=>{$('lb-n').textContent=`${cur+1} / ${cnt}`;};
 const go=n=>{cur=Math.max(0,Math.min(cnt-1,n));rail.children[cur]?.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});show();};
-const open=i=>{const x=S[i];last=document.activeElement;$('lb-t').textContent=x.n;rail.innerHTML=x.ph.map(f=>`<img src="img/spots/${f}.jpg" alt="${esc(x.n)}에서 촬영한 사진">`).join('');cnt=x.ph.length;cur=0;lb.hidden=false;lb.classList.add('on');document.body.style.overflow='hidden';rail.scrollLeft=0;show();$('lb-x').focus();};
+const open=i=>{const x=S[i];last=document.activeElement;$('lb-t').textContent=x.n;rail.innerHTML=x.ph.map(f=>`<img src="img/spots/${f}" alt="${esc(x.n)}에서 촬영한 사진">`).join('');cnt=x.ph.length;cur=0;lb.hidden=false;lb.classList.add('on');document.body.style.overflow='hidden';rail.scrollLeft=0;show();$('lb-x').focus();};
 const close=()=>{lb.classList.remove('on');lb.hidden=true;document.body.style.overflow='';last&&last.focus();};
 $('spot-list').addEventListener('click',e=>{const b=e.target.closest('.sp');if(b)open(+b.dataset.i);});
 $('lb-x').addEventListener('click',close);$('lb-p').addEventListener('click',()=>go(cur-1));$('lb-nx').addEventListener('click',()=>go(cur+1));
@@ -92,7 +92,7 @@ idx=f'''<section class="hero">
 <section class="band sec plan" id="about"><div class="wrap">
   <div class="head"><span class="eb">INSTRUCTOR</span><h2>강사 소개</h2></div>
   <div class="why">
-  <figure><img src="img/yoo.jpg" alt="보트 위의 유병길 강사" width="428" height="576" loading="lazy"><figcaption>대표강사 유병길 · PADI IDC Staff Instructor #261547</figcaption></figure>
+  <figure><img src="img/okinawa-dive-instructor-you-byunggil.jpg" alt="보트 위의 유병길 강사" width="428" height="576" loading="lazy"><figcaption>대표강사 유병길 · PADI IDC Staff Instructor #261547</figcaption></figure>
   <div>
     <h2>바다에서 가장 믿을 수 있는 강사이고자 합니다</h2>
     <p class="lead">2009년 프로 라이센스를 취득했고, 2015년부터 오키나와에서 다이빙 가이드로 일하고 있습니다. 영국 다이빙 잡지 Dive Magazine에 수중 사진가로 소개되었습니다.</p>
@@ -115,6 +115,7 @@ idx=f'''<section class="hero">
       <li><b>공석 확인</b></li><li><b>예약 양식 작성</b></li><li><b>예약금 결제</b> · 인원 × ¥20,000</li><li><b>예약 확정</b></li>
     </ol>
     <p class="note">픽업 가능 지역: 나하 국제거리 주변 숙소</p>
+    <p class="note">오전 7시부터 오후 3시 30분 무렵까지는 바다에서 투어 중이라 답변이 늦을 수 있습니다. 투어를 마친 뒤 순서대로 답변드립니다. <a href="booking.html#ask" style="color:var(--teal-d)">문의 양식 복사하기</a></p>
     <div class="cta-row">{KB()}<a class="btn sub" href="booking.html">예약 안내 자세히</a></div>
   </div>
   <div class="card">
@@ -137,6 +138,13 @@ save('index.html',page('오키나와 스쿠버다이빙 · 한국인 강사 유�
 # ---------- price
 PADI=[('PADI 오픈워터 다이버','3일','수영장 및 비치','¥99,000',99000),('PADI 어드밴스드 오픈워터 다이버','2일','5회 (1일 보트 승선료 포함)','¥78,000',78000),('PADI 레스큐 다이버','2일','4회','¥87,000',87000),('EFR (응급처치)','0.5일','–','¥20,000',20000)]  # 다이브마스터는 숨김(12/8 유님)
 padi=''.join(f'<tr><td><b style="color:var(--navy)">{a}</b></td><td class="n">{b}</td><td>{c}</td><td class="y">{y}</td></tr>' for a,b,c,y,v in PADI)
+def _ex(title,rows,total,n,note=''):
+    dep=20000*n
+    r=''.join(f'<tr><td>{a}</td><td class="n">¥{v:,}</td></tr>' for a,v in rows)
+    return f'<div class="card ex"><h3>{title}</h3><table><tbody>{r}<tr class="tot"><td>총액</td><td class="n">¥{total:,}</td></tr><tr><td>예약금 ({n}명 × ¥20,000)</td><td class="n">¥{dep:,}</td></tr><tr><td>다이빙 후 잔금</td><td class="n">¥{total-dep:,}</td></tr></tbody></table>'+(f'<p class="note">{note}</p>' if note else '')+'</div>'
+EXAMPLES=(_ex('혼자 케라마 1일 (렌탈 없음)',[('케라마 펀다이빙 1일',25000),('싱글차지',5000)],30000,1,'같은 날 다른 예약자가 합류하면 싱글차지를 받지 않아 총액 ¥25,000입니다.')
+ +_ex('2명 케라마 1일 + 풀렌탈',[('케라마 펀다이빙 1일 × 2명',50000),('풀렌탈 × 2명',10000)],60000,2,'1인당 ¥30,000입니다.')
+ +_ex('2명 케라마 2일 연속 + 풀렌탈',[('케라마 펀다이빙 2일 × 2명',100000),('풀렌탈 1일차 × 2명',10000),('풀렌탈 2일차 × 2명 (할인가 ¥3,500)',7000)],117000,2,'1인당 ¥58,500입니다.'))
 RENT=[('BCD','¥1,000'),('호흡기','¥1,000'),('웻슈트','¥1,000'),('오리발','¥500'),('부츠','¥500'),('스노클','¥500'),('마스크','¥500'),('도수 마스크','¥1,000'),('수중 카메라 (메모리카드 별도)','¥4,000'),('수중 라이트','¥1,000'),('다이브 컴퓨터','¥2,000'),('나이트록스 (1탱크당)','¥1,500')]
 rent=''.join(f'<tr><td>{a}</td><td class="y" style="font-size:16px">{y}</td></tr>' for a,y in RENT)
 pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이브의 모든 요금은 1인 기준 엔화(JPY) 정찰제입니다. 펀다이빙은 모두 보트 다이빙이며 나하 국제거리 주변 숙소 픽업·드롭과 다이빙 보험이 포함됩니다.</p></div></div>
@@ -150,6 +158,12 @@ pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이
     <li>1인 참가 시 싱글차지 ¥5,000이 추가되며, 같은 날 다른 예약자가 합류하면 받지 않습니다.</li>
     <li>프라이빗 가이드를 원하시면 그룹당 ¥10,000이 추가됩니다.</li>
   </ul>
+</div></section>
+<section class="band plan" id="examples"><div class="wrap">
+  <h2>총액 예시</h2>
+  <p class="note">자주 받는 예약 3가지를 계산해 두었습니다. 예약금(1인 ¥20,000)은 총액에 포함되며, 나머지 잔금은 다이빙을 마친 뒤 정산합니다.</p>
+  <div class="exg">{EXAMPLES}</div>
+  <p class="note">다른 조합은 <a href="booking.html#plan" style="color:var(--teal-d)">예상 요금 계산</a>에서 바로 계산하실 수 있습니다.</p>
 </div></section>
 <section class="band plan" id="padi"><div class="wrap">
   <h2>PADI 강습</h2>
@@ -221,6 +235,10 @@ bk=f'''<div class="pt"><div class="wrap"><h1>예약하기</h1><p>플레어다이
     <div class="warn"><b>다이빙 후 비행기 탑승</b> <span>일반 권고는 하루 1회 다이빙 후 최소 12시간, 여러 번 또는 여러 날 다이빙 후 최소 18시간입니다. 귀국일에는 다이빙 일정을 잡지 마십시오.</span></div>
   </div>
   <div class="links" style="margin-top:16px"><a class="l" href="refund.html">환불 정책</a> <a class="l" href="health.html">다이버 건강 체크리스트</a></div>
+</div></section>
+<section class="band"><div class="wrap" style="max-width:760px">
+  <h2>카카오톡 첫 문의</h2>
+  {ask_box()}
 </div></section>
 <section class="band plan" id="plan"><div class="wrap">
   <div class="head"><h2>예상 요금 계산</h2><p>코스와 인원, 일수, 렌탈을 고르면 총액과 예약금, 다이빙 후 정산할 잔금을 바로 계산합니다. 계산한 내용은 그대로 복사해 카카오톡으로 보내실 수 있습니다.</p></div>
@@ -318,17 +336,17 @@ const calc=()=>{
 ['c-course','c-n','c-days','c-rf','c-rb','c-priv','c-date','c-hotel'].forEach(id=>$(id).addEventListener('input',calc));
 const copy=()=>navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(text).then(()=>true,()=>false):Promise.resolve(false);
 const sel=()=>{$('c-text').focus();$('c-text').select();};
-$('c-copy').addEventListener('click',()=>copy().then(ok=>{if(!ok)sel();$('c-toast').hidden=!ok;}));
-$('c-send').addEventListener('click',()=>copy().then(ok=>{$('c-toast').hidden=!ok;if(!ok)sel();setTimeout(()=>{location.href=K;},ok?900:2500);}));
+$('c-copy').addEventListener('click',()=>copy().then(ok=>{window.fdTrack&&fdTrack('copy_inquiry_template',{type:'calculator'});if(!ok)sel();$('c-toast').hidden=!ok;}));
+$('c-send').addEventListener('click',()=>copy().then(ok=>{window.fdTrack&&fdTrack('copy_inquiry_template',{type:'calculator_send'});$('c-toast').hidden=!ok;if(!ok)sel();setTimeout(()=>{location.href=K;},ok?900:2500);}));
 calc();
 }
-</script>'''+COPYJS
+</script>'''+COPYJS+ASKJS
 save('booking.html',page('오키나와 다이빙 예약 · 공석 달력, 나하 픽업 - 플레어다이브','오키나와 다이빙 예약 4단계와 공석 달력. 예약금 1인 20,000엔, 나하 국제거리 주변 숙소 픽업, 케라마 하루 일정, 예상 요금 계산기와 카카오톡 문의를 안내합니다.',bk,'예약하기',bkjs+AVJS))
 
 # ---------- about
 SPEC=['Peak Performance Buoyancy','Digital Underwater Photographer','Enriched Air Diver','Deep Diver','Drift Diver','Night Diver','Sidemount Diver','Equipment Specialist','Project AWARE','AWARE Coral Reef Conservation']
 ab=f'''<section class="band"><div class="wrap why">
-  <figure><img src="img/yoo.jpg" alt="보트 위의 유병길 강사" width="428" height="576" fetchpriority="high"><figcaption>대표강사 유병길 (YOU BYUNGGIL)</figcaption></figure>
+  <figure><img src="img/okinawa-dive-instructor-you-byunggil.jpg" alt="보트 위의 유병길 강사" width="428" height="576" fetchpriority="high"><figcaption>대표강사 유병길 (YOU BYUNGGIL)</figcaption></figure>
   <div>
     <h1 style="font-size:clamp(28px,4vw,40px)">바다에서 가장 믿을 수 있는 강사이고자 합니다</h1>
     <p class="lead">플레어다이브 대표강사 유병길은 2009년 프로 라이센스를 취득했고, 2015년부터 오키나와에서 다이빙 가이드로 일하고 있습니다. 케라마 제도부터 본섬 최북단까지, 한 분 한 분의 다이빙을 직접 챙깁니다.</p>

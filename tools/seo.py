@@ -19,6 +19,8 @@ KAKAO_NAME = 'FLARE Dive n Travel'  # 카카오톡 채널 검색 이름
 LINE_URL = 'https://page.line.me/203zwhso'
 LINE_ID = '@203zwhso'
 EMAIL = 'padi261547@gmail.com'
+# Google Analytics 4 측정 ID (예: 'G-ABC123XYZ'). 비워 두면 분석 코드를 넣지 않습니다.
+GA4_ID = ''
 OG_IMAGE = '/img/og.jpg'  # 1200×630 JPG (카카오톡·페이스북 미리보기)
 SAME_AS = ['https://www.instagram.com/flare_dive_travel/', 'https://www.youtube.com/channel/UCfcu0dgi0GXDbDYLTdf3WcA',
            'https://blog.naver.com/flaredive', 'https://pf.kakao.com/_zFlZd', LINE_URL]
@@ -42,8 +44,9 @@ PAGES = {
     'column-kerama.html': ('/column-kerama', '케라마 제도 다이빙 가이드', 'column.html'),
     'legal.html': ('/legal', '사업자 정보·개인정보 처리방침', 'index.html'),
     'waiver-form.html': ('/waiver-form', '면책서류 작성', 'index.html'),
+    '404.html': ('/404', '페이지를 찾을 수 없음', 'index.html'),
 }
-NOINDEX_ALWAYS = {'waiver-form.html'}
+NOINDEX_ALWAYS = {'waiver-form.html', '404.html'}
 
 
 def url(fn):
@@ -68,7 +71,7 @@ def breadcrumb_ld(fn):
 
 PERSON = {
     "@type": "Person", "@id": SITE + "/about#yoo", "name": "유병길", "alternateName": "YOU BYUNGGIL",
-    "jobTitle": "PADI IDC Staff Instructor", "url": SITE + "/about", "image": SITE + "/img/yoo.jpg",
+    "jobTitle": "PADI IDC Staff Instructor", "url": SITE + "/about", "image": SITE + "/img/okinawa-dive-instructor-you-byunggil.jpg",
     "worksFor": {"@id": SITE + "/#business"},
     "hasCredential": [
         {"@type": "EducationalOccupationalCredential", "name": "PADI IDC Staff Instructor", "identifier": "PADI #261547",
@@ -129,7 +132,15 @@ def head(fn, title, desc, og_image=None, og_type='website'):
           f'<meta property="og:image" content="{img}">', '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
           '<meta property="og:image:alt" content="오키나와 바닷속 동굴을 지나는 다이버">',
           '<meta name="twitter:card" content="summary_large_image">',
-          '<link rel="alternate" type="application/rss+xml" title="플레어다이브 칼럼" href="/rss.xml">']
+          '<link rel="alternate" type="application/rss+xml" title="플레어다이브 칼럼" href="/rss.xml">',
+          '<link rel="icon" href="/favicon.ico" sizes="48x48">', '<link rel="icon" href="/img/icons/favicon-32.png" type="image/png" sizes="32x32">',
+          '<link rel="apple-touch-icon" href="/apple-touch-icon.png">', '<link rel="manifest" href="/manifest.webmanifest">',
+          '<meta name="theme-color" content="#54C4D0">']
+    if fn == '404.html':
+        t = [x for x in t if not x.startswith('<link rel="canonical"') and 'og:url' not in x]
+    if GA4_ID:
+        t.append(f'<script async src="https://www.googletagmanager.com/gtag/js?id={GA4_ID}"></script>'
+                 f"<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','{GA4_ID}');</script>")
     return '\n'.join(t) + '\n'
 
 
@@ -163,6 +174,9 @@ def finish(fn, html):
     html = re.sub(r'</b><(span|a )', r'</b> <\1', html)
     # 새 창 외부 링크
     html = re.sub(r'target="_blank" rel="noopener"', 'target="_blank" rel="noopener noreferrer"', html)
+    # 사진·스크립트·스타일 주소를 / 로 시작하게 (없는 주소의 404 페이지에서도 깨지지 않도록)
+    html = re.sub(r'(src|href|data-src)="(?![a-z]+:|/|#)((?:img/|[\w-]+\.(?:css|js|json|png|jpg|pdf)\b)[^"]*)"', r'\1="/\2"', html)
+    html = html.replace('`img/spots/${f}`', '`/img/spots/${f}`')
     return html
 
 
@@ -228,10 +242,16 @@ LANG_TEMP = {'/en': '/', '/ja': '/', '/ja/home': '/', '/okinawa-fun-diving-en': 
 FORMS = {'/booking/form': 'https://forms.gle/LV2ZF9UDpRUNjx2o7', '/en/booking/form': 'https://forms.gle/7roXJ232bU7UsaBS7'}
 
 
+MANIFEST = json.dumps({'name': '플레어다이브 오키나와', 'short_name': '플레어다이브', 'lang': 'ko', 'start_url': '/', 'display': 'standalone',
+                       'background_color': '#ffffff', 'theme_color': '#54C4D0',
+                       'icons': [{'src': '/img/icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
+                                 {'src': '/img/icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png'}]}, ensure_ascii=False)
+
+
 def worker_module(mods, rss_items, llms_txt):
     data = {
         'LIVE': LAUNCH, 'HOST': SITE.split('//')[1], 'ROBOTS': robots(), 'SITEMAP': sitemap(mods), 'RSS': rss(rss_items), 'LLMS': llms_txt,
-        'REDIRECTS': REDIRECTS, 'PREFIX': PREFIX, 'LANG_TEMP': LANG_TEMP, 'FORMS': FORMS,
+        'MANIFEST': MANIFEST, 'REDIRECTS': REDIRECTS, 'PREFIX': PREFIX, 'LANG_TEMP': LANG_TEMP, 'FORMS': FORMS,
     }
     return ('// 자동 생성 파일입니다. 직접 고치지 말고 tools/seo.py 를 고친 뒤 python3 tools/build.py 를 실행하십시오.\n'
             + ''.join(f'export const {k} = {json.dumps(v, ensure_ascii=False)};\n' for k, v in data.items()))

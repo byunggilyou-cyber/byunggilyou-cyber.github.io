@@ -19,14 +19,19 @@
 <meta property="og:image:alt" content="오키나와 바닷속 동굴을 지나는 다이버">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="application/rss+xml" title="플레어다이브 칼럼" href="/rss.xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/img/icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#54C4D0">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "홈", "item": "https://flaredive.com/"}, {"@type": "ListItem", "position": 2, "name": "예약하기", "item": "https://flaredive.com/booking"}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header><div class="hd">
-  <a class="logo" href="/"><img src="img/logo.jpg" alt="FLARE Dive&amp;Travel" width="126" height="43"><small>유병길 강사</small></a>
+  <a class="logo" href="/"><img src="/img/logo.jpg" alt="FLARE Dive&amp;Travel" width="126" height="43"><small>유병길 강사</small></a>
   <nav aria-label="메인 메뉴"><a href="/about">소개</a><a href="/tour">다이빙 투어</a><a href="/price" class="price">가격안내</a><a href="/booking" aria-current="page">예약하기</a><a href="/column">칼럼</a><a href="/faq">FAQ</a></nav>
   <a class="btn kakao" href="https://pf.kakao.com/_zFlZd/chat"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.48 3 2 6.58 2 11c0 2.85 1.86 5.35 4.66 6.77-.15.53-.97 3.4-1 3.63 0 0-.02.17.09.24.11.06.24.01.24.01.32-.04 3.7-2.43 4.28-2.84.56.08 1.14.12 1.73.12 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>문의하기</a>
 </div></header>
@@ -50,6 +55,21 @@
     <div class="warn"><b>다이빙 후 비행기 탑승</b> <span>일반 권고는 하루 1회 다이빙 후 최소 12시간, 여러 번 또는 여러 날 다이빙 후 최소 18시간입니다. 귀국일에는 다이빙 일정을 잡지 마십시오.</span></div>
   </div>
   <div class="links" style="margin-top:16px"><a class="l" href="/refund">환불 정책</a> <a class="l" href="/health">다이버 건강 체크리스트</a></div>
+</div></section>
+<section class="band"><div class="wrap" style="max-width:760px">
+  <h2>카카오톡 첫 문의</h2>
+  <div class="askb" id="ask"><p class="resp"><b>투어 중에는 답변이 늦을 수 있습니다</b> 오전 7시부터 오후 3시 30분 무렵까지는 바다에서 투어를 진행하고 있어 바로 확인하기 어렵습니다. 메시지를 남겨 주시면 투어를 마친 뒤 순서대로 답변드립니다.</p>
+<p class="note">아래 양식을 복사해 빈칸을 채워 보내 주시면 한 번에 안내해 드릴 수 있습니다.</p>
+<textarea class="ask-t" readonly rows="8" aria-label="문의 양식">[플레어다이브 문의]
+희망 날짜: 
+인원: 
+코스 (케라마 펀다이빙 / PADI 강습 / 프리다이빙 / 팀 투어): 
+자격증 레벨과 로그 수: 
+마지막 다이빙 시기: 
+숙소 이름: 
+장비 렌탈 (풀렌탈 / 일부 / 없음): </textarea>
+<div class="cta-row"><button class="btn sub ask-copy" type="button">문의 양식 복사</button><a class="btn kakao" href="https://pf.kakao.com/_zFlZd/chat"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.48 3 2 6.58 2 11c0 2.85 1.86 5.35 4.66 6.77-.15.53-.97 3.4-1 3.63 0 0-.02.17.09.24.11.06.24.01.24.01.32-.04 3.7-2.43 4.28-2.84.56.08 1.14.12 1.73.12 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>카카오톡으로 보내기</a></div>
+<p class="toast ask-toast" hidden>복사했습니다. 카카오톡이나 LINE 대화창에 붙여 넣어 주십시오.</p></div>
 </div></section>
 <section class="band plan" id="plan"><div class="wrap">
   <div class="head"><h2>예상 요금 계산</h2><p>코스와 인원, 일수, 렌탈을 고르면 총액과 예약금, 다이빙 후 정산할 잔금을 바로 계산합니다. 계산한 내용은 그대로 복사해 카카오톡으로 보내실 수 있습니다.</p></div>
@@ -150,15 +170,16 @@ const calc=()=>{
 ['c-course','c-n','c-days','c-rf','c-rb','c-priv','c-date','c-hotel'].forEach(id=>$(id).addEventListener('input',calc));
 const copy=()=>navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(text).then(()=>true,()=>false):Promise.resolve(false);
 const sel=()=>{$('c-text').focus();$('c-text').select();};
-$('c-copy').addEventListener('click',()=>copy().then(ok=>{if(!ok)sel();$('c-toast').hidden=!ok;}));
-$('c-send').addEventListener('click',()=>copy().then(ok=>{$('c-toast').hidden=!ok;if(!ok)sel();setTimeout(()=>{location.href=K;},ok?900:2500);}));
+$('c-copy').addEventListener('click',()=>copy().then(ok=>{window.fdTrack&&fdTrack('copy_inquiry_template',{type:'calculator'});if(!ok)sel();$('c-toast').hidden=!ok;}));
+$('c-send').addEventListener('click',()=>copy().then(ok=>{window.fdTrack&&fdTrack('copy_inquiry_template',{type:'calculator_send'});$('c-toast').hidden=!ok;if(!ok)sel();setTimeout(()=>{location.href=K;},ok?900:2500);}));
 calc();
 }
 </script><script>
 document.addEventListener('click',e=>{const b=e.target.closest('button.cp');if(!b)return;const v=b.dataset.copy;
 const ok=()=>{const t=b.textContent;b.textContent='복사됨';setTimeout(()=>b.textContent=t,1500)};
 if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(v).then(ok,()=>prompt('복사해 주십시오',v));else prompt('복사해 주십시오',v);});
-</script><script src="avail.js" defer></script>
-<script src="chat.js" defer></script>
+</script><script>document.querySelectorAll('.askb').forEach(b=>{const t=b.querySelector('.ask-t'),m=b.querySelector('.ask-toast');b.querySelector('.ask-copy').addEventListener('click',()=>{const done=ok=>{if(!ok){t.focus();t.select();}m.hidden=!ok;window.fdTrack&&fdTrack('copy_inquiry_template',{type:'blank_form'});};navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(t.value).then(()=>done(true),()=>done(false)):done(false);});});</script><script src="/avail.js" defer></script>
+<script src="/chat.js" defer></script>
+<script src="/track.js" defer></script>
 </body>
 </html>

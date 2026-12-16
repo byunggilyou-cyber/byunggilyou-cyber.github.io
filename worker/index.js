@@ -289,6 +289,14 @@ export default {
     if (url.pathname === '/sitemap.xml') return text(SF.SITEMAP, 'application/xml');
     if (url.pathname === '/rss.xml') return text(SF.RSS, 'application/rss+xml');
     if (url.pathname === '/llms.txt') return text(SF.LLMS, 'text/plain');
+    if (url.pathname === '/manifest.webmanifest') return text(SF.MANIFEST, 'application/manifest+json');
+    // 브라우저가 사이트 맨 위 주소에서 찾는 아이콘은 img/icons 의 파일로 응답
+    if ((url.pathname === '/favicon.ico' || url.pathname === '/apple-touch-icon.png') && env.ASSETS) {
+      const r = await env.ASSETS.fetch(new URL('/img/icons' + url.pathname, url));
+      const o = new Response(r.body, r);
+      o.headers.set('cache-control', 'public, max-age=604800');
+      return o;
+    }
     if (url.pathname === '/robots.txt' && SF.LIVE) return text(SF.ROBOTS, 'text/plain');
     const moved = route(url);
     if (moved) return moved;

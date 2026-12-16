@@ -5,6 +5,10 @@ OUT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/'
 sys.path.insert(0,S)
 from seo import *
 import seo
+# 사진 파일 이름: 검색용 영문 키워드 (예: kerama1 → okinawa-kerama-islands-diving-1.jpg)
+SPN={'kerama': 'okinawa-kerama-islands-diving', 'manza': 'okinawa-manza-diving', 'motobu': 'okinawa-motobu-diving', 'nakijin': 'okinawa-nakijin-diving', 'emmons': 'okinawa-uss-emmons-wreck-diving', 'hedo': 'okinawa-cape-hedo-diving'}
+def sp(ph):
+    m=re.match(r'([a-z]+)(\d+)$',ph); return f'{SPN[m[1]]}-{m[2]}.jpg'
 from faq_data import FAQ,TOP as FAQ_TOP
 css=open(S+'old.css').read()
 css=re.sub(r'^/\*.*?\*/\n','',css,flags=re.S)
@@ -278,6 +282,13 @@ css+='''
 footer .fid{margin-top:8px;font-size:13px;color:var(--mute);line-height:1.7}
 #calc textarea{width:100%;margin-top:12px;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fafafa;color:#333;resize:vertical}
 #calc input[type=text]{width:100%;min-height:46px;font:inherit;font-size:16px;padding:0 12px;border:1px solid #cfd9dc;border-radius:6px;background:#fff;color:var(--ink)}
+.askb{border:1px solid var(--line);border-radius:12px;padding:18px;background:#fff;margin-top:16px}
+.askb .resp{background:#eef9fa;border-left:4px solid var(--teal);padding:10px 12px;border-radius:6px;font-size:14px;line-height:1.7;margin:0 0 10px}.askb .resp b{display:block;color:var(--navy)}
+.ask-t{width:100%;margin:8px 0 12px;font:inherit;font-size:14px;line-height:1.7;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fafafa;color:#333;resize:vertical}
+.exg{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:16px}
+.ex h3{font-size:17px;color:var(--navy);margin:0 0 8px}.ex table{width:100%;border-collapse:collapse;font-size:14px}.ex td{padding:6px 0;border-bottom:1px solid var(--line)}.ex td.n{text-align:right;white-space:nowrap}.ex tr.tot td{font-weight:700;color:var(--teal-d);font-size:16px}.ex .note{margin-top:8px;font-size:13px}
+.yt{margin:20px 0}.yt-b{position:relative;display:block;width:100%;padding:0;border:0;background:#000;cursor:pointer;aspect-ratio:16/9;overflow:hidden;border-radius:10px}.yt-b img{width:100%;height:100%;object-fit:cover;opacity:.85}.yt-p{position:absolute;left:50%;top:50%;width:68px;height:48px;margin:-24px 0 0 -34px;background:#f00;border-radius:12px}.yt-p:after{content:"";position:absolute;left:27px;top:14px;border-style:solid;border-width:10px 0 10px 18px;border-color:transparent transparent transparent #fff}.yt iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px}.yt figcaption{font-size:13px;color:var(--mute);margin-top:6px}
+.colcta{margin:28px 0}
 .toast{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--navy);color:#fff;font-size:14px}
 .fqnav{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}.fqnav a{font-size:14px;border:1px solid var(--line);border-radius:20px;padding:4px 12px;text-decoration:none;color:var(--navy)}
 .faqg{scroll-margin-top:80px}.faqg h2{font-size:20px;color:var(--teal-d);margin-top:28px}
@@ -328,6 +339,7 @@ def page(title,desc,body,cur,script='',ld=''):
 <div class="mbar" aria-label="빠른 메뉴"><a class="btn kakao" href="https://pf.kakao.com/_zFlZd/chat"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.48 3 2 6.58 2 11c0 2.85 1.86 5.35 4.66 6.77-.15.53-.97 3.4-1 3.63 0 0-.02.17.09.24.11.06.24.01.24.01.32-.04 3.7-2.43 4.28-2.84.56.08 1.14.12 1.73.12 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>카카오톡 문의</a><a class="btn sub" href="price.html">가격 보기</a></div>
 {script}
 <script src="chat.js" defer></script>
+<script src="track.js" defer></script>
 </body>
 </html>
 '''
@@ -353,14 +365,39 @@ def ptable():
     rows=''.join(f'<tr{" class=hl" if hl else ""}><td><b style="color:var(--navy)">{a}</b>{f"<span class=s>{tag}</span>" if tag else ""}<span class="m">{lv(l)} · 최소 {m}</span></td><td style="white-space:nowrap">{d}</td><td class="n">{lv(l)}</td><td class="n">{m}부터</td><td class="y">{y}</td></tr>' for a,d,m,y,hl,tag,l in PRICES if a in FRONT)
     return f'<div class="scroll"><table class="ptab"><thead><tr><th>지역</th><th>다이빙</th><th class="n">레벨</th><th class="n">최소 인원</th><th class="y">1인 요금</th></tr></thead><tbody>{rows}</tbody></table></div>'
 
+# ---------- 첫 문의 양식 복사 + 투어 중 답변 안내 (예약·메인·투어 페이지 문의 영역)
+ASK_TEXT='\n'.join(['[플레어다이브 문의]','희망 날짜: ','인원: ','코스 (케라마 펀다이빙 / PADI 강습 / 프리다이빙 / 팀 투어): ','자격증 레벨과 로그 수: ','마지막 다이빙 시기: ','숙소 이름: ','장비 렌탈 (풀렌탈 / 일부 / 없음): '])
+def ask_box(i='ask'):
+    return f'''<div class="askb" id="{i}"><p class="resp"><b>투어 중에는 답변이 늦을 수 있습니다</b> 오전 7시부터 오후 3시 30분 무렵까지는 바다에서 투어를 진행하고 있어 바로 확인하기 어렵습니다. 메시지를 남겨 주시면 투어를 마친 뒤 순서대로 답변드립니다.</p>
+<p class="note">아래 양식을 복사해 빈칸을 채워 보내 주시면 한 번에 안내해 드릴 수 있습니다.</p>
+<textarea class="ask-t" readonly rows="8" aria-label="문의 양식">{ASK_TEXT}</textarea>
+<div class="cta-row"><button class="btn sub ask-copy" type="button">문의 양식 복사</button><a class="btn kakao" href="{KAKAO}">{ICON_KAKAO}카카오톡으로 보내기</a></div>
+<p class="toast ask-toast" hidden>복사했습니다. 카카오톡이나 LINE 대화창에 붙여 넣어 주십시오.</p></div>'''
+ASKJS='''<script>document.querySelectorAll('.askb').forEach(b=>{const t=b.querySelector('.ask-t'),m=b.querySelector('.ask-toast');b.querySelector('.ask-copy').addEventListener('click',()=>{const done=ok=>{if(!ok){t.focus();t.select();}m.hidden=!ok;window.fdTrack&&fdTrack('copy_inquiry_template',{type:'blank_form'});};navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(t.value).then(()=>done(true),()=>done(false)):done(false);});});</script>'''
+
+# ---------- 유튜브 가볍게 넣기: 사진만 먼저 보이고, 누를 때 영상 플레이어를 불러옵니다. 영상 정보(VideoObject)도 함께 만듭니다.
+def yt(vid,title,desc,upload_date):
+    html=f'<figure class="yt"><button type="button" class="yt-b" data-id="{vid}" aria-label="{title} 영상 재생"><img src="https://i.ytimg.com/vi/{vid}/hqdefault.jpg" alt="{title}" width="480" height="360" loading="lazy"><span class="yt-p" aria-hidden="true"></span></button><figcaption>{title}</figcaption></figure>'
+    ld={"@context":"https://schema.org","@type":"VideoObject","name":title,"description":desc,"thumbnailUrl":f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg","uploadDate":upload_date,"embedUrl":f"https://www.youtube-nocookie.com/embed/{vid}","contentUrl":f"https://www.youtube.com/watch?v={vid}"}
+    return html,ld
+YTJS='''<script>document.addEventListener('click',e=>{const b=e.target.closest('.yt-b');if(!b)return;const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+b.dataset.id+'?autoplay=1';f.title=b.getAttribute('aria-label');f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.loading='lazy';b.replaceWith(f);});</script>'''
+
 exec(open(S+'pages_main.py').read())
 exec(open(S+'columns.py').read())
 exec(open(S+'tours.py').read())
 exec(open(S+'policy.py').read())
+
+# ---------- 404: 없는 주소로 왔을 때 (Cloudflare가 404 상태로 보여 줌, 검색 제외)
+nf=f'''<div class="pt"><div class="wrap"><h1>페이지를 찾을 수 없습니다</h1><p>주소가 바뀌었거나 없어진 페이지입니다. 아래에서 원하시는 안내를 골라 주십시오.</p></div></div>
+<section class="band"><div class="wrap">
+  <ul class="tcards">{cards}</ul>
+  <div class="cta-row" style="margin-top:24px"><a class="btn sub" href="price.html">가격안내</a><a class="btn sub" href="booking.html#avail">공석 달력</a><a class="btn sub" href="faq.html">자주 묻는 질문</a><a class="btn kakao" href="{KAKAO}">{ICON_KAKAO}카카오톡 문의하기</a></div>
+</div></section>'''
+save('404.html',page('페이지를 찾을 수 없습니다 - 플레어다이브','요청하신 페이지를 찾을 수 없습니다. 오키나와 펀다이빙, PADI 강습, 프리다이빙, 팀 투어 안내로 이동해 주십시오.',nf,''))
 print('built')
 
 # ---------- 사이트맵·RSS·llms.txt·robots (worker/site-files.js 로 저장, Workers가 직접 응답)
-SKIP_MAP={'waiver-form.html'}
+SKIP_MAP={'waiver-form.html','404.html'}
 mods=[]
 for f in PAGES:
     if f in SAVED and f not in SKIP_MAP:

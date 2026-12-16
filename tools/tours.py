@@ -12,7 +12,7 @@ TOURS=[
  ('tour-free.html','프리다이빙','프리다이빙 라이센스가 있는 분','보트 종일 코스. 4명부터, 나하 지역 항구 집합.','¥23,000','motobu1'),
  ('tour-team.html','팀 투어 (4인 이상)','동호회·강사 팀·지인 모임','스쿠버·프리다이빙 팀 일정을 맞춤으로 구성.','별도 상담','manza1'),
 ]
-cards=''.join(f'<li><a class="tcard" href="{h}"><img src="img/spots/{ph}.jpg" alt="" width="612" height="409" loading="lazy"><span class="tb"><span class="who">{who}</span><b>{t}</b><span class="d">{d}</span><span class="pr">{pr}</span><span class="go">자세히 보기 →</span></span></a></li>' for h,t,who,d,pr,ph in TOURS)
+cards=''.join(f'<li><a class="tcard" href="{h}"><img src="img/spots/{sp(ph)}" alt="{t} - 오키나와 수중 사진" width="612" height="409" loading="lazy"><span class="tb"><span class="who">{who}</span><b>{t}</b><span class="d">{d}</span><span class="pr">{pr}</span><span class="go">자세히 보기 →</span></span></a></li>' for h,t,who,d,pr,ph in TOURS)
 hub=f'''<div class="pt"><div class="wrap"><h1>다이빙 투어</h1><p>모든 투어는 유병길 강사가 직접 안내합니다. 원하시는 투어를 골라 주십시오.</p></div></div>
 <section class="band"><div class="wrap"><ul class="tcards">{cards}</ul>
 <div class="acta" style="margin-top:28px"><p><b>어떤 투어가 맞을지 모르시겠다면</b><br>레벨과 마지막 다이빙 시기를 알려 주시면 맞는 투어를 안내해 드립니다.</p><div class="cta-row" style="margin-top:12px">{kbtn('카카오톡 문의하기')}</div></div>
@@ -43,7 +43,7 @@ REG=[('만자','manza1','오키나와 본섬 북부','어드밴스드 이상, �
   '1945년 4월 6일 가미카제 공격을 받고 침몰한 미군 구축함 USS 에몬즈(USS Emmons)입니다. 가장 얕은 곳이 수심 약 35m, 깊은 곳은 45m를 넘고, 선체 길이는 약 108m입니다. 조류가 강하고 시야가 나쁜 날이 잦아 상급자만 참가할 수 있으며, 조류 방향에 따라 두 번의 다이빙으로 나누어 선체를 둘러봅니다.'),
  ('헤도','hedo1','오키나와 본섬 최북단','어드밴스드 50로그 이상 또는 드리프트·DSMB 스페셜티, 전날 체크 다이빙','4명',
   '오키나와 본섬 최북단의 바다입니다. 수중 종유동굴과 굵직한 지형이 특징인 상급자 지역입니다.')]
-regcards=''.join(f'<li class="rg"><img src="img/spots/{ph}.jpg" alt="{n} 수중 사진" width="612" height="409" loading="lazy"><div><h3>{n}</h3><p class="kw">{w}</p><p>{d}</p><ul class="cond"><li><b>참가 조건</b>{lv}</li><li><b>최소 인원</b>{m}</li></ul></div></li>' for n,ph,w,lv,m,d in REG)
+regcards=''.join(f'<li class="rg"><img src="img/spots/{sp(ph)}" alt="{n} 수중 사진" width="612" height="409" loading="lazy"><div><h3>{n}</h3><p class="kw">{w}</p><p>{d}</p><ul class="cond"><li><b>참가 조건</b>{lv}</li><li><b>최소 인원</b>{m}</li></ul></div></li>' for n,ph,w,lv,m,d in REG)
 regtable='<div class="scroll"><table class="ptab"><thead><tr><th>지역</th><th>특징</th><th>참가 조건</th><th class="n">최소 인원</th></tr></thead><tbody>'+''.join(f'<tr><td><b style="color:var(--navy)">{n}</b></td><td>{d.split(".")[0]}.</td><td>{lv}</td><td class="n">{m}</td></tr>' for n,ph,w,lv,m,d in REG)+'</tbody></table></div>'
 sub('tour-fun.html','오키나와 펀다이빙 · 케라마 제도 보트 다이빙 25,000엔 - 플레어다이브','오키나와 케라마 제도 보트 펀다이빙 3회 25,000엔. 오픈워터 이상, 1명부터, 나하 국제거리 주변 숙소 픽업·드롭과 다이빙 보험 포함. 만자·에몬즈·헤도 등 본섬 지역 안내.',
  '펀다이빙','플레어다이브의 펀다이빙은 라이센스를 가진 분을 위한 보트 다이빙입니다. 대표 코스인 케라마 제도 보트 3회는 1인 25,000엔이며 나하 숙소 픽업·드롭과 다이빙 보험이 포함됩니다.',f'''
@@ -51,7 +51,7 @@ sub('tour-fun.html','오키나와 펀다이빙 · 케라마 제도 보트 다이
 {glance([('코스','케라마 제도 보트 다이빙 3회'),('요금',f'1인 {kp[3]} (싱글차지 ¥5,000, 프라이빗 그룹당 +¥10,000)'),('참가 레벨',kp[6]),('인원','1명부터 출발'),('일정','07:00 나하 숙소 픽업 → 15:30 드롭'),('포함','다이빙 보험, 탱크·웨이트, 승선료, 나하 숙소 픽업·드롭, 수중 사진 촬영'),('별도','장비 렌탈 (풀렌탈 ¥5,000, 2일차부터 ¥3,500), 식사'),('예약금','1인 ¥20,000')])}
 </div>
 <div class="wrap prod">
-  <div class="spots one"><img class="pimg" src="img/spots/kerama1.jpg" alt="케라마 제도 수중 사진" width="612" height="409"></div>
+  <div class="spots one"><img class="pimg" src="img/spots/okinawa-kerama-islands-diving-1.jpg" alt="케라마 제도 수중 사진" width="612" height="409"></div>
   <div class="card pbox">
     <p class="kw" style="color:var(--teal-d);font-weight:500">케라마 제도</p>
     <p class="pp"><span>1인 요금</span> <b>{kp[3]}</b></p>
