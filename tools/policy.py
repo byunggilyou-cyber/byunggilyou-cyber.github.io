@@ -2,8 +2,8 @@
 Q=lambda t='확인 필요':f' <span class="q">{t}</span>'
 import os as _os
 PDF_LOCAL='img/padi-diver-medical-ko.pdf'  # 이 파일을 넣으면 새 사이트 파일로 연결됩니다
-PDF_OLD='https://flaredive.com/wp-content/uploads/2025/03/10346K-%EB%8B%A4%EC%9D%B4%EB%B2%84-%EB%A9%94%EB%94%94%EC%BB%AC-%EC%96%91%EC%8B%9D-Diver-Medical-1.pdf'
-PDF=PDF_LOCAL if _os.path.exists(OUT+PDF_LOCAL) else PDF_OLD
+PDF_PADI='https://pro-cms.padi.com/sites/default/files/documents/training-hub/10346K_Diver_Medical_Participant_Questionnaire_2022-02-01.pdf'  # PADI 공식 한국어판(10346K, 2022-02-01, 3쪽)
+PDF=PDF_LOCAL if _os.path.exists(OUT+PDF_LOCAL) else PDF_PADI
 def ptop(h1,lead): return f'<div class="pt"><div class="wrap" style="max-width:860px"><h1>{h1}</h1><p>{lead}</p></div></div>'
 def tail(): return f'''<div class="acta" style="margin-top:28px"><p><b>궁금한 점은 카카오톡으로 문의해 주십시오.</b></p><div class="cta-row" style="margin-top:12px">{kbtn('카카오톡 문의하기')}<a class="btn sub" href="booking.html">예약 안내</a></div></div>'''
 
@@ -62,7 +62,7 @@ hc=ptop('다이버 건강 체크리스트','다이빙은 건강한 몸과 마음
   <div class="hcl">{hl}</div>
   <div class="card" style="margin-top:24px;border-color:var(--teal)"><h2>해당 항목이 있다면</h2>
     <p>모든 항목에 해당하지 않으면 의사 검진은 필요하지 않습니다. 하나라도 해당하면 다이버 메디컬 양식을 가지고 의사의 검진을 받고, 다이빙 가능 승인을 받아 오셔야 참가할 수 있습니다. 해당 여부가 애매하다면 예약 전에 카카오톡으로 먼저 상담해 주십시오.</p>
-    <p style="margin-top:12px"><a class="btn sub" href="{PDF}" target="_blank" rel="noopener" download>다이버 메디컬 양식 (PDF, 한국어)</a></p></div>
+    <p style="margin-top:12px"><a class="btn sub" href="{PDF}" target="_blank" rel="noopener" >다이버 메디컬 양식 (PDF, 한국어)</a></p></div>
   <p class="note">건강 상태를 알리지 않아 참가가 중지되면 위약금이 발생합니다. <a href="refund.html" style="color:var(--teal-d)">환불 정책</a>을 함께 확인해 주십시오.</p>
   {tail()}
 </div></section>'''

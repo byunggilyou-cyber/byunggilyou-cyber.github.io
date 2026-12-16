@@ -430,6 +430,6 @@ llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가�
 - [케라마 제도 다이빙 가이드]({U('column-kerama.html')})
 - [사업자 정보·개인정보]({U('legal.html')})
 '''
-if os.path.exists(OUT+PDF_LOCAL): seo.REDIRECTS['/wp-content/uploads/2025/03/10346K-다이버-메디컬-양식-Diver-Medical-1.pdf']='/'+PDF_LOCAL
+seo.REDIRECTS['/wp-content/uploads/2025/03/10346K-다이버-메디컬-양식-Diver-Medical-1.pdf']=PDF if PDF.startswith('http') else '/'+PDF
 open(OUT+'worker/site-files.js','w').write(seo.worker_module(mods,rss_items,llms))
 print('pages',len(SAVED),'sitemap',len(mods))
