@@ -85,7 +85,7 @@ PERSON = {
 BUSINESS = {
     "@type": "SportsActivityLocation", "@id": SITE + "/#business",
     "name": "플레어다이브 FLARE DIVE", "alternateName": ["FLARE Dive&Travel", "플레어다이브 오키나와"],
-    "description": "오키나와 케라마 제도 보트 펀다이빙과 PADI 라이센스 강습. 한국인 강사 유병길이 직접 안내하며 나하 국제거리 주변 숙소 픽업·드롭을 제공합니다.",
+    "description": "오키나와 케라마 제도 보트 펀다이빙과 PADI 라이센스 강습. 한국인 강사 유병길과 함께하는 팀이 안내하며 나하 국제거리 주변 숙소 픽업·드롭을 제공합니다.",
     "url": SITE + "/", "logo": SITE + "/img/logo.jpg", "image": SITE + OG_IMAGE, "email": EMAIL,
     "priceRange": "¥20,000~¥99,000", "currenciesAccepted": "JPY", "paymentAccepted": "Cash, Credit Card",
     "knowsLanguage": ["ko", "ja"],

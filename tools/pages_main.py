@@ -48,7 +48,7 @@ document.addEventListener('keydown',e=>{if(lb.hidden)return;if(e.key==='Escape')
 LB='<div class="lb" id="lb" role="dialog" aria-modal="true" aria-labelledby="lb-t" hidden><div class="bar"><h3 id="lb-t">사진</h3><button class="x" id="lb-x" aria-label="닫기">×</button></div><div class="rail" id="lb-rail"></div><div class="nav"><button id="lb-p" aria-label="이전 사진">‹</button><span id="lb-n"></span><button id="lb-nx" aria-label="다음 사진">›</button></div></div>'
 
 # ---------- index
-WHY=[('강사가 직접 안내','대표강사 유병길이 예약 상담부터 바닷속 안내까지 직접 맡습니다. 1인 강사라 하루 한 팀만 받습니다.'),
+WHY=[('유병길 강사와 함께하는 팀','대표강사 유병길이 예약 상담과 일정 조율을 직접 맡고, 유병길 강사와 함께하는 팀이 바닷속을 안내합니다. 소규모로만 진행합니다.'),
  ('확인할 수 있는 자격',f'PADI IDC Staff Instructor #261547, 일본 국가자격 잠수사(潜水士)를 보유하고 있습니다. 강사 번호는 PADI 공식 사이트에서 조회할 수 있습니다.'),
  ('나하 숙소 픽업·드롭','나하 국제거리 주변 숙소에서 아침에 출발하고 다이빙 후 숙소까지 모셔다 드립니다. 렌터카가 없어도 됩니다.'),
  ('보험·수중 사진 포함','케라마 펀다이빙 요금에 다이빙 보험, 탱크·웨이트, 승선료, 수중 사진 촬영이 포함되어 있습니다.')]
@@ -132,7 +132,7 @@ const $=s=>document.getElementById(s);
 '''+ESC+SPOTJS+'''
 }
 </script>'''+HEROJS
-save('index.html',page('오키나와 스쿠버다이빙 · 한국인 강사 유병길 - 플레어다이브','오키나와 케라마 제도 보트 펀다이빙 3회 25,000엔, PADI 오픈워터 3일 99,000엔. 한국인 강사 유병길이 직접 안내하며 나하 국제거리 주변 숙소 픽업·드롭, 다이빙 보험이 포함됩니다.',idx,'',idxjs),
+save('index.html',page('오키나와 스쿠버다이빙 · 한국인 강사 유병길 - 플레어다이브','오키나와 케라마 제도 보트 펀다이빙 3회 25,000엔, PADI 오픈워터 3일 99,000엔. 한국인 강사 유병길과 함께하는 팀이 안내하며 나하 국제거리 주변 숙소 픽업·드롭, 다이빙 보험이 포함됩니다.',idx,'',idxjs),
  ld=[ORG_LD,faq_ld([ALLQ[q] for q in FAQ_TOP]),{"@context":"https://schema.org","@type":"WebSite","name":"플레어다이브 오키나와","url":SITE+"/","inLanguage":"ko"}])
 
 # ---------- price
@@ -218,7 +218,7 @@ HOTELS=[('호텔 아베스트 나하 코쿠사이도오리','https://maps.app.go
 hotels=''.join(f'<li><a href="{u}" target="_blank" rel="noopener">{n}</a></li>' if u else f'<li>{n}</li>' for n,u in HOTELS)
 bk=f'''<div class="pt"><div class="wrap"><h1>예약하기</h1><p>플레어다이브 예약은 공석 확인, 예약 양식 작성, 예약금(1인 ¥20,000) 결제, 예약 확정의 4단계로 진행합니다. 투어 전날과 당일 예약은 받지 않습니다.</p></div></div>
 <section class="band plan" id="avail"><div class="wrap">
-  <div class="head"><h2>공석 달력</h2><p>날짜를 누르면 그날 가능한 프로그램이 나옵니다. 1인 강사가 하루 한 팀만 안내하므로, 다른 투어가 있는 날은 마감으로 표시됩니다.</p></div>
+  <div class="head"><h2>공석 달력</h2><p>날짜를 누르면 그날 가능한 프로그램이 나옵니다. 하루 한 팀만 안내하므로, 다른 투어가 있는 날은 마감으로 표시됩니다.</p></div>
   {avail('all')}
 </div></section>
 <section class="band"><div class="wrap">
@@ -284,8 +284,8 @@ bk=f'''<div class="pt"><div class="wrap"><h1>예약하기</h1><p>플레어다이
   </ol>
 </div></section>
 <section class="band plan" id="pickup"><div class="wrap bsum">
-  <div class="box" style="background:#fff"><h3>픽업 가능 지역</h3><p>나하 국제거리 주변 숙소</p><h3 style="margin-top:18px">연락처</h3><p class="note" style="margin-top:4px">앱이 열리지 않을 때는 아래 이름이나 ID로 직접 검색해 주십시오.</p>{contact_ids()}</div>
-  <div class="box" style="background:#fff"><h3>추천 숙소</h3><p>픽업이 편리한 국제거리 주변 숙소입니다. 이름을 누르면 구글 지도가 열립니다.</p><ul class="hotels">{hotels}</ul><p class="note" style="margin-top:0">그 외 숙소도 가능하지만, 픽업·드롭 가능 여부는 카카오톡으로 문의해 주십시오.</p><p>픽업은 대체로 오전 7시 전후로 이른 편이라 호텔 조식은 어려울 수 있습니다. 전날 편의점에서 아침과 점심을 준비해 두시길 권합니다.</p></div>
+  <div class="box" style="background:#fff"><h3>픽업 가능 지역</h3><p>나하 국제거리 주변 숙소</p><h3 style="margin-top:18px">그 외 지역 숙소</h3><p>집합 장소로 직접 오시면 됩니다. 케라마 제도는 나하 미에구스쿠(三重城) 항구, 다른 지역은 예약 때 안내합니다.</p><h3 style="margin-top:18px">연락처</h3><p class="note" style="margin-top:4px">앱이 열리지 않을 때는 아래 이름이나 ID로 직접 검색해 주십시오.</p>{contact_ids()}</div>
+  <div class="box" style="background:#fff"><h3>추천 숙소</h3><p>픽업이 편리한 국제거리 주변 숙소입니다. 이름을 누르면 구글 지도가 열립니다.</p><ul class="hotels">{hotels}</ul><p class="note" style="margin-top:0">국제거리 주변이 아닌 숙소(차탄, 온나손, 북부, 공항 남쪽 등)에 묵으시면 픽업 없이 집합 장소로 직접 오시면 됩니다. 케라마 제도 투어는 나하 미에구스쿠(三重城) 항구에서 모이며, 다른 지역은 예약 때 따로 안내합니다.</p><p>픽업은 대체로 오전 7시 전후로 이른 편이라 호텔 조식은 어려울 수 있습니다. 전날 편의점에서 아침과 점심을 준비해 두시길 권합니다.</p></div>
 </div></section>'''
 CALC=[ # id, 이름, 1인 요금(1일), 최소 인원, 일수 고정(None=입력), 렌탈 포함 여부, 싱글차지, 프라이빗
  ('kerama','케라마 제도 펀다이빙 (보트 3회/일)',25000,1,None,False,5000,10000),
@@ -352,6 +352,7 @@ ab=f'''<section class="band"><div class="wrap why">
     <p class="lead">플레어다이브 대표강사 유병길은 2009년 프로 라이센스를 취득했고, 2015년부터 오키나와에서 다이빙 가이드로 일하고 있습니다. 케라마 제도부터 본섬 최북단까지, 한 분 한 분의 다이빙을 직접 챙깁니다.</p>
     <ul class="pts">
       <li><b>안전 제일</b> <span>그날의 바다 상태와 손님 컨디션을 보고 포인트를 정합니다.</span></li>
+      <li><b>비상 대비</b> <span>케라마 다이빙 보트에는 응급 산소가 실려 있습니다. 감압증이 의심되면 오키나와 본섬의 재압 치료(고기압 산소 치료) 병원으로 바로 연계합니다.</span></li>
       <li><b>철저히 관리된 장비</b> <span>모든 렌탈 장비는 정기적인 점검과 수리를 거칩니다.</span></li>
       <li><b>소규모 안내</b> <span>처음이거나 오랜만에 다이빙하시는 분도 불안하지 않도록 천천히 진행합니다.</span></li>
       <li><b>케라마부터 본섬 전역까지</b> <span>2015년부터 오키나와 곳곳의 바다를 안내해 왔습니다.</span></li>

@@ -4,7 +4,7 @@ UPDATED='2026-12-03'  # 처음 쓴 날
 MODIFIED='2026-12-15'  # 마지막으로 고친 날 (내용을 고치면 바꿈)
 AUTHOR='<aside class="author"><img src="img/okinawa-dive-instructor-you-byunggil.jpg" alt="유병길 강사" width="64" height="64" loading="lazy"><div><b>글 · 유병길</b><span>PADI IDC Staff Instructor #261547 · 2009년 프로 라이센스 취득 · 2015년부터 오키나와 다이빙 가이드</span><span>최종 수정 '+MODIFIED+'</span></div></aside>'
 def cta(detail_href,detail_label):
-    return f'<div class="acta colcta"><p><b>이 글을 쓴 유병길 강사가 직접 안내합니다</b><br>PADI IDC Staff Instructor #261547. 날짜와 인원, 다이빙 레벨을 알려 주시면 맞는 일정을 안내해 드립니다.</p><div class="cta-row" style="margin-top:12px"><a class="btn sub" href="{detail_href}">{detail_label}</a><a class="btn sub" href="booking.html#avail">공석 달력 확인</a><a class="btn sub" href="booking.html#plan">예상 요금 계산</a><a class="btn kakao" href="{K}">{ICON_KAKAO}카카오톡 문의</a></div></div>'
+    return f'<div class="acta colcta"><p><b>이 글을 쓴 유병길 강사와 함께하는 팀이 안내합니다</b><br>PADI IDC Staff Instructor #261547. 날짜와 인원, 다이빙 레벨을 알려 주시면 맞는 일정을 안내해 드립니다.</p><div class="cta-row" style="margin-top:12px"><a class="btn sub" href="{detail_href}">{detail_label}</a><a class="btn sub" href="booking.html#avail">공석 달력 확인</a><a class="btn sub" href="booking.html#plan">예상 요금 계산</a><a class="btn kakao" href="{K}">{ICON_KAKAO}카카오톡 문의</a></div></div>'
 
 # (파일, 제목, 요약, 분류, 태그, 사진, 공개 순서) — 하루에 한 편씩 공개. 공개 순서 1 = 사이트 오픈 첫날
 COLS=[
@@ -16,6 +16,8 @@ COLS=[
  ('#','난파선 에몬즈 다이빙','수심 35m 제2차 세계대전 구축함, 참가 조건','지역 가이드',['에몬즈','난파선 다이빙','상급자'],'emmons1',6),
  ('#','헤도 다이빙: 본섬 최북단 종유동굴','에어돔과 드리프트 다이빙, 참가 조건','지역 가이드',['헤도','동굴 다이빙','상급자'],'hedo1',7),
  ('#','오키나와 겨울 다이빙','겨울 바다와 방한 장비, 준비물','시즌',['오키나와 겨울 다이빙','준비물'],'manza2',8),
+ ('#','렌터카 없이 오키나와 다이빙 2박 3일','나하 국제거리 숙소 기준 픽업 다이빙과 이동 동선','요금·예약',['오키나와 뚜벅이 다이빙','나하 픽업'],'kerama3',9),
+ ('#','비 오는 날·태풍 시즌 오키나와 다이빙','출항 기준, 취소와 환불, 예약 대처법','시즌',['오키나와 태풍 다이빙','우천 다이빙'],'manza3',10),
 ]
 from collections import Counter
 LIVE=[c for c in COLS if c[0]!='#']  # 본문이 완성된 글만 목록·사이트맵·RSS에 올림

@@ -13,11 +13,11 @@ TOURS=[
  ('tour-team.html','팀 투어 (4인 이상)','동호회·강사 팀·지인 모임','스쿠버·프리다이빙 팀 일정을 맞춤으로 구성.','별도 상담','manza1'),
 ]
 cards=''.join(f'<li><a class="tcard" href="{h}"><img src="img/spots/{sp(ph)}" alt="{t} - 오키나와 수중 사진" width="612" height="409" loading="lazy"><span class="tb"><span class="who">{who}</span><b>{t}</b><span class="d">{d}</span><span class="pr">{pr}</span><span class="go">자세히 보기 →</span></span></a></li>' for h,t,who,d,pr,ph in TOURS)
-hub=f'''<div class="pt"><div class="wrap"><h1>다이빙 투어</h1><p>모든 투어는 유병길 강사가 직접 안내합니다. 원하시는 투어를 골라 주십시오.</p></div></div>
+hub=f'''<div class="pt"><div class="wrap"><h1>다이빙 투어</h1><p>모든 투어는 유병길 강사와 함께하는 팀이 안내합니다. 원하시는 투어를 골라 주십시오.</p></div></div>
 <section class="band"><div class="wrap"><ul class="tcards">{cards}</ul>
 <div class="acta" style="margin-top:28px"><p><b>어떤 투어가 맞을지 모르시겠다면</b><br>레벨과 마지막 다이빙 시기를 알려 주시면 맞는 투어를 안내해 드립니다.</p><div class="cta-row" style="margin-top:12px">{kbtn('카카오톡 문의하기')}</div></div>
 </div></section>'''
-save('tour.html',page('오키나와 다이빙 투어 · 펀다이빙, PADI 강습, 프리다이빙 - 플레어다이브','오키나와 펀다이빙(케라마 보트 3회), PADI 라이센스 강습, 프리다이빙, 4인 이상 팀 투어. 한국인 강사 유병길이 직접 안내합니다.',hub,'다이빙 투어'))
+save('tour.html',page('오키나와 다이빙 투어 · 펀다이빙, PADI 강습, 프리다이빙 - 플레어다이브','오키나와 펀다이빙(케라마 보트 3회), PADI 라이센스 강습, 프리다이빙, 4인 이상 팀 투어. 한국인 강사 유병길과 함께하는 팀이 안내합니다.',hub,'다이빙 투어'))
 
 AVMAP={'tour-fun.html':('all','공석 달력'),'tour-padi.html':('all','공석 달력')}
 def glance(rows,title='한눈에 보기'):
