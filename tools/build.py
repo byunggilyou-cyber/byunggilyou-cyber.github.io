@@ -289,6 +289,7 @@ footer .fid{margin-top:8px;font-size:13px;color:var(--mute);line-height:1.7}
 .ex h3{font-size:17px;color:var(--navy);margin:0 0 8px}.ex table{width:100%;border-collapse:collapse;font-size:14px}.ex td{padding:6px 0;border-bottom:1px solid var(--line)}.ex td.n{text-align:right;white-space:nowrap}.ex tr.tot td{font-weight:700;color:var(--teal-d);font-size:16px}.ex .note{margin-top:8px;font-size:13px}
 .yt{margin:20px 0}.yt-b{position:relative;display:block;width:100%;padding:0;border:0;background:#000;cursor:pointer;aspect-ratio:16/9;overflow:hidden;border-radius:10px}.yt-b img{width:100%;height:100%;object-fit:cover;opacity:.85}.yt-p{position:absolute;left:50%;top:50%;width:68px;height:48px;margin:-24px 0 0 -34px;background:#f00;border-radius:12px}.yt-p:after{content:"";position:absolute;left:27px;top:14px;border-style:solid;border-width:10px 0 10px 18px;border-color:transparent transparent transparent #fff}.yt iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px}.yt figcaption{font-size:13px;color:var(--mute);margin-top:6px}
 .colcta{margin:28px 0}
+.rvs{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}.rv{border:1px solid var(--line);border-radius:10px;padding:16px 18px;background:#fff}.rv-t{font-size:15px;line-height:1.75;color:#333}.rv-m{margin-top:10px;font-size:13px;color:var(--mute)}.rv-m b{color:var(--navy)}
 .band.special{background:linear-gradient(180deg,#0f2a44 0,#163a5c 100%);color:#e8f1f6}.band.special .head h2,.band.special .head p{color:#fff}.band.special .eb{color:#8fe0e8}.band.special .note{color:#c9d8e2}
 .band.special .ptab{background:#fff;color:#333}.band.special .ptab .note{color:var(--mute)}.band.special .rg{border-color:#2c5578;position:relative;color:#333}
 .sp-badge{display:inline-block;margin:6px 0 10px;padding:4px 12px;border-radius:20px;background:#f2c14e;color:#1c244b!important;font-weight:700;font-size:14px}
@@ -428,7 +429,8 @@ llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가�
 - 포함: 다이빙 보험, 탱크·웨이트, 승선료, 나하 국제거리 주변 숙소 픽업·드롭, 수중 사진 촬영
 - 별도: 장비 렌탈, 식사·음료
 - 국제거리 주변이 아닌 숙소는 픽업 없이 나하 미에구스쿠(三重城) 항구로 직접 집합
-- 케라마 보트에 응급 산소 탑재, 감압증 의심 시 본섬 재압 치료 병원으로 연계
+- 케라마 보트에 응급 산소 탑재, 감압증 의심 시 재압 치료 병원(남부도쿠슈카이 병원 등)으로 연계
+- 펀다이빙·어드밴스드 이상 강습 손님께 DAN 다이빙 보험 가입 권장(감압증 응급 치료비 약 42만 엔 사례)
 - 하루 일정(대략): 07:00 나하 숙소 픽업, 08:00 출항, 보트에서 3회 다이빙과 점심, 14:30 귀항, 15:30 숙소 드롭
 - 본섬 지역(만자, 나키진·모토부, 에몬즈, 헤도): 2일 이상 다이빙 손님과 재방문 손님께 따로 안내(요금 비공개). 에몬즈·헤도는 어드밴스드 50로그 이상 또는 해당 스페셜티와 전날 체크 다이빙 필요
 - 체험다이빙(무자격자 대상)과 고래 투어는 진행하지 않습니다

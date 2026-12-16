@@ -56,6 +56,20 @@ FIT=[('라이센스가 없는 분','PADI 오픈워터 과정','2일 · ¥65,000 
  ('라이센스가 있는 분','케라마 제도 펀다이빙','보트 3회 · ¥25,000 · 오픈워터 이상, 2명 기준','tour-fun.html'),
  ('프리다이빙 라이센스가 있는 분','프리다이빙 보트 종일','¥23,000 · 4명부터 진행','tour-free.html'),
  ('4명 이상 일행','팀 투어','스쿠버·프리다이빙 맞춤 일정, 본섬 지역 포함 구성','tour-team.html')]
+# 손님 후기: 구글 지도 리뷰 중 유님 기준(강사 이름 없거나 유병길 강사만, 사진 있는 리뷰)으로 고른 것. 12/16 수집, 이름은 일부 가림.
+REVIEWS=[('덕○','2026년 10월','펀다이빙','사장님이 정말 꼼꼼하시고 체계적이십니다. 조류에 맞춰 그때그때 최적의 다이빙 코스를 만드셔서 정말 힘들지 않게 다이빙했습니다. 포인트들 특징을 잘 알려주셔서 한 번 한 번 다이빙이 정말 알찼네요.'),
+ ('박○○','2026년 10월','오픈워터','친절하신 강사님 덕분에 오픈워터 과정 무사히 마쳤습니다! 차근차근 전문적으로 알려주셔서 천천히 따라가면서 배우다 보니 완전 즐길 수 있게 됐어요.'),
+ ('Q○○','2026년 9월','펀다이빙','운이 너무 좋게 거북이도 만나서 같이 수영하고, 쌤이 사진 영상도 잘 찍어주셔서 너무 뜻깊고 행복한 시간이었습니다.'),
+ ('강○○','2026년 7월','프리다이빙','플레어다이브를 통해 알게 된 나키진 산호군락! 미야코지마, 이시가키 다 다녀왔는데 오늘 프리다이빙 포인트 순위가 바뀌었습니다.'),
+ ('D○○','2023년','펀다이빙','홈페이지에 있는 헤도 사진 보고 반해서 예약했어요. 대표님 너무 친절하시고 역시 사진 잘 찍어 주시고! 해양생물들도 다양하게 많이 봤어요.'),
+ ('Y○○','2023년 4월','펀다이빙','대표님이 소규모로 안전하고 즐겁고 배울 것 많은 다이빙을 진행해 주셨어요. 오키나와의 바닷속이 너무 예뻐서 다시 와서 다이빙하고 싶다는 생각이 들었습니다.')]
+GMAP_REVIEW='https://maps.app.goo.gl/nLRw4zSD1F7jPdAr5'
+rv=''.join(f'<li class="rv"><p class="rv-t">“{t}”</p><p class="rv-m"><b>{n}</b> · {c} · {d}</p></li>' for n,d,c,t in REVIEWS)
+REVIEW_SEC=f'''<section class="band sec" id="reviews"><div class="wrap">
+  <div class="head"><span class="eb">REVIEWS</span><h2>손님 후기</h2><p>구글 지도에 남겨 주신 후기 436개(평점 5.0) 가운데 일부입니다. 문장은 원문에서 줄였습니다.</p></div>
+  <ul class="rvs">{rv}</ul>
+  <div class="cta-row" style="margin-top:20px"><a class="btn sub" href="{GMAP_REVIEW}" rel="noopener">구글 리뷰 전체 보기</a></div>
+</div></section>'''
 idx=f'''<section class="hero">
   {hero_media()}
   <div class="txt wrap">
@@ -106,6 +120,7 @@ idx=f'''<section class="hero">
   </div>
 </div></section>
 
+{REVIEW_SEC}
 <section class="band sec" id="booking"><div class="wrap">
   <div class="head"><span class="eb">BOOKING</span><h2>예약과 자주 묻는 질문</h2></div>
   <div class="bsum">
@@ -230,7 +245,7 @@ bk=f'''<div class="pt"><div class="wrap"><h1>예약하기</h1><p>플레어다이
     <li><b>공석 확인</b><br><span class="c" style="font-size:14px;color:#555">위 <a href="#avail" style="color:var(--teal-d)">공석 달력</a>을 보고 <a href="{KAKAO}" style="color:var(--teal-d)">카카오톡</a>으로 날짜, 인원, 코스를 알려 주십시오.</span></li>
     <li><b>예약 양식 작성</b><br><span style="font-size:14px;color:#555">레벨, 마지막 다이빙 시기, 렌탈 사이즈 등. 작성 전에 <a href="health.html" style="color:var(--teal-d)">건강 체크리스트</a>를 확인해 주십시오.</span></li>
     <li><b>예약금 결제</b><br><span style="font-size:14px;color:#555">인원 × ¥20,000 결제 링크(Square)를 메일로 보내 드립니다.</span></li>
-    <li><b>예약 확정</b><br><span style="font-size:14px;color:#555">결제 확인 후 확정 메일과 안내문을 보내 드립니다.</span></li>
+    <li><b>예약 확정</b><br><span style="font-size:14px;color:#555">결제 확인 후 확정 메일과 안내문을 보내 드립니다. 펀다이빙과 어드밴스드 이상 강습에 참가하시면 DAN 다이빙 보험 가입을 권합니다(감압증 치료비가 수십만 엔에 이를 수 있습니다).</span></li>
   </ol>
   <div class="chk3">
     <div><b>건강 확인</b> <span>예약 전에 <a href="health.html">다이버 건강 체크리스트</a>를 확인해 주십시오. 해당 항목이 있으면 의사 소견서가 필요합니다.</span></div>
@@ -355,7 +370,7 @@ ab=f'''<section class="band"><div class="wrap why">
     <p class="lead">플레어다이브 대표강사 유병길은 2009년 프로 라이센스를 취득했고, 2015년부터 오키나와에서 다이빙 가이드로 일하고 있습니다. 케라마 제도부터 본섬 최북단까지, 한 분 한 분의 다이빙을 직접 챙깁니다.</p>
     <ul class="pts">
       <li><b>안전 제일</b> <span>그날의 바다 상태와 손님 컨디션을 보고 포인트를 정합니다.</span></li>
-      <li><b>비상 대비</b> <span>케라마 다이빙 보트에는 응급 산소가 실려 있습니다. 감압증이 의심되면 오키나와 본섬의 재압 치료(고기압 산소 치료) 병원으로 바로 연계합니다.</span></li>
+      <li><b>비상 대비</b> <span>케라마 다이빙 보트에는 응급 산소가 실려 있습니다. 감압증이 의심되면 재압 치료가 가능한 남부도쿠슈카이 병원(南部徳洲会病院, 야에세초) 등으로 바로 연계합니다. 감압증 치료는 비용이 큽니다. 실제로 감압증이 의심되어 저녁에 응급으로 재압 치료를 받은 손님의 치료비가 약 42만 엔 나온 사례가 있습니다. 만약을 위해 펀다이빙과 어드밴스드 이상 강습에 참가하시는 분께는 DAN 다이빙 보험 가입을 권합니다.</span></li>
       <li><b>철저히 관리된 장비</b> <span>모든 렌탈 장비는 정기적인 점검과 수리를 거칩니다.</span></li>
       <li><b>소규모 안내</b> <span>처음이거나 오랜만에 다이빙하시는 분도 불안하지 않도록 천천히 진행합니다.</span></li>
       <li><b>케라마부터 본섬 전역까지</b> <span>2015년부터 오키나와 곳곳의 바다를 안내해 왔습니다.</span></li>
