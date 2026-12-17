@@ -40,7 +40,7 @@
 </div></header>
 <main>
 <section class="hero">
-  <img src="/img/okinawa-coral-reef-diver.jpg" alt="오키나와 바다 산호초 위를 지나는 다이버와 물고기 떼" width="768" height="512" fetchpriority="high">
+  <div class="hmedia"><img src="/img/okinawa-coral-reef-diver.jpg" alt="오키나와 바다 산호초 위를 지나는 다이버와 물고기 떼" width="768" height="512" fetchpriority="high"><video class="hvid" muted loop playsinline preload="none" poster="img/okinawa-coral-reef-diver.jpg" aria-hidden="true" tabindex="-1"><source data-src="/img/hero.mp4" type="video/mp4"></video></div>
   <div class="txt wrap">
     <h1>오키나와 다이빙, 한국인 강사가 안내합니다</h1>
     <p class="hook">케라마 제도 보트 3회 <b>¥25,000</b> <span>나하 국제거리 주변 숙소 픽업·드롭 포함</span></p>
@@ -135,6 +135,11 @@ $('lb-x').addEventListener('click',close);$('lb-p').addEventListener('click',()=
 rail.addEventListener('scroll',()=>{const n=Math.round(rail.scrollLeft/(rail.clientWidth+12));if(n!==cur&&n<cnt){cur=n;show();}},{passive:true});
 document.addEventListener('keydown',e=>{if(lb.hidden)return;if(e.key==='Escape')close();if(e.key==='ArrowLeft')go(cur-1);if(e.key==='ArrowRight')go(cur+1);});
 }
+</script><script>
+(()=>{const v=document.querySelector('.hvid');if(!v)return;const c=navigator.connection||{};
+if(c.saveData||/2g|3g/.test(c.effectiveType||'')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+const go=()=>{v.querySelectorAll('source').forEach(s=>s.src=s.dataset.src);v.load();v.play().then(()=>v.classList.add('on')).catch(()=>{});};
+if(document.readyState==='complete')setTimeout(go,300);else addEventListener('load',()=>setTimeout(go,300));})();
 </script>
 <script src="/chat.js" defer></script>
 <script src="/track.js" defer></script>
