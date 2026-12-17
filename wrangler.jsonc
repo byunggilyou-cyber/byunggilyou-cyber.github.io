@@ -7,7 +7,11 @@
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "directory": "_site",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    // 모든 요청을 worker/index.js 가 먼저 받아 옛 주소 이동, 보안 헤더, sitemap·rss·llms.txt 응답을 처리합니다.
+    "run_worker_first": true,
+    // 없는 주소로 오면 404.html 을 404 상태로 보여 줍니다.
+    "not_found_handling": "404-page"
   },
   "observability": { "enabled": true },
   // 같은 사람(IP)당 1분에 질문 8개까지만 받습니다. 넘으면 "잠시 후 다시 시도" 안내.

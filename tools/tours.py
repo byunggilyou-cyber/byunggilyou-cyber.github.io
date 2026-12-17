@@ -1,5 +1,5 @@
 # 다이빙 투어 허브 + 세부 4페이지 (build.py 끝에서 exec)
-K='http://pf.kakao.com/_zFlZd/chat'
+K='https://pf.kakao.com/_zFlZd/chat'
 KICO='<svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.48 3 2 6.58 2 11c0 2.85 1.86 5.35 4.66 6.77-.15.53-.97 3.4-1 3.63 0 0-.02.17.09.24.11.06.24.01.24.01.32-.04 3.7-2.43 4.28-2.84.56.08 1.14.12 1.73.12 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>'
 def kbtn(t='카카오톡 문의하기'): return f'<a class="btn kakao" href="{K}">{KICO}{t}</a>'
 def tnav(cur):
@@ -8,19 +8,21 @@ def tnav(cur):
 
 TOURS=[
  ('tour-fun.html','펀다이빙','라이센스가 있는 분','케라마 제도 보트 3회. 나하 숙소 픽업·드롭 포함.','¥25,000부터','kerama1'),
- ('tour-padi.html','PADI 라이센스 강습','처음 시작하는 분, 다음 단계로 가는 분','오픈워터 3일 과정, 수영장과 비치에서 한국어로 진행.','¥99,000부터','nakijin1'),
+ ('tour-padi.html','PADI 라이센스 강습','처음 시작하는 분, 다음 단계로 가는 분','오픈워터 2일 과정, 수영장과 비치에서 한국어로 진행.','¥65,000부터','nakijin1'),
  ('tour-free.html','프리다이빙','프리다이빙 라이센스가 있는 분','보트 종일 코스. 4명부터, 나하 지역 항구 집합.','¥23,000','motobu1'),
  ('tour-team.html','팀 투어 (4인 이상)','동호회·강사 팀·지인 모임','스쿠버·프리다이빙 팀 일정을 맞춤으로 구성.','별도 상담','manza1'),
 ]
-cards=''.join(f'<li><a class="tcard" href="{h}"><img src="img/spots/{ph}.jpg" alt="" width="612" height="409" loading="lazy"><span class="tb"><span class="who">{who}</span><b>{t}</b><span class="d">{d}</span><span class="pr">{pr}</span><span class="go">자세히 보기 →</span></span></a></li>' for h,t,who,d,pr,ph in TOURS)
-hub=f'''<div class="pt"><div class="wrap"><h1>다이빙 투어</h1><p>모든 투어는 유병길 강사가 직접 안내합니다. 원하시는 투어를 골라 주십시오.</p></div></div>
+cards=''.join(f'<li><a class="tcard" href="{h}"><img src="img/spots/{sp(ph)}" alt="{t} - 오키나와 수중 사진" width="612" height="409" loading="lazy"><span class="tb"><span class="who">{who}</span><b>{t}</b><span class="d">{d}</span><span class="pr">{pr}</span><span class="go">자세히 보기 →</span></span></a></li>' for h,t,who,d,pr,ph in TOURS)
+hub=f'''<div class="pt"><div class="wrap"><h1>다이빙 투어</h1><p>모든 투어는 유병길 강사와 함께하는 팀이 안내합니다. 원하시는 투어를 골라 주십시오.</p></div></div>
 <section class="band"><div class="wrap"><ul class="tcards">{cards}</ul>
 <div class="acta" style="margin-top:28px"><p><b>어떤 투어가 맞을지 모르시겠다면</b><br>레벨과 마지막 다이빙 시기를 알려 주시면 맞는 투어를 안내해 드립니다.</p><div class="cta-row" style="margin-top:12px">{kbtn('카카오톡 문의하기')}</div></div>
 </div></section>'''
-open(OUT+'tour.html','w').write(page('오키나와 다이빙 투어 · 펀다이빙, PADI 강습, 프리다이빙 - 플레어다이브','오키나와 펀다이빙(케라마 보트 3회), PADI 라이센스 강습, 프리다이빙, 4인 이상 팀 투어. 한국인 강사 유병길이 직접 안내합니다.',hub,'다이빙 투어'))
+save('tour.html',page('오키나와 다이빙 투어 · 펀다이빙, PADI 강습, 프리다이빙 - 플레어다이브','오키나와 펀다이빙(케라마 보트 3회), PADI 라이센스 강습, 프리다이빙, 4인 이상 팀 투어. 한국인 강사 유병길과 함께하는 팀이 안내합니다.',hub,'다이빙 투어'))
 
 AVMAP={'tour-fun.html':('all','공석 달력'),'tour-padi.html':('all','공석 달력')}
-def sub(fn,title,desc,h1,lead,body):
+def glance(rows,title='한눈에 보기'):
+    return f'<section class="sumbox" aria-label="핵심 정보"><h2>{title}</h2><dl>'+''.join(f'<dt>{a}</dt><dd>{b}</dd>' for a,b in rows)+'</dl></section>'
+def sub(fn,title,desc,h1,lead,body,ld=None):
     av=''
     if fn in AVMAP:
         pr,h=AVMAP[fn]
@@ -29,50 +31,130 @@ def sub(fn,title,desc,h1,lead,body):
 {body}
 {av}
 <section class="band plan"><div class="wrap"><div class="acta" style="margin:0;background:#fff"><p><b>공석은 <a href="booking.html#avail" style="color:var(--teal-d)">공석 달력</a>에서 확인하실 수 있습니다. 궁금한 점은 카카오톡으로 문의해 주십시오.</b><br>날짜, 인원, 다이빙 레벨을 알려 주십시오.</p><div class="cta-row" style="margin-top:12px">{kbtn()}<a class="btn sub" href="booking.html">예약 안내</a></div></div></div></section>'''
-    open(OUT+fn,'w').write(page(title,desc,html,'다이빙 투어',AVJS if av else ''))
+    save(fn,page(title,desc,html,'다이빙 투어',AVJS if av else ''),ld=ld)
 
 kp=[p for p in PRICES if p[0]=='케라마 제도'][0]
-sub('tour-fun.html','오키나와 펀다이빙 · 케라마 제도 보트 다이빙 - 플레어다이브','케라마 제도 보트 3회 25,000엔, 오픈워터 이상, 1명부터. 나하 국제거리 주변 숙소 픽업·드롭 포함.',
- '펀다이빙','라이센스를 가진 분을 위한 보트 다이빙입니다. 모든 펀다이빙은 보트 다이빙으로 진행합니다.',f'''
-<section class="band"><div class="wrap prod">
-  <div class="spots one"><img class="pimg" src="img/spots/kerama1.jpg" alt="케라마 제도 수중 사진" width="612" height="409"></div>
+# 본섬 지역: 12/16 유님 결정으로 가격 공개. 케라마와 분리된 '특별 투어 지역'(2일 이상 다이빙 또는 재방문 손님 전용)으로 표시. 설명은 기존 flaredive.com 펀다이빙 페이지와 유님 확정 문구 기준.
+REG=[('만자','manza1','오키나와 본섬 북부','어드밴스드 이상, 수중 라이트 소지','2명',
+  '산호군과 동굴 지형, 독특한 마크로 생물이 가득한 모래 지형이 있는 지역입니다. 대표 포인트 드림홀은 수직 동굴을 지나 출구에서 오키나와의 푸른 바다를 올려다보는 지형 포인트로, 부력 조절과 이퀄라이징에 문제가 없는 분께 맞습니다.'),
+ ('나키진·모토부','nakijin1','오키나와 본섬 북부','오픈워터 이상','2명',
+  '생명력 넘치는 오키나와 북부 바다입니다. 모토부의 민나섬은 물고기 떼와 산호초 지대, 세소코섬은 협곡과 수로 지형이 특징입니다. 나키진은 대규모 산호초 지대가 있고, 12월부터 7월까지는 목조 난파선과 만다린피시를 볼 수 있는 포인트가 열립니다.'),
+ ('에몬즈','emmons1','오키나와 본섬 북부 · 난파선','어드밴스드 50로그 이상 또는 딥 다이빙 스페셜티, 전날 체크 다이빙','4명',
+  '1945년 4월 6일 가미카제 공격을 받고 침몰한 미군 구축함 USS 에몬즈(USS Emmons)입니다. 가장 얕은 곳이 수심 약 35m, 깊은 곳은 45m를 넘고, 선체 길이는 약 108m입니다. 조류가 강하고 시야가 나쁜 날이 잦아 상급자만 참가할 수 있습니다. 선수·중앙·선미에 설치된 부이를 기준으로 두 번의 다이빙에서 선체를 절반씩 둘러보며, 최대 수심 45m의 딥 다이빙이라 한 번의 다이빙은 20~25분으로 짧습니다. 입수와 하강은 가이드 신호에 맞춰 다 함께 하고, 가이드보다 깊이 내려가지 않으며, 감압 다이빙 없이 무감압 한계 시간(NDL) 안에서 진행합니다.'),
+ ('헤도','hedo1','오키나와 본섬 최북단','어드밴스드 50로그 이상 또는 드리프트·DSMB 스페셜티, 전날 체크 다이빙','4명',
+  '오키나와 본섬 최북단의 바다입니다. 수중 종유동굴과 굵직한 지형이 특징인 상급자 지역입니다. 대부분 드리프트 다이빙으로 진행하며, 안전을 위해 다이빙 시간 규칙이 엄격합니다. 40분에 SMB를 띄우고 45분에는 수면에 올라와 있어야 합니다. 나하에서 멀어 다이빙은 2회만 진행합니다.')]
+RP={p[0]:(p[1],p[3]) for p in PRICES}
+RP['나키진·모토부']=RP.get('나키진·모토부',('보트 2회','¥25,000'))
+regcards=''.join(f'<li class="rg"><span class="rg-tag">특별 투어</span><img src="img/spots/{sp(ph)}" alt="{n} 수중 사진" width="612" height="409" loading="lazy"><div><h3>{n}</h3><p class="kw">{w}</p><p>{d}</p><p class="rg-price">{RP[n][0]} · 1인 <b>{RP[n][1]}</b></p><ul class="cond"><li><b>참가 조건</b>{lv}</li><li><b>최소 인원</b>{m}</li></ul></div></li>' for n,ph,w,lv,m,d in REG)
+regtable='<div class="scroll"><table class="ptab"><thead><tr><th>지역</th><th>특징</th><th>참가 조건</th><th class="n">최소 인원</th><th class="y">1인 요금</th></tr></thead><tbody>'+''.join(f'<tr><td><b style="color:var(--navy)">{n}</b><br><span class="note">{RP[n][0]}</span></td><td>{d.split(".")[0]}.</td><td>{lv}</td><td class="n">{m}</td><td class="y" style="font-size:16px">{RP[n][1]}</td></tr>' for n,ph,w,lv,m,d in REG)+'</tbody></table></div>'
+sub('tour-fun.html','오키나와 펀다이빙 · 케라마 제도 보트 다이빙 25,000엔 - 플레어다이브','오키나와 케라마 제도 보트 펀다이빙 3회 25,000엔. 오픈워터 이상, 2명 기준, 나하 국제거리 주변 숙소 픽업·드롭과 다이빙 보험 포함. 만자·에몬즈·헤도 등 본섬 지역 안내.',
+ '펀다이빙','플레어다이브의 펀다이빙은 라이센스를 가진 분을 위한 보트 다이빙입니다. 대표 코스인 케라마 제도 보트 3회는 1인 25,000엔이며 나하 숙소 픽업·드롭과 다이빙 보험이 포함됩니다.',f'''
+<section class="band"><div class="wrap">
+{glance([('코스','케라마 제도 보트 다이빙 3회'),('요금',f'1인 {kp[3]} (싱글차지 하루 ¥5,000, 프라이빗 그룹당 하루 +¥10,000)'),('참가 레벨',kp[6]),('인원','2명 기준 (1명은 싱글차지 ¥5,000)'),('일정','07:00 나하 숙소 픽업 → 15:30 드롭'),('포함','다이빙 보험, 탱크·웨이트, 승선료, 나하 숙소 픽업·드롭, 수중 사진 촬영'),('별도','장비 렌탈 (풀렌탈 ¥5,000, 2일차부터 ¥3,500), 식사'),('예약금','1인 ¥20,000')])}
+</div>
+<div class="wrap prod">
+  <div class="spots one"><img class="pimg" src="img/spots/okinawa-kerama-islands-diving-1.jpg" alt="케라마 제도 수중 사진" width="612" height="409"></div>
   <div class="card pbox">
     <p class="kw" style="color:var(--teal-d);font-weight:500">케라마 제도</p>
-    <p class="pp"><span>1인 요금</span><b>{kp[3]}</b></p>
-    <ul class="cond"><li><b>다이빙</b>보트 3회</li><li><b>레벨</b>{kp[6]}</li><li><b>인원</b>1명부터 출발</li><li><b>일정</b>07:00 픽업 → 15:30 드롭</li></ul>
+    <p class="pp"><span>1인 요금</span> <b>{kp[3]}</b></p>
+    <ul class="cond"><li><b>다이빙</b>보트 3회</li><li><b>레벨</b>{kp[6]}</li><li><b>인원</b>2명 기준 (1명은 싱글차지 ¥5,000)</li><li><b>일정</b>07:00 픽업 → 15:30 드롭</li></ul>
     <p class="inc"><b>포함</b>다이빙 보험, 탱크·웨이트, 승선료, 나하 숙소 픽업·드롭, 수중 사진 촬영</p>
     <p class="inc"><b>별도</b>장비 렌탈 (풀렌탈 ¥5,000, 2일차부터 ¥3,500)</p>
-    <ul class="note" style="padding-left:18px;margin-top:10px;font-size:14px"><li>1인 참가 시 싱글차지 ¥5,000 (같은 날 합류자가 있으면 받지 않습니다)</li><li>프라이빗 가이드 그룹당 ¥10,000 추가</li></ul>
+    <ul class="note" style="padding-left:18px;margin-top:10px;font-size:14px"><li>1인 참가 시 싱글차지 하루 ¥5,000 (같은 날 합류자가 있으면 받지 않습니다)</li><li>프라이빗 가이드 그룹당 하루 ¥10,000 추가</li></ul>
   </div>
-</div>
-<div class="wrap">{OTHERS}<p style="margin-top:16px"><a href="column-kerama.html" style="color:var(--teal-d);font-weight:500">케라마 제도 다이빙 가이드 읽기</a> · <a href="booking.html#day" style="color:var(--teal-d);font-weight:500">하루 일정 보기</a></p></div></section>''')
+</div></section>
+<section class="band plan" id="kerama"><div class="wrap art0">
+  <h2>케라마 제도 보트 다이빙</h2>
+  <p>케라마 제도는 오키나와 본섬에서 서쪽으로 약 40km 떨어진 해상국립공원으로, 나하 항구에서 보트로 약 1시간 거리입니다. 초보자에게 맞는 잔잔한 포인트부터 상급자용 드리프트·지형 포인트까지 있어, 그날 일행의 레벨과 날씨에 맞춰 포인트를 고릅니다. 연중 다이빙이 가능하며 흰동가리와 바다거북을 만날 확률이 높습니다.</p>
+  <h3>보트 시설</h3>
+  <ul><li>케라마 다이빙 보트에는 화장실, 민물 샤워, 탈의 공간, 개인 짐 보관 장소, 식수가 있고, 겨울에는 컵라면용 뜨거운 물도 준비되어 있습니다. 사용한 물이 바다로 흘러가므로 샴푸류는 쓸 수 없습니다. 개인 짐의 분실·도난은 책임질 수 없으니 귀중품은 각자 잘 챙겨 주십시오.</li><li>보트에서 3회 다이빙 후 항구로 돌아오며, 중도 하선은 할 수 없습니다. 점심은 보트에서 먹습니다.</li><li>나하 항구에서 약 1시간 이동하므로 멀미가 걱정되시면 멀미약을 미리 준비해 주십시오.</li><li>겨울에는 보트코트와 추가 웻슈트를 무료로 제공합니다.</li></ul>
+  <h3>오랜만에 다이빙하시는 분</h3>
+  <p>예약 양식에 마지막 다이빙 시기와 로그 수를 적어 주시면 그에 맞춰 포인트와 진행 방식을 준비합니다.</p>
+  <p style="margin-top:16px"><a href="column-kerama.html" style="color:var(--teal-d);font-weight:500">케라마 제도 다이빙 가이드 읽기</a> · <a href="booking.html#day" style="color:var(--teal-d);font-weight:500">하루 일정 보기</a></p>
+</div></section>
+<section class="band special" id="regions"><div class="wrap">
+  <div class="head"><span class="eb">SPECIAL TOUR · OKINAWA MAIN ISLAND</span><h2>특별 투어 지역: 만자, 나키진·모토부, 에몬즈, 헤도</h2><p class="sp-badge">2일 이상 다이빙하시는 분, 재방문 손님 전용</p><p>플레어다이브의 본섬 지역 다이빙은 2일 이상 다이빙하시는 분과 재방문 손님께 따로 안내합니다. 일정과 레벨, 로그 수를 카카오톡으로 알려 주시면 그날 바다에 맞는 지역을 안내해 드립니다. 날씨와 일행의 경험에 맞추어 최적의 포인트로 안내합니다.</p></div>
+  {regtable}
+  <ul class="regs">{regcards}</ul>
+  <p class="note">본섬 다이빙은 포인트 근처 항구까지 차로 이동하며, 매 다이빙 후 항구로 돌아옵니다. 샤워는 현지 샵이나 항구 시설을, 환복은 간이 탈의실(텐트)을 이용합니다.</p>
+</div></section>''',ld=[offer_ld('케라마 제도 펀다이빙 보트 3회',25000,'오픈워터 이상, 2명 기준(1명은 싱글차지 ¥5,000). 다이빙 보험, 탱크·웨이트, 승선료, 나하 숙소 픽업·드롭, 수중 사진 포함','tour-fun.html')])
 
-sub('tour-padi.html','오키나와 PADI 라이센스 강습 · 오픈워터 3일 - 플레어다이브','PADI 오픈워터 3일 99,000엔, 수영장과 비치에서 한국어로 진행. 어드밴스드, 레스큐, EFR 과정 안내.',
- 'PADI 라이센스 강습','전 과정 한국어로 진행합니다. IDC Staff Instructor로서 강사 과정도 상담 가능합니다.',f'''
+OW_SKILLS=['스노클링 300m 또는 10분간 수영·떠 있기','스쿠버 장비 조립과 해체','수중·수면에서 장비와 웨이트를 벗고 다시 착용','마스크와 호흡기에 들어간 물 빼기','공기 잔량 관리와 공기 고갈 상황 대처','비상 수영 상승(CESA)','수중 부력 조절','수중 컴퍼스를 이용한 항법','호흡기 트러블과 다리 쥐 대처, 지친 다이버 끌기','다이빙 후 로그 작성과 복습']
+padi_incl='<div class="scroll"><table class="ptab"><thead><tr><th>항목</th><th>오픈워터</th><th>어드밴스드</th><th>레스큐</th><th>EFR</th></tr></thead><tbody>'+''.join(f'<tr><td>{a}</td>'+''.join(f'<td>{x}</td>' for x in xs)+'</tr>' for a,xs in [
+ ('온라인 교재 (PADI eLearning)',['포함']*4),('라이센스 발급비',['포함']*4),('교육비',['포함']*4),('장비 렌탈',['포함','포함','포함','–']),
+ ('나하 숙소 픽업·드롭',['포함']*4),('보트 승선료',['–','1일 포함','비치 진행 (보트 변경 시 1일 ¥7,500)','–']),('다이빙 보험',['포함','포함','포함','–']),('식사·음료',['별도']*4)])+'</tbody></table></div>'
+sub('tour-padi.html','오키나와 PADI 오픈워터 자격증 2일 65,000엔 · 한국어 강습 - 플레어다이브','오키나와 PADI 오픈워터 2일 65,000엔(수영장·비치), 어드밴스드 2일 78,000엔, 레스큐 2일 87,000엔, EFR 20,000엔. eLearning 교재·발급비·장비·나하 픽업 포함, 전 과정 한국어.',
+ 'PADI 라이센스 강습','플레어다이브의 PADI 강습은 IDC Staff Instructor 유병길과 함께하는 팀이 전 과정 한국어로 진행합니다. 오픈워터 다이버 과정은 2일, 1인 65,000엔이며 온라인 교재, 라이센스 발급비, 장비 렌탈, 나하 숙소 픽업·드롭이 포함됩니다.',f'''
 <section class="band"><div class="wrap">
+  {glance([('오픈워터','2일 · ¥65,000 · 수영장과 비치'),('어드밴스드','2일 · ¥78,000 · 어드벤처 다이브 5회 (1일 보트 승선료 포함)'),('레스큐','2일 · ¥87,000 · EFR 이수 필요'),('EFR (응급처치)','반나절 · ¥20,000 · 누구나 참가'),('진행','전 과정 한국어. 오픈워터는 2명부터 (1명이면 싱글차지 코스당 ¥10,000)'),('공통 포함','PADI eLearning 교재, 라이센스 발급비, 교육비, 나하 숙소 픽업·드롭')])}
   <div class="scroll"><table class="ptab"><thead><tr><th>강습</th><th class="n">기간</th><th>다이빙</th><th class="y">요금</th></tr></thead><tbody>{padi}</tbody></table></div>
-  <p class="note" style="margin-top:12px">오픈워터 과정은 수영장과 비치에서 진행합니다. 스페셜티 코스와 패키지 구성은 문의해 주십시오.</p>
-</div></section>''')
+  <p class="note" style="margin-top:12px">스페셜티 코스와 패키지 구성은 문의해 주십시오. 체험다이빙은 진행하지 않습니다.</p>
+</div></section>
+<section class="band plan" id="ow"><div class="wrap art0">
+  <h2>PADI 오픈워터 다이버 (2일, ¥65,000)</h2>
+  <p>PADI 오픈워터 다이버는 처음 스쿠버다이빙을 배우는 분을 위한 입문 자격으로, 수료하면 버디와 함께 최대 수심 18m까지 전 세계에서 다이빙할 수 있습니다. 플레어다이브의 오픈워터 과정은 2일 동안 수영장과 비치에서 진행합니다. 2일차를 보트 다이빙으로 바꾸면 1인 ¥7,500이 추가됩니다.</p>
+  <h3>과정 구성</h3>
+  <ol><li><b>지식 개발</b> 다이빙 이론과 기본 지식은 PADI eLearning(온라인 교재)으로 미리 공부합니다. 전 섹션과 퀴즈, 최종 시험까지 5~10시간 정도 걸리며, 오키나와에 오기 전에 반드시 마쳐야 합니다. 이론 과정을 마치지 않으면 바다 실습을 시작할 수 없습니다.</li>
+  <li><b>제한 수역 실습</b> 수영장처럼 얕고 안전한 곳에서 장비 사용법과 수중에서 생길 수 있는 문제의 대처 방법을 익힙니다.</li>
+  <li><b>개방 수역 실습</b> 비치에서 배운 스킬을 실제 바다에서 연습하며 독립적인 다이버로서의 기본기를 갖춥니다.</li></ol>
+  <h3>연습하는 스킬</h3>
+  <ul class="cols2">{''.join(f'<li>{x}</li>' for x in OW_SKILLS)}</ul>
+  <h3>참가 조건</h3>
+  <ul><li>2명부터 진행합니다. 1명만 참가하시면 싱글차지 ¥10,000(코스당)이 추가됩니다.</li><li>수영을 못 해도 참가할 수 있습니다. 물을 무서워하시면 미리 상담해 주십시오.</li><li>예약 전에 <a href="health.html">다이버 건강 체크리스트</a>를 꼭 확인해 주십시오.</li></ul>
+  <h3>라이센스 발급</h3>
+  <p>과정을 마치면 바로 라이센스 발급을 신청합니다. 신청용 증명사진(얼굴 전체가 보이는 JPG, 350KB 이하, 짙은 안경·마스크·모자 없이)을 준비해 주십시오. 신청 후 메일로 임시 카드가 오고, 실물 카드는 PADI 재팬이 국제우편으로 보냅니다. PADI 계정의 영문 주소를 동·호수까지 정확히 입력해 두셔야 카드를 제대로 받을 수 있습니다.</p>
+</div></section>
+<section class="band" id="aow"><div class="wrap art0">
+  <h2>PADI 어드밴스드 오픈워터 다이버 (2일, ¥78,000)</h2>
+  <p>PADI 어드밴스드 오픈워터 다이버는 오픈워터 다음 단계 과정으로, 최대 수심 30m까지 활동 범위를 넓힙니다. 오키나와의 에몬즈, 헤도 같은 유명 포인트는 어드밴스드 이상 자격을 요구합니다. 이론 시험은 없으며 eLearning으로 미리 공부하고 현지에서 강사와 복습합니다.</p>
+  <h3>어드벤처 다이브 5회</h3>
+  <ul><li>딥 다이빙</li><li>수중 내비게이션</li><li>피크 퍼포먼스 부력</li><li>피시 아이덴티피케이션</li><li>언더워터 내추럴리스트</li></ul>
+  <h3>일정</h3>
+  <ul><li><b>1일차</b> 비치 다이빙 3회</li><li><b>2일차</b> 보트 다이빙 2회. 원하시면 오후에 펀다이빙 또는 스페셜티 교육 다이빙 1회를 더할 수 있습니다(펀다이빙 1회 ¥5,000).</li></ul>
+  <p>1일차 비치 다이빙을 보트 다이빙으로 바꾸면 1인 하루 ¥7,500이 추가됩니다. 다이빙이 오랜만이라면 첫날은 비치에서 천천히 적응하시길 권합니다.</p>
+  <h3>참가 조건</h3>
+  <ul><li>PADI 오픈워터 다이버 또는 다른 단체의 같은 레벨 자격</li><li>예약 전 다이버 건강 체크리스트 확인</li></ul>
+</div></section>
+<section class="band plan" id="rescue"><div class="wrap art0">
+  <h2>PADI 레스큐 다이버 (2일, ¥87,000)</h2>
+  <p>PADI 레스큐 다이버는 자신과 동료 다이버의 안전을 책임지는 능력을 기르는 과정입니다. 다이빙 중 생길 수 있는 문제를 미리 막고, 비상 상황에서 침착하게 대처하는 방법을 배웁니다.</p>
+  <ol><li><b>이론</b> eLearning으로 구조 원칙, 스트레스 관리, 응급 상황 대처를 미리 공부합니다.</li><li><b>레스큐 스킬 연습</b> 스킬 연습에 맞는 비치에서 구조 기술을 반복합니다.</li><li><b>레스큐 시나리오</b> 실제 상황을 가정한 시나리오로 구조 활동을 이끄는 연습을 합니다.</li></ol>
+  <p>셀프 레스큐, 스트레스를 받는 다이버 알아차리기, 비상 장비 사용, 패닉 다이버 구조, 의식이 없는 다이버 구조를 다룹니다. 비치 다이빙이 기본이며 보트 다이빙으로 바꾸면 하루 승선료 ¥7,500이 추가됩니다.</p>
+  <h3>참가 조건</h3>
+  <ul><li>PADI 어드밴스드 오픈워터 다이버 또는 다른 단체의 같은 레벨 자격</li><li>24개월 이내에 EFR 1차·2차 처치 교육 이수 (함께 수강 가능)</li><li>예약 전 다이버 건강 체크리스트 확인</li></ul>
+</div></section>
+<section class="band" id="efr"><div class="wrap art0">
+  <h2>EFR 응급처치 (반나절, ¥20,000)</h2>
+  <p>EFR(Emergency First Response)은 다이버가 아니어도 누구나 참가할 수 있는 약 4시간 과정입니다. 생명이 위급한 상황의 1차 처치(CPR), 위급하지 않은 부상과 질병의 2차 처치(응급처치), AED(자동 제세동기) 사용법을 이론과 실습으로 배웁니다. 레스큐 다이버 과정의 필수 사전 조건입니다.</p>
+</div></section>
+<section class="band plan" id="incl"><div class="wrap">
+  <h2>강습 포함·불포함 내역</h2>
+  {padi_incl}
+  <p class="note">강습 중에도 안전에 문제가 없다고 판단되면 수중 사진을 무료로 촬영해 드립니다. 일정은 날씨와 해양 상태에 따라 일부 조정될 수 있습니다.</p>
+</div></section>''',ld=[offer_ld(a,v,f'{b} 과정, 한국어 진행','tour-padi.html') for a,b,c,y,v in PADI])
 
-sub('tour-free.html','오키나와 프리다이빙 투어 · 보트 종일 - 플레어다이브','프리다이빙 라이센스 보유자 대상 보트 프리다이빙. 종일 23,000엔, 4명부터. 나하 지역 항구 집합, 케라마 보트 일정과 같습니다.',
- '프리다이빙','숨을 참고 수중으로 직접 내려가는 다이빙입니다. 프리다이빙 라이센스를 가진 분이 대상이며, 보트로 진행합니다.','''
+sub('tour-free.html','오키나와 프리다이빙 투어 · 보트 종일 23,000엔 - 플레어다이브','오키나와 보트 프리다이빙 종일 23,000엔. 프리다이빙 라이센스 보유자 대상, 4명부터, 나하 지역 항구 집합. 다이빙 보험, 웨이트, 승선료, 수중 사진 포함.',
+ '프리다이빙','플레어다이브의 프리다이빙 투어는 프리다이빙 라이센스를 가진 분을 위한 보트 종일 코스로, 1인 23,000엔이며 4명부터 진행합니다. 나하 지역 항구에 직접 집합합니다.','''
 <section class="band"><div class="wrap">
-  <div class="card" style="max-width:640px"><p class="kw" style="color:var(--teal-d);font-weight:500">보트 · 종일</p><p class="pp" style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--navy);padding-bottom:8px"><span>1인</span><b style="font-size:28px;color:var(--navy)">¥23,000</b></p>
-    <p class="note" style="margin-top:10px">반일 코스(1인 ¥18,000)는 별도 문의로 안내합니다.</p></div>
-  <ul class="cond" style="max-width:640px;margin-top:16px"><li><b>인원</b>4명부터 진행</li><li><b>집합</b>나하 지역 항구 (자가집합)</li><li><b>대상</b>프리다이빙 라이센스 보유자</li><li><b>일정</b>케라마 펀다이빙과 같습니다 (<a href="booking.html#day" style="color:var(--teal-d)">하루 일정 보기</a>)</li></ul>
-  <p class="inc" style="margin-top:14px"><b>포함</b>다이빙 보험, 웨이트, 승선료, 수중 사진 촬영</p>
+  <div class="card" style="max-width:640px"><p class="kw" style="color:var(--teal-d);font-weight:500">보트 · 종일</p><p class="pp" style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--navy);padding-bottom:8px"><span>1인</span> <b style="font-size:28px;color:var(--navy)">¥23,000</b></p>
+    <p class="note" style="margin-top:10px">반일 코스는 별도로 문의해 주십시오.</p></div>
+  <ul class="cond" style="max-width:640px;margin-top:16px"><li><b>인원</b>4명부터 진행</li><li><b>집합</b>나하 지역 항구 (자가집합)</li><li><b>대상</b>프리다이빙 라이센스 보유자 (단체 불문)</li><li><b>진행</b>펀다이빙만 진행합니다. 강습과 수심 트레이닝용 고정 부이 설치는 하지 않습니다.</li><li><b>일정</b>케라마 펀다이빙과 같습니다 (<a href="booking.html#day" style="color:var(--teal-d)">하루 일정 보기</a>)</li></ul>
+  <p class="inc" style="margin-top:14px"><b>포함</b>다이빙 보험, 부이와 웨이트, 승선료, 수중 사진 촬영</p>
   <p class="inc"><b>별도</b>프리다이빙 장비 렌탈 (사전 문의)</p>
   <p class="note" style="margin-top:8px">집합 항구와 시간은 예약 확정 후 안내해 드립니다. 일정은 대략적인 기준이며, 현지 상황에 따라 일부 변경될 수 있습니다.</p>
-</div></section>''')
+</div></section>''',ld=[offer_ld('보트 프리다이빙 종일',23000,'프리다이빙 라이센스 보유자, 4명부터','tour-free.html')])
 
-sub('tour-team.html','오키나와 다이빙 팀 투어 (4인 이상) - 플레어다이브','4인 이상 스쿠버·프리다이빙 팀 투어. 단체 할인, 강사 팀 투어 특별가, 일정 맞춤 구성.',
- '팀 투어 (4인 이상)','동호회, 강사가 인솔하는 팀, 지인 모임을 위한 맞춤 일정입니다.','''
+sub('tour-team.html','오키나와 다이빙 팀 투어 (4인 이상) · 동호회·강사 인솔 - 플레어다이브','4인 이상 스쿠버·프리다이빙 팀 투어. 단체 할인, 강사 팀 투어 특별가, 본섬 지역 포함 일정 맞춤 구성. 인원·날짜·레벨을 알려 주시면 일정과 요금을 보내 드립니다.',
+ '팀 투어 (4인 이상)','플레어다이브의 팀 투어는 4명 이상의 동호회, 강사가 인솔하는 팀, 지인 모임을 위한 맞춤 일정입니다. 스쿠버와 프리다이빙 모두 가능하며 단체 요금을 적용합니다.','''
 <section class="band"><div class="wrap">
   <ul class="pts">
-    <li><b>스쿠버·프리다이빙 모두 가능</b><span>팀의 레벨과 목적에 맞춰 지역, 보트, 다이빙 횟수를 정합니다.</span></li>
-    <li><b>단체 할인</b><span>4인 이상 팀에는 단체 요금을 적용합니다.</span></li>
-    <li><b>강사 팀 투어 특별가</b><span>강사가 직접 인솔하는 팀에는 별도 요금을 안내합니다.</span></li>
-    <li><b>본섬 지역 포함 구성</b><span>2일 이상 일정이면 만자, 나키진·모토부, 에몬즈, 헤도 등 본섬 지역도 함께 구성할 수 있습니다.</span></li>
+    <li><b>스쿠버·프리다이빙 모두 가능</b> <span>팀의 레벨과 목적에 맞춰 지역, 보트, 다이빙 횟수를 정합니다.</span></li>
+    <li><b>단체 할인</b> <span>4인 이상 팀에는 단체 요금을 적용합니다.</span></li>
+    <li><b>강사 팀 투어 특별가</b> <span>강사가 직접 인솔하는 팀에는 별도 요금을 안내합니다.</span></li>
+    <li><b>보트 차터</b> <span>15명 이상 팀은 보트 차터를 문의하실 수 있습니다.</span></li>
+    <li><b>본섬 지역 포함 구성</b> <span>2일 이상 일정이면 만자, 나키진·모토부, 에몬즈, 헤도 등 본섬 지역도 함께 구성할 수 있습니다.</span></li>
   </ul>
-  <p class="note" style="margin-top:16px">인원, 날짜, 레벨, 원하는 지역을 알려 주시면 일정과 요금을 정리해 보내 드립니다.</p>
+  <h2 style="margin-top:32px">견적 요청 시 알려 주실 내용</h2>
+  <ul class="note" style="padding-left:18px;display:grid;gap:4px"><li>인원과 날짜 (도착일·출국일)</li><li>참가자별 레벨과 로그 수, 마지막 다이빙 시기</li><li>스쿠버·프리다이빙 구분과 원하는 지역</li><li>강사 인솔 여부</li><li>장비 렌탈 인원</li><li>숙소 위치</li></ul>
+  <p class="note" style="margin-top:16px">팀 투어는 단체 할인이 들어가 신용카드 결제를 받지 않습니다. 엔화 현금 또는 한국 계좌 이체로 지불해 주십시오.</p>
 </div></section>''')

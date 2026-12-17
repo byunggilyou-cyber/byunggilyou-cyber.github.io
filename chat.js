@@ -4,7 +4,7 @@
   window.__flareChat = true;
 
   var API = '/api/chat';
-  var KAKAO = 'http://pf.kakao.com/_zFlZd/chat';
+  var KAKAO = 'https://pf.kakao.com/_zFlZd/chat';
   var STORE = 'flare-chat-v1';
   var MAX_KEEP = 30;
   var HELLO = '플레어다이브 AI 상담입니다. 가격, 공석, 픽업, 준비물 등을 물어보십시오. 예약 확정은 강사가 카카오톡으로 직접 안내합니다.';

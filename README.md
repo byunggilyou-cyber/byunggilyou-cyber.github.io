@@ -14,3 +14,22 @@
 - 답변 자료: `worker/knowledge.js`는 홈페이지 본문과 FAQ에서 자동으로 만듭니다. 가격·규정·FAQ를 바꾼 뒤에는 `python3 tools/bot_knowledge.py`를 다시 실행해 함께 올려 주십시오.
 - 공석 질문은 공석 달력 자료(`avail-sample.json`)를 읽습니다. 견본 자료일 때는 카카오톡 확인을 안내합니다.
 - GitHub Pages 미리보기 주소에서는 상담봇 서버가 없어 "준비 중" 안내만 나옵니다.
+
+## 고치는 방법 (검색·공유 설정 포함)
+
+- 페이지 글은 `tools/` 안의 파이썬 파일에서 만듭니다. 고친 뒤 `python3 tools/build.py` → `python3 tools/bot_knowledge.py` 순서로 실행하고 올립니다.
+  - 메인·가격·예약·소개·FAQ: `tools/pages_main.py`, 투어: `tools/tours.py`, 칼럼: `tools/columns.py`, 환불·건강·사업자 정보: `tools/policy.py`
+  - FAQ 원본: `tools/faq_data.py` (faq.html, 메인 FAQ, 상담봇 자료가 모두 여기서 나옵니다)
+  - 검색·공유 설정, 옛 주소 이동 표: `tools/seo.py`
+- 주소는 `.html` 없이 씁니다(`/about`, `/tour-fun`). `about.html`처럼 들어오면 정식 주소로 301 이동합니다.
+- `/sitemap.xml`, `/rss.xml`, `/llms.txt`는 `worker/site-files.js`(자동 생성)를 Workers가 바로 돌려줍니다.
+- 옛 flaredive.com 주소(WordPress·Shopify)는 `worker/index.js`가 새 주소로 301 이동시킵니다.
+
+## flaredive.com 정식 이전하는 날
+
+1. `tools/seo.py`에서 `LAUNCH = True`로 바꾸고, 서치 콘솔·네이버 소유 확인 값을 `VERIFY`에 넣습니다.
+2. `python3 tools/build.py && python3 tools/bot_knowledge.py` 실행 후 올립니다.
+   - 모든 페이지의 noindex가 빠지고, robots.txt가 검색엔진·AI·카카오톡 봇을 허용하며 sitemap을 알립니다.
+   - workers.dev·www 주소로 오면 flaredive.com 같은 경로로 301 이동합니다.
+3. Cloudflare에서 flaredive.com을 이 Worker의 사용자 지정 도메인으로 연결합니다.
+4. 구글 서치 콘솔·네이버 서치어드바이저에 `https://flaredive.com/sitemap.xml`, `https://flaredive.com/rss.xml`을 제출합니다.
