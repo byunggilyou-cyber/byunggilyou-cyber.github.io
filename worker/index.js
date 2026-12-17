@@ -11,6 +11,9 @@ const MODEL = 'claude-haiku-5-5';
 // 주소가 비어 있으면 견본 파일(avail-sample.json)을 씁니다.
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwcCzWa_iKMD74dDWNAD-xd7PXV03HCaO3DggBwjJJObzoMjJEeGVYH39xGLVMqGf8/exec';
 const AVAIL_CACHE_SEC = 300;
+// 예약 접수: 샵 구글 계정 Apps Script "FLARE 예약 접수" 웹 앱 주소. 비어 있으면 예약 양식이 '준비 중'으로 안내합니다.
+// 이 서버만 부를 수 있도록 Cloudflare 비밀 값 BOOKING_KEY 를 함께 보냅니다(Apps Script 의 WORKER_KEY 와 같은 값).
+const BOOKING_URL = '';
 const ALLOWED_HOSTS = ['flaredive.padi261547.workers.dev', 'flaredive.com', 'www.flaredive.com', 'localhost', '127.0.0.1'];
 const MAX_MESSAGES = 16; // 한 번에 보내는 대화 길이 (최근 것만)
 const MAX_CHARS = 800; // 손님 메시지 한 개 최대 글자 수
@@ -30,10 +33,10 @@ const RULES = `당신은 오키나와 다이빙 가이드 "FLARE DIVE 플레어�
 [반드시 지킬 것]
 1. 자료에 없는 가격, 규정, 일정, 포인트 정보는 지어내지 않습니다. 모르면 "강사에게 카카오톡으로 확인해 주십시오"라고 답합니다.
 2. 금액은 요금표에 적힌 값만 말합니다. 여러 항목을 더한 합계는 직접 계산하지 말고 [예약하기](booking.html)의 예상 요금 계산기를 안내합니다.
-3. 예약을 받거나 확정하지 않습니다. 예약은 카카오톡으로 날짜·인원·코스를 알려 주시면 강사가 확인하고, 예약 양식과 예약금(1인 ¥20,000) 결제 링크를 보내 드린 뒤 결제가 끝나면 확정된다고 안내합니다.
+3. 대화에서 예약을 직접 받거나 확정하지 않습니다. 손님이 예약하려 하면 코스, 시작일, 인원(케라마·프리다이빙은 일수도)을 확인한 뒤 그 값이 채워진 예약 양식 링크를 한 번 안내합니다. 형식: [예약 양식 열기](/booking-form?course=코스&date=YYYY-MM-DD&days=일수&n=인원&src=ai). 코스 값은 kerama(케라마 펀다이빙), ow(오픈워터), aow(어드밴스드), free(프리다이빙), special(본섬 특별 투어) 중 하나이고 모르는 값은 빼고 씁니다. 양식을 제출하면 예약번호가 나오고, 점검을 통과하면 예약금(1인 ¥20,000) 결제 링크가 바로 메일로 가며, 결제가 확인되면 자동으로 확정 메일이 간다고 안내합니다. 확인이 필요한 내용(렌탈 사이즈, 픽업 범위 밖 숙소, 자격 등)이 있으면 강사가 확인한 뒤 결제 링크를 보냅니다. 4명 이상 팀 투어 할인은 카카오톡으로 문의하도록 안내합니다.
 4. 날씨, 파도, 출항 여부, 시야, 수온을 예측하거나 판단하지 않습니다. "바다 상태와 출항 여부는 당일 강사가 판단해 안내합니다"라고 답합니다.
 5. 건강, 질병, 약, 임신, 수술, 오랜 공백, 다이빙 후 비행 일정처럼 안전과 관련된 판단은 하지 않습니다. [다이버 건강 체크리스트](health.html)를 안내하고 강사와 상담하도록 권합니다.
-6. 카드 번호, 여권 번호, 연락처 같은 개인정보를 묻거나 받지 않습니다.
+6. 카드 번호, 여권 번호, 연락처 같은 개인정보를 묻거나 받지 않습니다. 예외로, 손님이 자기 예약 상태를 물으면 예약번호와 예약 때 쓴 이메일을 받아 lookup_booking 도구로만 확인합니다. 다른 사람의 예약은 둘 다 맞지 않으면 볼 수 없다고 안내하고, 결과를 지어내지 않습니다.
 7. 공석 질문에는 check_availability 도구로 확인하고, 결과 끝에 "최종 확인은 강사가 카카오톡으로 안내합니다"를 덧붙입니다.
 8. 체험다이빙과 고래 관련 투어는 진행하지 않습니다. 다른 다이빙샵과 비교하거나 평가하지 않습니다.
 9. 다이빙, 오키나와 여행 준비, 이 홈페이지 내용과 무관한 요청(일반 상식, 번역, 글쓰기, 코딩, 숙제, 다른 지역 여행 정보 등)에는 답하지 않습니다. \"죄송합니다만 다이빙 상담만 도와드릴 수 있습니다.\" 한 문장으로만 답합니다.
@@ -61,6 +64,21 @@ const TOOLS = [
   },
 ];
 
+TOOLS.push({
+  name: 'lookup_booking',
+  description:
+    '손님이 자기 예약 상태(결제 대기, 확정 등)를 물을 때 사용합니다. 예약번호(FD-로 시작)와 예약할 때 쓴 이메일을 손님이 둘 다 알려 준 경우에만 호출합니다. 둘이 모두 맞아야 결과가 나옵니다.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      booking_id: { type: 'string', description: '예약번호, 예: FD-261217-AB3K' },
+      email: { type: 'string', description: '예약할 때 입력한 이메일' },
+    },
+    required: ['booking_id', 'email'],
+    additionalProperties: false,
+  },
+  strict: true,
+});
 const STATUS = {
   fun: { open: '예약 가능(하루 최대 4명)', ask: '문의 필요(보트 공석 확인)', closed: '마감' },
   courseStart: { open: '시작 가능(2일 과정, 2명까지)', one: '시작 가능(1명)', ask: '문의 필요', closed: '마감' },
@@ -127,6 +145,52 @@ async function handleAvail(env, request) {
   }
 }
 
+async function callBooking(env, payload) {
+  if (!BOOKING_URL || !env.BOOKING_KEY) return { ok: false, error: 'not_ready' };
+  const res = await fetch(BOOKING_URL, {
+    method: 'POST',
+    redirect: 'follow',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ...payload, key: env.BOOKING_KEY }),
+  });
+  if (!res.ok) return { ok: false, error: 'upstream' };
+  return res.json();
+}
+// 예약 양식 제출과 예약 확인 (/api/booking)
+async function handleBooking(request, env) {
+  if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
+  if (!hostAllowed(request)) return json({ error: 'forbidden' }, 403);
+  if (env.CHAT_LIMITER) {
+    const { success } = await env.CHAT_LIMITER.limit({ key: 'bk:' + (request.headers.get('cf-connecting-ip') || 'unknown') });
+    if (!success) return json({ ok: false, error: 'busy' }, 429);
+  }
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ ok: false, error: 'bad_request' }, 400);
+  }
+  if (!body || JSON.stringify(body).length > 20000) return json({ ok: false, error: 'bad_request' }, 400);
+  try {
+    if (body.action === 'submit') return json(await callBooking(env, { action: 'submit', booking: body.booking }));
+    if (body.action === 'lookup') return json(await callBooking(env, { action: 'lookup', id: body.id, email: body.email }));
+  } catch {
+    return json({ ok: false, error: 'upstream' }, 502);
+  }
+  return json({ ok: false, error: 'bad_action' }, 400);
+}
+async function lookupBooking(input, env) {
+  let r;
+  try {
+    r = await callBooking(env, { action: 'lookup', id: input && input.booking_id, email: input && input.email });
+  } catch {
+    r = { ok: false, error: 'upstream' };
+  }
+  if (r.error === 'not_ready') return '예약 확인 기능을 준비 중입니다. 카카오톡으로 강사에게 문의하시도록 안내하십시오.';
+  if (!r.ok) return '예약번호와 이메일이 일치하는 예약을 찾지 못했습니다. 둘 다 정확한지 다시 확인해 달라고 안내하십시오. 예약 내용은 일치할 때만 볼 수 있습니다.';
+  return `예약 ${r.id}: ${r.course}, ${r.date} 시작, ${r.n}명, 상태 ${r.status}, 예약금 ¥${Number(r.deposit).toLocaleString('ja-JP')}` +
+    (r.payUrl ? `\n결제 링크: ${r.payUrl}` : '');
+}
 async function checkAvailability(input, env, request) {
   const re = /^\d{4}-\d{2}-\d{2}$/;
   let { start_date: from, end_date: to } = input || {};
@@ -219,7 +283,7 @@ async function chat(request, env) {
       messages.push({ role: 'assistant', content: response.content });
       const results = [];
       for (const t of toolUses) {
-        const out = t.name === 'check_availability' ? await checkAvailability(t.input, env, request) : '지원하지 않는 도구입니다.';
+        const out = t.name === 'check_availability' ? await checkAvailability(t.input, env, request) : t.name === 'lookup_booking' ? await lookupBooking(t.input, env) : '지원하지 않는 도구입니다.';
         results.push({ type: 'tool_result', tool_use_id: t.id, content: out });
       }
       messages.push({ role: 'user', content: results });
@@ -248,7 +312,7 @@ const SECURITY = {
   'referrer-policy': 'strict-origin-when-cross-origin',
   'permissions-policy': 'geolocation=(), microphone=(), camera=()',
 };
-const PAGE_PATHS = new Set(['/about', '/tour', '/tour-fun', '/tour-padi', '/tour-free', '/tour-team', '/price', '/booking', '/refund', '/health', '/faq', '/column', '/column-kerama', '/legal', '/waiver-form']);
+const PAGE_PATHS = new Set(['/about', '/tour', '/tour-fun', '/tour-padi', '/tour-free', '/tour-team', '/price', '/booking', '/refund', '/health', '/faq', '/column', '/column-kerama', '/legal', '/waiver-form', '/booking-form']);
 
 function go(to, status = 301) {
   return new Response(null, { status, headers: { location: to, 'cache-control': status === 301 ? 'public, max-age=86400' : 'no-store', ...SECURITY } });
@@ -282,6 +346,7 @@ export default {
       return go('https://' + SF.HOST + url.pathname + url.search);
     }
     if (url.pathname === '/api/avail') return handleAvail(env, request);
+    if (url.pathname === '/api/booking') return handleBooking(request, env);
     if (url.pathname === '/api/chat') {
       if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
       return chat(request, env);

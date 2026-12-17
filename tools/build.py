@@ -416,6 +416,7 @@ exec(open(S+'pages_main.py').read())
 exec(open(S+'columns.py').read())
 exec(open(S+'tours.py').read())
 exec(open(S+'policy.py').read())
+exec(open(S+'bookform.py').read())
 
 # ---------- 404: 없는 주소로 왔을 때 (Cloudflare가 404 상태로 보여 줌, 검색 제외)
 nf=f'''<div class="pt"><div class="wrap"><h1>페이지를 찾을 수 없습니다</h1><p>주소가 바뀌었거나 없어진 페이지입니다. 아래에서 원하시는 안내를 골라 주십시오.</p></div></div>
