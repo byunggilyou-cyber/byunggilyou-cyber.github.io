@@ -7,7 +7,7 @@
   var KAKAO = 'https://pf.kakao.com/_zFlZd/chat';
   var STORE = 'flare-chat-v1';
   var MAX_KEEP = 30;
-  var HELLO = '플레어다이브 AI 상담입니다. 가격, 공석, 픽업, 준비물 등을 물어보십시오. 예약 확정은 강사가 카카오톡으로 직접 안내합니다.';
+  var HELLO = '플레어다이브 AI 상담입니다. 24시간 공석 확인, 요금 계산, 예약 방법, 픽업과 준비물을 안내합니다. 예약 확정은 강사가 카카오톡으로 직접 안내합니다.';
   var CHIPS = ['케라마 투어 요금', '초보도 참가할 수 있나요?', '픽업은 어디서 하나요?', '이번 달 공석'];
   var ERR = {
     not_configured: 'AI 상담을 준비하고 있습니다. 카카오톡으로 강사에게 문의해 주십시오.',
@@ -185,7 +185,7 @@
     root = document.createElement('div');
     root.className = 'fc';
     root.innerHTML =
-      '<button type="button" class="fc-launch" aria-haspopup="dialog">' + ICON + 'AI 상담<span class="dot" aria-hidden="true"></span></button>' +
+      '<button type="button" class="fc-launch" aria-haspopup="dialog">' + ICON + 'AI 상담 · 공석 확인<span class="dot" aria-hidden="true"></span></button>' +
       '<section class="fc-panel" role="dialog" aria-modal="false" aria-label="AI 상담">' +
         '<div class="fc-hd"><div><b>AI 상담</b><small>가격·공석·준비물을 안내합니다. 예약 확정은 강사가 직접 합니다.</small></div><button type="button" class="fc-x" aria-label="닫기">×</button></div>' +
         '<div class="fc-log" aria-live="polite"></div>' +
@@ -209,6 +209,15 @@
     });
     panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
     if (/[?&]chat=1\b/.test(location.search)) open();
+    // 페이지 안의 'AI 상담' 버튼(data-chat): 창을 열고, 질문이 적혀 있으면 바로 물어봅니다.
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-chat]');
+      if (!b) return;
+      e.preventDefault();
+      open();
+      var q = b.getAttribute('data-chat');
+      if (q) ask(q);
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);

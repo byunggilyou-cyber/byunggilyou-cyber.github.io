@@ -32,9 +32,9 @@ open(OUT+'faq-data.js','w').write('// 자동 생성: tools/faq_data.py 를 고�
 ORG_LD={"@context":"https://schema.org","@graph":[{**BUSINESS,**BUSINESS_EXTRA},PERSON]}
 KER=[p for p in PRICES if p[0]=='케라마 제도'][0]
 COND=f'<ul class="cond"><li><b>다이빙</b>보트 3회</li><li><b>레벨</b>{KER[6]}</li><li><b>인원</b>2명 기준 (1명은 싱글차지 ¥5,000)</li><li><b>일정</b>07:00 픽업 → 15:30 드롭</li></ul>'
-INC_LINE='<p class="inc"><b>포함</b>다이빙 보험, 탱크·웨이트, 승선료, 나하 숙소 픽업·드롭, 수중 사진 촬영</p><p class="inc"><b>별도</b>장비 렌탈 (풀렌탈 ¥5,000, 2일차부터 ¥3,500), 식사</p>'
+INC_LINE='<p class="inc"><b>포함</b>탱크·웨이트, 승선료, 나하 숙소 픽업·드롭, 수중 사진 촬영</p><p class="inc"><b>별도</b>장비 렌탈 (풀렌탈 ¥5,000, 2일차부터 ¥3,500), 식사</p>'
 KPH=['kerama1','kerama2','kerama3']
-SPOT_BTN=f'<button class="sp" type="button" data-i="0"><img src="img/spots/{sp(KPH[0])}" alt="케라마 제도 수중 사진" width="612" height="409" loading="lazy"><span class="t"><h3>케라마 제도</h3><p>초보부터 상급자까지 가장 추천하는 해상국립공원. 나하 항구에서 보트로 약 1시간.</p><span class="more">사진 {len(KPH)}장 보기</span></span></button>'
+SPOT_BTN=f'<button class="sp" type="button" data-i="0"><img src="img/spots/{sp(KPH[0])}" alt="케라마 제도 수중 사진" width="612" height="409" loading="lazy"><span class="t"><h3>케라마 제도</h3><span class="more">사진 {len(KPH)}장 보기</span></span></button>'
 SPOTJS="""const S=[{n:'케라마 제도',ph:"""+json.dumps([sp(x) for x in KPH])+"""}];
 const lb=$('lb'),rail=$('lb-rail');let cur=0,cnt=0,last=null;
 const show=()=>{$('lb-n').textContent=`${cur+1} / ${cnt}`;};
@@ -48,10 +48,23 @@ document.addEventListener('keydown',e=>{if(lb.hidden)return;if(e.key==='Escape')
 LB='<div class="lb" id="lb" role="dialog" aria-modal="true" aria-labelledby="lb-t" hidden><div class="bar"><h3 id="lb-t">사진</h3><button class="x" id="lb-x" aria-label="닫기">×</button></div><div class="rail" id="lb-rail"></div><div class="nav"><button id="lb-p" aria-label="이전 사진">‹</button><span id="lb-n"></span><button id="lb-nx" aria-label="다음 사진">›</button></div></div>'
 
 # ---------- index
-WHY=[('유병길 강사와 함께하는 팀','대표강사 유병길이 예약 상담과 일정 조율을 직접 맡고, 유병길 강사와 함께하는 팀이 바닷속을 안내합니다. 소규모로만 진행합니다.'),
- ('확인할 수 있는 자격',f'PADI IDC Staff Instructor #261547, 일본 국가자격 잠수사(潜水士)를 보유하고 있습니다. 강사 번호는 PADI 공식 사이트에서 조회할 수 있습니다.'),
- ('나하 숙소 픽업·드롭','나하 국제거리 주변 숙소에서 아침에 출발하고 다이빙 후 숙소까지 모셔다 드립니다. 렌터카가 없어도 됩니다.'),
- ('보험·수중 사진 포함','케라마 펀다이빙 요금에 다이빙 보험, 탱크·웨이트, 승선료, 수중 사진 촬영이 포함되어 있습니다.')]
+WHY=[('공인 자격을 갖춘 전문 강사','PADI IDC Staff Instructor #261547<br>일본 국가자격 잠수사'),
+ ('소규모 팀 안내','유병길 강사와 함께하는 팀<br>상담·일정은 대표강사가 직접'),
+ ('나하 숙소 픽업·드롭','국제거리 주변 숙소<br>렌터카 없이 참가'),
+ ('수중 사진 무료','탱크·웨이트·승선료 포함<br>사진은 투어 후 전달')]
+# 케라마 제도의 장점 (메인 가격 구역에 표시)
+KSTR=[('해상국립공원','2014년 국립공원으로 지정된 바다. 산호초가 잘 보존되어 있습니다.'),
+ ('케라마 블루','맑은 날 시야가 20~30m에 이르는 투명한 바다입니다.'),
+ ('바다거북','바다거북과 흰동가리를 만날 확률이 높습니다.'),
+ ('다양한 지형','산호 군락부터 아치·동굴 지형까지 포인트가 다양합니다.'),
+ ('초보부터 상급자까지','잔잔한 만부터 드리프트 포인트까지 레벨에 맞춰 고릅니다.'),
+ ('나하에서 보트 1시간','숙소 픽업 후 나하 항구에서 바로 출항합니다.')]
+KSTR_HTML='<ul class="kstr">'+''.join(f'<li><b>{a}</b><span>{b}</span></li>' for a,b in KSTR)+'</ul>'
+AI_BAND=f'''<section class="aib" aria-labelledby="aib-h"><div class="wrap">
+  <div class="aib-t"><span class="aib-badge">24시간</span><h2 id="aib-h">AI 상담으로 바로 확인하십시오</h2><p>공석 확인, 요금 계산, 예약 방법을 밤에도 바로 안내합니다. 강사가 바다에 있는 낮 시간에도 기다리지 않으셔도 됩니다.</p></div>
+  <div class="aib-c"><button type="button" class="btn aib-go" data-chat="">AI 상담 시작하기</button>
+  <div class="aib-q"><button type="button" data-chat="이번 달 펀다이빙 공석이 있나요?">이번 달 공석</button><button type="button" data-chat="2명이 케라마 2일, 풀렌탈이면 얼마인가요?">요금 계산</button><button type="button" data-chat="예약은 어떻게 하나요?">예약 방법</button></div></div>
+</div></section>'''
 FIT=[('라이센스가 없는 분','PADI 오픈워터 과정','2일 · ¥65,000 · 수영장과 비치에서 한국어로 진행. 체험다이빙은 진행하지 않습니다.','tour-padi.html'),
  ('라이센스가 있는 분','케라마 제도 펀다이빙','보트 3회 · ¥25,000 · 오픈워터 이상, 2명 기준','tour-fun.html'),
  ('프리다이빙 라이센스가 있는 분','프리다이빙 보트 종일','¥23,000 · 4명부터 진행','tour-free.html'),
@@ -78,13 +91,15 @@ idx=f'''<section class="hero">
     <div class="cta">{KB('카카오톡 문의하기',' big')}<a class="tlink" href="booking.html#avail">공석 달력 보기</a><a class="tlink" href="#price">요금과 조건 보기</a></div>
   </div>
 </section>
+{AI_BAND}
 <section class="band sec why4" aria-labelledby="why-h"><div class="wrap">
   <h2 id="why-h" class="vh">플레어다이브를 고르는 이유</h2>
   <ul class="w4">{''.join(f'<li><b>{t}</b> <span>{d}</span></li>' for t,d in WHY)}</ul>
 </div></section>
 
 <section class="band sec plan" id="price"><div class="wrap">
-  <div class="head"><span class="eb">FUN DIVING</span><h2>케라마 제도 펀다이빙</h2><p>플레어다이브의 케라마 제도 펀다이빙은 오픈워터 이상 다이버를 위한 보트 3회 다이빙으로, 1인 25,000엔에 다이빙 보험과 나하 숙소 픽업·드롭이 포함됩니다. 케라마 제도는 나하 항구에서 보트로 약 1시간 거리의 해상국립공원입니다.</p></div>
+  <div class="head"><span class="eb">FUN DIVING</span><h2>케라마 제도 펀다이빙</h2><p>오키나와에서 가장 추천하는 바다입니다. 오픈워터 이상이면 누구나 참가할 수 있습니다.</p></div>
+  {KSTR_HTML}
   <div class="prod">
     <div class="spots one" id="spot-list">{SPOT_BTN}</div>
     <div class="card pbox">
@@ -108,9 +123,10 @@ idx=f'''<section class="hero">
   <div class="why">
   <figure><img src="img/okinawa-dive-instructor-you-byunggil.jpg" alt="보트 위의 유병길 강사" width="428" height="576" loading="lazy"><figcaption>대표강사 유병길 · PADI IDC Staff Instructor #261547</figcaption></figure>
   <div>
-    <h2>바다에서 가장 믿을 수 있는 강사이고자 합니다</h2>
-    <p class="lead">2009년 프로 라이센스를 취득했고, 2015년부터 오키나와에서 다이빙 가이드로 일하고 있습니다. 영국 다이빙 잡지 Dive Magazine에 수중 사진가로 소개되었습니다.</p>
+    <h2>다이빙 교육과 가이드를 전문으로 하는 강사입니다</h2>
+    <p class="lead">2009년 프로 라이센스를 취득했고, 2015년부터 오키나와 바다를 안내하고 있습니다. 처음 바다를 만나는 분께는 꼼꼼하고 친절하게 가르치고, 다시 찾아 주시는 분께는 더 좋은 바다를 안내합니다. 플레어다이브는 많은 단골손님 덕분에 운영되는 센터입니다.</p>
     <ul class="pts" style="grid-template-columns:minmax(0,1fr)">
+      <li><b>다시 찾는 센터</b> <span>오키나와를 다시 찾을 때 안심하고 맡길 수 있는 곳이 되고자 합니다.</span></li>
       <li><b>안전과 장비</b> <span>그날의 바다와 손님 컨디션을 보고 포인트를 정하며, 렌탈 장비는 정기적으로 점검하고 수리합니다.</span></li>
       <li><b>현지 다이빙 보트와의 연계</b> <span>같은 지역이라도 보트에 따라 포인트와 성격이 다르기에, 손님의 레벨과 스타일에 맞는 보트를 고릅니다.</span></li>
       <li><b>숙소 픽업·드롭</b> <span>나하 국제거리 주변 숙소에서 아침에 출발하고, 다이빙 후 숙소까지 모셔다 드립니다.</span></li>
@@ -147,11 +163,11 @@ const $=s=>document.getElementById(s);
 '''+ESC+SPOTJS+'''
 }
 </script>'''+HEROJS
-save('index.html',page('오키나와 스쿠버다이빙 · 한국인 강사 유병길 - 플레어다이브','오키나와 케라마 제도 보트 펀다이빙 3회 25,000엔, PADI 오픈워터 2일 65,000엔. 한국인 강사 유병길과 함께하는 팀이 안내하며 나하 국제거리 주변 숙소 픽업·드롭, 다이빙 보험이 포함됩니다.',idx,'',idxjs),
+save('index.html',page('오키나와 스쿠버다이빙 · 한국인 강사 유병길 - 플레어다이브','오키나와 케라마 제도 보트 펀다이빙 3회 25,000엔, PADI 오픈워터 2일 65,000엔. 한국인 강사 유병길과 함께하는 팀이 안내하며 나하 국제거리 주변 숙소 픽업·드롭을 포함합니다.',idx,'',idxjs),
  ld=[ORG_LD,faq_ld([ALLQ[q] for q in FAQ_TOP]),{"@context":"https://schema.org","@type":"WebSite","name":"플레어다이브 오키나와","url":SITE+"/","inLanguage":"ko"}])
 
 # ---------- price
-PADI=[('PADI 오픈워터 다이버','2일','수영장 및 비치','¥65,000',65000),('PADI 어드밴스드 오픈워터 다이버','2일','5회 (1일 보트 승선료 포함)','¥78,000',78000),('PADI 레스큐 다이버','2일','4회','¥87,000',87000),('EFR (응급처치)','0.5일','–','¥20,000',20000)]  # 다이브마스터는 숨김(12/8 유님)
+PADI=[('PADI 오픈워터 다이버','2일','수영장 및 비치','¥65,000',65000),('PADI 어드밴스드 오픈워터 다이버','2일','5회 (1일 보트 승선료 포함)','¥78,000',78000)]  # 12/17 유님: 오픈워터·어드밴스드만 진행  # 다이브마스터는 숨김(12/8 유님)
 padi=''.join(f'<tr><td><b style="color:var(--navy)">{a}</b></td><td class="n">{b}</td><td>{c}</td><td class="y">{y}</td></tr>' for a,b,c,y,v in PADI)
 def _ex(title,rows,total,n,note=''):
     dep=20000*n
@@ -162,7 +178,7 @@ EXAMPLES=(_ex('혼자 케라마 1일 (렌탈 없음)',[('케라마 펀다이빙 
  +_ex('2명 케라마 2일 연속 + 풀렌탈',[('케라마 펀다이빙 2일 × 2명',100000),('풀렌탈 1일차 × 2명',10000),('풀렌탈 2일차 × 2명 (할인가 ¥3,500)',7000)],117000,2,'1인당 ¥58,500입니다.'))
 RENT=[('BCD','¥1,000'),('호흡기','¥1,000'),('웻슈트','¥1,000'),('오리발','¥500'),('부츠','¥500'),('스노클','¥500'),('마스크','¥500'),('도수 마스크','¥1,000'),('수중 카메라 (메모리카드 별도)','¥4,000'),('수중 라이트','¥1,000'),('다이브 컴퓨터','¥2,000'),('나이트록스 (1탱크당)','¥1,500')]
 rent=''.join(f'<tr><td>{a}</td><td class="y" style="font-size:16px">{y}</td></tr>' for a,y in RENT)
-pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이브의 모든 요금은 1인 기준 엔화(JPY) 정찰제입니다. 펀다이빙은 모두 보트 다이빙이며 나하 국제거리 주변 숙소 픽업·드롭과 다이빙 보험이 포함됩니다. 표시 금액은 세금 포함이며, 카드 결제 수수료는 따로 받지 않습니다.</p></div></div>
+pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이브의 모든 요금은 1인 기준 엔화(JPY) 정찰제입니다. 펀다이빙은 모두 보트 다이빙이며 나하 국제거리 주변 숙소 픽업·드롭이 포함됩니다. 표시 금액은 세금 포함이며, 카드 결제 수수료는 따로 받지 않습니다.</p></div></div>
 <section class="band" id="fun"><div class="wrap">
   <h2>펀다이빙</h2>
   <p class="note">케라마 제도 펀다이빙은 오픈워터 이상 다이버 대상 보트 3회 다이빙으로 1인 25,000엔이며, 2명 기준입니다(1명은 싱글차지 5,000엔).</p>
@@ -185,7 +201,6 @@ pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이
   <p class="note">플레어다이브의 PADI 강습은 전 과정 한국어로 진행하며, 온라인 교재(PADI eLearning), 라이센스 발급비, 장비 렌탈, 나하 숙소 픽업·드롭이 요금에 포함됩니다. 과정별 내용은 <a href="tour-padi.html" style="color:var(--teal-d)">PADI 라이센스 강습</a>에서 보실 수 있습니다.</p>
   <div class="scroll" style="margin-top:16px;background:#fff"><table class="ptab"><thead><tr><th>강습</th><th class="n">기간</th><th>다이빙</th><th class="y">요금</th></tr></thead><tbody>{padi}</tbody></table></div>
   <p class="note" style="margin-top:10px">오픈워터는 2명부터 진행하며, 1명만 참가하시면 싱글차지 ¥10,000(코스당)이 추가됩니다. 2일차를 보트 다이빙으로 바꾸면 1인 ¥7,500이 추가됩니다.</p>
-  <p class="note">스페셜티 코스와 패키지 구성은 문의해 주십시오.</p>
 </div></section>
 <section class="band" id="free"><div class="wrap">
   <h2>프리다이빙</h2>
@@ -227,7 +242,7 @@ pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이
   <p class="note">스쿠버·프리다이빙 팀 일정을 구성해 드립니다. 단체 할인과 강사 팀 투어 특별가가 있으며, 일정과 요금은 별도로 상담합니다.</p>
   <div class="cta-row">{KB('팀 투어 문의')}</div>
 </div></section>'''
-PRICE_LD=[offer_ld('케라마 제도 펀다이빙 보트 3회',25000,'오픈워터 이상, 2명 기준(1명은 싱글차지 ¥5,000). 다이빙 보험, 탱크·웨이트, 승선료, 나하 숙소 픽업·드롭, 수중 사진 포함'),
+PRICE_LD=[offer_ld('케라마 제도 펀다이빙 보트 3회',25000,'오픈워터 이상, 2명 기준(1명은 싱글차지 ¥5,000). 탱크·웨이트, 승선료, 나하 숙소 픽업·드롭, 수중 사진 포함'),
  *[offer_ld(a,v,f'{b} 과정','tour-padi.html') for a,b,c,y,v in PADI],offer_ld('보트 프리다이빙 종일',23000,'프리다이빙 라이센스 보유자, 4명부터','tour-free.html')]
 save('price.html',page('오키나와 다이빙 가격 · 케라마 25,000엔, 오픈워터 65,000엔 - 플레어다이브','오키나와 케라마 보트 펀다이빙 3회 25,000엔, PADI 오픈워터 2일 65,000엔, 프리다이빙 종일 23,000엔. 포함사항, 장비 렌탈, 예약금 20,000엔과 결제 방법을 안내합니다.',pr,'가격안내'),ld=PRICE_LD)
 
@@ -366,11 +381,13 @@ SPEC=['Peak Performance Buoyancy','Digital Underwater Photographer','Enriched Ai
 ab=f'''<section class="band"><div class="wrap why">
   <figure><img src="img/okinawa-dive-instructor-you-byunggil.jpg" alt="보트 위의 유병길 강사" width="428" height="576" fetchpriority="high"><figcaption>대표강사 유병길 (YOU BYUNGGIL)</figcaption></figure>
   <div>
-    <h1 style="font-size:clamp(28px,4vw,40px)">바다에서 가장 믿을 수 있는 강사이고자 합니다</h1>
-    <p class="lead">플레어다이브 대표강사 유병길은 2009년 프로 라이센스를 취득했고, 2015년부터 오키나와에서 다이빙 가이드로 일하고 있습니다. 케라마 제도부터 본섬 최북단까지, 한 분 한 분의 다이빙을 직접 챙깁니다.</p>
+    <h1 style="font-size:clamp(28px,4vw,40px)">다이빙 교육과 가이드를 전문으로 하는 강사입니다</h1>
+    <p class="lead">플레어다이브 대표강사 유병길은 2009년 프로 라이센스를 취득했고, 2015년부터 오키나와 바다를 안내하고 있습니다. PADI 강사 후보생 교육에 참여하는 IDC Staff Instructor이자 일본 국가자격 잠수사로, 다이빙 교육과 수중 가이드를 전문으로 합니다.</p>
+    <p class="lead" style="margin-top:12px">처음 바다를 만나는 분께는 한 단계씩 꼼꼼하고 친절하게 가르칩니다. 오키나와 바다를 찾는 분들이 안심하고 다시 찾아 주시는 센터, 많은 단골손님 덕분에 운영되는 신뢰할 수 있는 센터가 플레어다이브입니다.</p>
     <ul class="pts">
+      <li><b>처음 바다를 만나는 분께</b> <span>기초부터 천천히, 이해하실 때까지 반복해 설명합니다.</span></li>
+      <li><b>다시 찾는 단골손님</b> <span>재방문 손님께는 본섬 특별 투어 지역까지 레벨에 맞춰 안내합니다.</span></li>
       <li><b>안전 제일</b> <span>그날의 바다 상태와 손님 컨디션을 보고 포인트를 정합니다.</span></li>
-      <li><b>비상 대비</b> <span>케라마 다이빙 보트에는 응급 산소가 실려 있습니다. 감압증이 의심되면 재압 치료가 가능한 남부도쿠슈카이 병원(南部徳洲会病院, 야에세초) 등으로 바로 연계합니다. 해외에서 감압증에 걸리면 고액의 치료비가 청구될 수 있습니다. 펀다이빙과 어드밴스드 이상 강습에 참가하시는 분은 미리 개인 다이빙 보험(DAN 등)에 가입해 두시길 권합니다.</span></li>
       <li><b>철저히 관리된 장비</b> <span>모든 렌탈 장비는 정기적인 점검과 수리를 거칩니다.</span></li>
       <li><b>소규모 안내</b> <span>처음이거나 오랜만에 다이빙하시는 분도 불안하지 않도록 천천히 진행합니다.</span></li>
       <li><b>케라마부터 본섬 전역까지</b> <span>2015년부터 오키나와 곳곳의 바다를 안내해 왔습니다.</span></li>
@@ -407,10 +424,10 @@ ab=f'''<section class="band"><div class="wrap why">
   <ul class="specs">{''.join(f'<li>{x}</li>' for x in SPEC)}</ul>
 </div></section>
 <section class="band" id="care"><div class="wrap">
-  <h2>장비 관리와 보험</h2>
+  <h2>장비 관리</h2>
   <ul class="pts">
     <li><b>장비 정비</b> <span>모든 렌탈 장비는 오버홀(분해 정비) 교육을 받은 강사가 주기적으로 정비하고 관리합니다.</span></li>
-    <li><b>다이빙 보험</b> <span>펀다이빙과 강습 요금에 다이빙 보험이 포함되어 있습니다.</span></li>
+    <li><b>안전과 비상 대비</b> <span>보트 응급 산소와 감압증 대응은 <a href="health.html#emergency" style="color:var(--teal-d)">건강 체크리스트</a>에 정리해 두었습니다.</span></li>
   </ul>
   <div class="cta-row" style="margin-top:20px">{KB()}<a class="btn sub" href="tour.html">다이빙 투어 보기</a></div>
 </div></section>'''

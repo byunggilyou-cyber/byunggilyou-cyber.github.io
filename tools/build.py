@@ -303,6 +303,30 @@ details p a{color:var(--teal-d);font-weight:500}
 .lb[hidden]{display:none!important}
 .hmedia{position:relative}.hmedia .hvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%;opacity:0;transition:opacity .6s}
 .hmedia .hvid.on{opacity:1}
+/* 12/17 대문: 영상 크게, 제목·버튼을 영상 위에 */
+.hero{position:relative;overflow:hidden;background:#0b1d33}
+.hero .hmedia img{height:clamp(480px,84svh,820px)}
+.hero .hmedia::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(to top,rgba(6,20,40,.82) 0%,rgba(6,20,40,.45) 38%,rgba(6,20,40,.08) 68%,rgba(6,20,40,0) 100%)}
+.hero .txt{position:absolute;left:0;right:0;bottom:0;z-index:2;margin:0 auto;padding-bottom:clamp(28px,7vh,72px)}
+.hero h1{color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+.hero .hook{color:#fff}.hero .hook b{color:#fff}.hero .hook span{color:rgba(255,255,255,.9)}
+.hero .tlink{text-decoration:none;color:#fff;border:1px solid rgba(255,255,255,.8);border-radius:999px;padding:10px 18px;background:rgba(255,255,255,.1)}
+.hero .tlink:hover{background:rgba(255,255,255,.22)}
+@media(max-width:600px){.hero .hmedia img{height:clamp(460px,78svh,640px)}.hero .cta{gap:8px}.hero .tlink{padding:9px 14px;font-size:14px}}
+/* AI 상담 띠 */
+.aib{background:var(--navy);color:#fff;padding:22px 0}
+.aib .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px 28px;flex-wrap:wrap}
+.aib-t{flex:1 1 380px}.aib h2{font-size:clamp(19px,2vw,23px);color:#fff;margin:6px 0 4px}.aib p{font-size:14.5px;color:rgba(255,255,255,.85);margin:0}
+.aib-badge{display:inline-block;font-size:12.5px;font-weight:700;color:var(--navy);background:var(--teal);border-radius:999px;padding:2px 10px}
+.aib-c{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.aib-go{background:var(--teal);color:var(--navy);font-weight:700;border:0;cursor:pointer}
+.aib-q{display:flex;gap:8px;flex-wrap:wrap}.aib-q button{font:inherit;font-size:13.5px;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:6px 12px;cursor:pointer}.aib-q button:hover{background:rgba(255,255,255,.12)}
+/* 케라마 장점 */
+.kstr{list-style:none;margin:0 0 22px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kstr li{background:#fff;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:8px;padding:12px 14px}
+.kstr b{display:block;color:var(--navy);font-size:16px}.kstr span{font-size:14px;color:#555;line-height:1.6}
+@media(max-width:900px){.kstr{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.kstr{grid-template-columns:minmax(0,1fr)}}
 '''
 open(OUT+'style.css','w').write(css)
 
@@ -363,7 +387,7 @@ PRICES=[('케라마 제도','보트 3회','2명','¥25,000',True,'초보부터 �
 ('나키진·모토부','보트 2회','2명','¥25,000',False,'','오픈워터 이상'),
 ('에몬즈','보트 2회','4명','¥28,000',False,'','어드밴스드 50로그 이상 또는 딥 스페셜티, 전날 체크 다이빙'),
 ('헤도','보트 2회','4명','¥33,000',False,'','어드밴스드 50로그 이상 또는 드리프트·DSMB 스페셜티, 전날 체크 다이빙')]
-INCL='''<div class="incl"><div><b>요금에 포함</b><ul><li>다이빙 보험</li><li>탱크·웨이트</li><li>승선료</li><li>나하 숙소 픽업·드롭</li><li>수중 사진 촬영 무료 서비스</li></ul></div><div><b>준비물</b><ul><li>다이빙 장비 (렌탈 가능)</li><li>식사 및 음료</li><li>수영복, 수건</li><li>멀미약</li></ul></div></div>'''
+INCL='''<div class="incl"><div><b>요금에 포함</b><ul><li>탱크·웨이트</li><li>승선료</li><li>나하 숙소 픽업·드롭</li><li>수중 사진 촬영 무료 서비스</li></ul></div><div><b>준비물</b><ul><li>다이빙 장비 (렌탈 가능)</li><li>식사 및 음료</li><li>수영복, 수건</li><li>멀미약</li></ul></div></div>'''
 FRONT=['케라마 제도']
 OTHERS='<p class="others"><b>본섬 지역 (만자, 나키진·모토부, 에몬즈, 헤도)</b><br>2일 이상 다이빙하시는 분과 재방문 손님께 따로 안내하는 특별 투어 지역입니다. <a href="tour-fun.html#regions">지역별 요금과 참가 조건 보기</a></p>'
 def ptable():
@@ -426,11 +450,11 @@ llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가�
 - 케라마 제도 보트 3회: 1인 25,000엔, 오픈워터 이상, 2명 기준. 1명이면 싱글차지 5,000엔(하루당, 같은 날 합류자가 생기면 없음). 프라이빗 가이드 그룹당 하루 10,000엔
 - 싱글차지: 1인 참가 시 5,000엔 (같은 날 합류자가 생기면 받지 않음)
 - 프라이빗 가이드: 그룹당 10,000엔 추가
-- 포함: 다이빙 보험, 탱크·웨이트, 승선료, 나하 국제거리 주변 숙소 픽업·드롭, 수중 사진 촬영
+- 포함: 탱크·웨이트, 승선료, 나하 국제거리 주변 숙소 픽업·드롭, 수중 사진 촬영
 - 별도: 장비 렌탈, 식사·음료
 - 국제거리 주변이 아닌 숙소는 픽업 없이 나하 미에구스쿠(三重城) 항구로 직접 집합
 - 케라마 보트에 응급 산소 탑재, 감압증 의심 시 재압 치료 병원(남부도쿠슈카이 병원 등)으로 연계
-- 펀다이빙·어드밴스드 이상 강습 손님께 개인 다이빙 보험(DAN 등) 가입 권장. 해외 감압증 치료비는 고액이 될 수 있음
+- 요금에 손님 개인의 다이빙 보험은 포함되지 않음. 펀다이빙·어드밴스드 이상 강습 손님께 개인 다이빙 보험(DAN 등) 가입 권장. 해외 감압증 치료비는 고액이 될 수 있음
 - 하루 일정(대략): 07:00 나하 숙소 픽업, 08:00 출항, 보트에서 3회 다이빙과 점심, 14:30 귀항, 15:30 숙소 드롭
 - 본섬 지역(만자, 나키진·모토부, 에몬즈, 헤도): 2일 이상 다이빙 손님과 재방문 손님께 따로 안내(요금 비공개). 에몬즈·헤도는 어드밴스드 50로그 이상 또는 해당 스페셜티와 전날 체크 다이빙 필요
 - 체험다이빙(무자격자 대상)과 고래 투어는 진행하지 않습니다
@@ -438,8 +462,7 @@ llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가�
 ## PADI 강습 (한국어 진행)
 - 오픈워터 다이버: 2일, 65,000엔, 수영장과 비치. 2명부터 진행(1명이면 싱글차지 코스당 10,000엔), 2일차를 보트로 바꾸면 7,500엔 추가
 - 어드밴스드 오픈워터: 2일, 78,000엔, 어드벤처 다이브 5회(1일 보트 승선료 포함)
-- 레스큐 다이버: 2일, 87,000엔 (EFR 24개월 이내 이수 필요)
-- EFR 응급처치: 반나절, 20,000엔
+- PADI 강습은 오픈워터와 어드밴스드만 진행. 라이센스는 PADI 앱 디지털 카드(eCard)로 확인
 - 포함: PADI eLearning 교재, 라이센스 발급비, 교육비, 장비 렌탈, 나하 숙소 픽업·드롭
 
 ## 프리다이빙
