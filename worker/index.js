@@ -174,6 +174,7 @@ async function handleBooking(request, env) {
   try {
     if (body.action === 'submit') return json(await callBooking(env, { action: 'submit', booking: body.booking }));
     if (body.action === 'lookup') return json(await callBooking(env, { action: 'lookup', id: body.id, email: body.email }));
+    if (body.action === 'update') return json(await callBooking(env, { action: 'update', id: body.id, email: body.email, update: body.update }));
   } catch {
     return json({ ok: false, error: 'upstream' }, 502);
   }
