@@ -39,6 +39,7 @@ PAGES = {
     'booking.html': ('/booking', '예약하기', 'index.html'),
     'refund.html': ('/refund', '환불 정책', 'booking.html'),
     'health.html': ('/health', '다이버 건강 체크리스트', 'booking.html'),
+    'booking-form.html': ('/booking-form', '예약 양식', 'booking.html'),
     'faq.html': ('/faq', '자주 묻는 질문', 'index.html'),
     'column.html': ('/column', '칼럼', 'index.html'),
     'column-kerama.html': ('/column-kerama', '케라마 제도 다이빙 가이드', 'column.html'),
@@ -46,7 +47,7 @@ PAGES = {
     'waiver-form.html': ('/waiver-form', '면책서류 작성', 'index.html'),
     '404.html': ('/404', '페이지를 찾을 수 없음', 'index.html'),
 }
-NOINDEX_ALWAYS = {'waiver-form.html', '404.html'}
+NOINDEX_ALWAYS = {'waiver-form.html', '404.html', 'booking-form.html'}
 
 
 def url(fn):
