@@ -2,8 +2,8 @@
 KB=lambda t='카카오톡 문의하기',cls='': f'<a class="btn kakao{cls}" href="{KAKAO}">{ICON_KAKAO}{t}</a>'
 
 # 대문 동영상: 파일을 img/ 에 넣고 이름을 적으면 켜집니다. 비워 두면 사진만 보입니다.
-# 권장: 가로 1280px, 8~12초 무음 반복, H.264 MP4 1.5MB 이하 + 같은 장면 WebM(선택). 첫 장면 사진(POSTER)은 꼭 둡니다.
-HERO_VIDEO=''          # 예: 'img/hero.mp4'
+# 권장: 가로 1280px, 8~13초 무음 반복, H.264 MP4 3.5MB 이하 + 같은 장면 WebM(선택). 첫 장면 사진(POSTER)은 꼭 둡니다.
+HERO_VIDEO='img/hero.mp4'  # 12/17 유님 원본 4K 7개에서 바다거북·물고기 떼·동굴 장면, 손떨림 보정·색보정
 HERO_VIDEO_WEBM=''     # 예: 'img/hero.webm'
 HERO_POSTER='img/okinawa-coral-reef-diver.jpg'
 
