@@ -1,0 +1,392 @@
+/**
+ * 플레어다이브 예약 접수 (샵 구글 계정 padi261547 의 Apps Script)
+ *
+ * 하는 일
+ *  1) 홈페이지 예약 양식(/booking-form)에서 온 예약을 '예약 목록' 시트에 한 줄로 저장합니다.
+ *     AI 상담에서 시작한 예약도 같은 양식으로 제출되므로 같은 시트에 쌓입니다(접수 경로 칸으로 구분).
+ *  2) 예약 캘린더에 가예약 일정 "(가)이름+인원+코스"를 만듭니다. (공석 달력이 바로 반영)
+ *  3) 점검을 통과하면 예약금 Square 결제 링크(예약번호·한글 이름 포함)를 만들어 손님에게 메일로 보냅니다.
+ *     확인이 필요한 예약은 유님께 사유와 [승인] 버튼이 담긴 메일을 보내고, 승인하면 그때 링크를 보냅니다.
+ *  4) 10분마다 Square에서 결제 여부를 확인해, 결제되면 확정 메일(면책서류 링크 포함)을 보내고
+ *     캘린더 제목의 "(가)"를 뗍니다. 72시간 안에 결제가 없으면 가예약을 정리하고 손님께 알립니다.
+ *  5) 예약 확인: 예약번호와 이메일이 둘 다 맞을 때만 상태를 돌려주고, 나중에 입력하기로 한 렌탈 사이즈·숙소를 받습니다.
+ *  6) 매일 아침: 렌탈 사이즈·숙소가 비어 있으면 접수 다음 날부터 손님께 입력 요청 메일,
+ *     투어 7일 전까지도 비어 있으면 유님께 한 번 알립니다.
+ *
+ * 홈페이지 서버(Cloudflare Worker)만 이 스크립트를 부를 수 있도록, 요청마다 비밀 값(WORKER_KEY)을 확인합니다.
+ * 비밀 값과 Square 열쇠는 코드가 아니라 '프로젝트 설정 → 스크립트 속성'에 넣습니다.
+ *   WORKER_KEY     : setup()이 자동으로 만듭니다. 실행 로그에 나온 값을 Cloudflare 비밀 값 BOOKING_KEY 에 넣습니다
+ *   SQUARE_TOKEN   : Square 개발자 화면에서 발급한 Production 액세스 토큰
+ *   APPROVE_SECRET : 승인 버튼 서명용 (setup()이 자동으로 만듭니다)
+ *   AVAIL_URL      : 공석 자동 계산 웹 앱 주소 (…/exec)
+ */
+var CFG = {
+  TZ: 'Asia/Tokyo',
+  OWNER_EMAIL: 'padi261547@gmail.com',
+  SHOP: '플레어다이브',
+  KAKAO: 'https://pf.kakao.com/_zFlZd/chat',
+  SITE: 'https://flaredive.padi261547.workers.dev',   // flaredive.com 이전 후 바꾸기
+  WAIVER_URL: 'https://flaredive.padi261547.workers.dev/qr-waiver/',
+  DEPOSIT: 20000,
+  HOLD_HOURS: 72,
+  SQUARE_LOCATION: '0VH1W8D0QT1M2',
+  SQUARE_API: 'https://connect.squareup.com/v2',
+  SQUARE_VERSION: '2025-10-16',
+  CAL: { scuba: 'padi261547@gmail.com', free: 'd80662fe5a6b37b79ff8f9d48f6f6214c3360a3ba855034347d32cb49eca4c09@group.calendar.google.com' },
+  SHEET_NAME: '예약 목록'
+};
+
+var COURSES = {
+  kerama: { n: '케라마 제도 펀다이빙', cal: 'scuba', word: '펀', need: 'scuba', fixed: 0, min: 1 },
+  ow:     { n: 'PADI 오픈워터 다이버', cal: 'scuba', word: '오픈워터', need: 'none', fixed: 2, min: 1 },
+  aow:    { n: 'PADI 어드밴스드 오픈워터', cal: 'scuba', word: 'AOW', need: 'scuba', fixed: 2, min: 1 },
+  free:   { n: '보트 프리다이빙 종일', cal: 'free', word: '프리', need: 'free', fixed: 0, min: 4 },
+  special:{ n: '본섬 특별 투어 (상담)', cal: 'scuba', word: '펀', need: 'aow', fixed: 0, min: 2 }
+};
+var COLS = ['접수 시각', '예약번호', '접수 경로', '상태', '점검', '확인 사유', '코스', '시작일', '일수', '인원',
+  '대표자', '이메일', '전화', '참가자', '렌탈', '숙소', '건강 확인', '요청 사항', '알게 된 경로', '예약금',
+  '결제 링크', '주문 ID', '결제 시각', '캘린더 일정 ID', '추가 입력 필요', '미입력 알림', '원본'];
+
+// ===================== 진입점 =====================
+function doPost(e) {
+  var req;
+  try { req = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false, error: 'bad_request' }); }
+  if (!req || req.key !== prop_('WORKER_KEY')) return out_({ ok: false, error: 'forbidden' });
+  try {
+    if (req.action === 'submit') return out_(submit_(req.booking || {}));
+    if (req.action === 'lookup') return out_(lookup_(req.id, req.email));
+    if (req.action === 'update') return out_(update_(req.id, req.email, req.update || {}));
+    return out_({ ok: false, error: 'bad_action' });
+  } catch (err) {
+    MailApp.sendEmail(CFG.OWNER_EMAIL, '[예약 양식 오류] ' + String(err).slice(0, 80), String(err && err.stack || err));
+    return out_({ ok: false, error: 'server' });
+  }
+}
+
+// 유님 메일의 [승인] 버튼
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  if (p.a === 'approve' && p.id && p.t === sign_(p.id)) {
+    var r = findRow_(p.id);
+    if (!r) return html_('예약을 찾지 못했습니다.');
+    if (r.v['상태'] !== '확인 필요') return html_('이미 처리된 예약입니다. 현재 상태: ' + r.v['상태']);
+    var link = sendPayLink_(r);
+    return html_(link ? '승인했습니다. 손님께 결제 링크를 보냈습니다.' : '결제 링크를 만들지 못했습니다. Square 열쇠(SQUARE_TOKEN)를 확인해 주십시오.');
+  }
+  return html_('플레어다이브 예약 접수');
+}
+
+// ===================== 접수 =====================
+function submit_(b) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var c = COURSES[b.course];
+    if (!c) return { ok: false, error: '코스를 다시 골라 주십시오.' };
+    var errs = [], reasons = [];
+    var n = Math.max(1, Math.min(8, parseInt(b.n, 10) || 0));
+    var days = c.fixed || Math.max(1, Math.min(10, parseInt(b.days, 10) || 1));
+    var start = String(b.date || '');
+    var people = (b.people || []).slice(0, n);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) errs.push('시작일');
+    if (!/^\S+@\S+\.\S+$/.test(b.email || '')) errs.push('이메일');
+    if (!b.name || !b.phone) errs.push('대표자 이름·전화');
+    if (people.length !== n || people.some(function (p) { return !p.name; })) errs.push('참가자 이름');
+    if (!b.agree) errs.push('환불 정책 동의');
+    if (errs.length) return { ok: false, error: '다음 항목을 확인해 주십시오: ' + errs.join(', ') };
+
+    var today = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd');
+    if (start <= addDays_(today, 1)) return { ok: false, error: '투어 전날과 당일 예약은 받지 않습니다. 카카오톡으로 문의해 주십시오.' };
+    if (n < c.min) return { ok: false, error: c.n + '은 ' + c.min + '명부터 진행합니다.' };
+
+    // 자격 확인
+    people.forEach(function (p, i) {
+      var who = (p.name || (i + 1) + '번째 참가자');
+      if (c.need === 'scuba' && !(p.level === 'ow' || p.level === 'aow')) reasons.push(who + ': 오픈워터 이상 자격 확인 필요');
+      if (c.need === 'aow' && p.level !== 'aow') reasons.push(who + ': 어드밴스드 이상 자격 확인 필요');
+      if (c.need === 'free' && p.level !== 'free') reasons.push(who + ': 프리다이빙 라이센스 확인 필요');
+      if (b.course === 'ow' && (p.level === 'ow' || p.level === 'aow')) reasons.push(who + ': 이미 자격 보유 (코스 확인)');
+      if (c.need !== 'none' && c.need !== 'free' && p.last === '2y') reasons.push(who + ': 마지막 다이빙 2년 이상 (리프레시 상담)');
+      if (p.rent === 'unsure') reasons.push(who + ': 렌탈 여부 미정');
+      if (p.age60) reasons.push(who + ': 만 60세 이상 (의사 소견서 확인)');
+      if (p.rent === 'yes' || p.rent === 'part') {
+        var h = +p.h, w = +p.w, s = +p.s;
+        if (!h || !w || !s) reasons.push(who + ': 렌탈 사이즈 미입력');
+        else if (w > 110 || h < 140 || h > 195 || s < 220 || s > 300) reasons.push(who + ': 렌탈 사이즈 규격 확인 (' + h + 'cm, ' + w + 'kg, ' + s + 'mm)');
+      }
+    });
+    if (b.hotel === 'other' && !b.selfMeet) reasons.push('픽업 범위 밖 숙소 (' + (b.hotelOther || '미기재') + ')');
+    if (b.course === 'special') reasons.push('본섬 특별 투어: 지역·일정 상담 필요');
+    if (b.health) reasons.push('건강 체크리스트 해당 항목이 있는 참가자 있음');
+
+    // 공석 확인 (공석 자동 계산 웹 앱 자료와 같은 기준)
+    var av = availability_();
+    for (var d = 0; d < days; d++) {
+      var day = av[addDays_(start, d)];
+      var key = b.course === 'free' ? 'free' : (c.fixed ? (d === 0 ? 'courseStart' : 'course') : 'fun');
+      var st = day ? day[key] : 'ask';
+      if (st === 'closed') return { ok: false, error: addDays_(start, d) + '은(는) 마감입니다. 공석 달력에서 다른 날짜를 골라 주십시오.' };
+      if (st === 'ask' || !st) { reasons.push(addDays_(start, d) + ' 공석 확인 필요'); }
+    }
+
+    var id = newId_();
+    var status = reasons.length ? '확인 필요' : '결제 대기';
+    var sh = sheet_();
+    var row = {
+      '접수 시각': new Date(), '예약번호': id, '접수 경로': String(b.src || '직접').slice(0, 30), '상태': status,
+      '점검': reasons.length ? '확인 필요' : '통과', '확인 사유': reasons.join('\n'), '코스': c.n, '시작일': start,
+      '일수': days, '인원': n, '대표자': b.name, '이메일': b.email, '전화': b.phone,
+      '참가자': people.map(personText_).join('\n'), '렌탈': people.map(rentText_).join('\n'),
+      '숙소': hotelText_(b), '건강 확인': b.health ? '해당 있음' : '해당 없음', '요청 사항': b.note || '',
+      '알게 된 경로': b.ref || '', '예약금': CFG.DEPOSIT * n, '결제 링크': '', '주문 ID': '', '결제 시각': '', '캘린더 일정 ID': '',
+      '추가 입력 필요': missingText_(people, b), '미입력 알림': '', '원본': JSON.stringify({ people: people, hotel: b.hotel, hotelOther: b.hotelOther || '', selfMeet: !!b.selfMeet })
+    };
+    sh.appendRow(COLS.map(function (k) { return row[k]; }));
+    var r = findRow_(id);
+    setCell_(r, '캘린더 일정 ID', makeEvent_(b, c, start, days, n, id, row));
+
+    MailApp.sendEmail({ to: CFG.OWNER_EMAIL, subject: (reasons.length ? '[예약 확인 필요] ' : '[새 예약] ') + id + ' ' + b.name + ' ' + n + '명 ' + c.n + ' ' + start,
+      htmlBody: ownerMail_(row, id) });
+    var payUrl = '';
+    if (!reasons.length) payUrl = sendPayLink_(findRow_(id));
+    else MailApp.sendEmail({ to: b.email, name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 예약 접수 ' + id,
+      htmlBody: wrap_('<p>' + esc_(b.name) + '님, 예약을 접수했습니다.</p><p>예약번호 <b>' + id + '</b><br>' + esc_(c.n) + ' · ' + start + ' · ' + n + '명</p>' +
+        '<p>강사가 내용을 확인한 뒤 예약금 결제 링크를 메일로 보내 드립니다. 투어 중에는 답변이 오후 늦게 갈 수 있습니다.</p>') });
+    return { ok: true, id: id, status: status, payUrl: payUrl, reasons: reasons.length ? reasons.length : 0 };
+  } finally { lock.releaseLock(); }
+}
+
+// ===================== 결제 링크 =====================
+function sendPayLink_(r) {
+  var v = r.v, n = +v['인원'], amount = CFG.DEPOSIT * n;
+  var res = square_('post', '/online-checkout/payment-links', {
+    idempotency_key: v['예약번호'] + '-' + Date.now(),
+    quick_pay: { name: '예약금 ' + v['예약번호'] + ' ' + v['대표자'] + ' (' + n + '명)', price_money: { amount: amount, currency: 'JPY' }, location_id: CFG.SQUARE_LOCATION },
+    payment_note: v['예약번호'] + ' ' + v['대표자'] + ' ' + v['코스'] + ' ' + fmt_(v['시작일']),
+    pre_populated_data: { buyer_email: v['이메일'] }
+  });
+  if (!res || !res.payment_link) return '';
+  var url = res.payment_link.url;
+  setCell_(r, '결제 링크', url); setCell_(r, '주문 ID', res.payment_link.order_id); setCell_(r, '상태', '결제 대기');
+  MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 예약금 결제 안내 ' + v['예약번호'],
+    htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, 예약 내용을 확인했습니다.</p><p>예약번호 <b>' + v['예약번호'] + '</b><br>' + esc_(v['코스']) + ' · ' + fmt_(v['시작일']) + ' · ' + n + '명</p>' +
+      '<p>아래 링크에서 예약금 <b>¥' + amount.toLocaleString() + '</b>(' + n + '명 × ¥20,000)을 결제하시면 예약이 확정됩니다. ' + CFG.HOLD_HOURS + '시간 안에 결제가 없으면 가예약이 취소됩니다.</p>' +
+      '<p><a href="' + url + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">예약금 결제하기</a></p>' +
+      '<p style="color:#666;font-size:13px">카드 명의가 예약자와 달라도 괜찮습니다. 예약번호로 확인합니다. 환불 규정은 홈페이지 환불 정책을 따릅니다.</p>') });
+  return url;
+}
+
+// 10분마다: 결제 확인과 기한 지난 가예약 정리
+function checkPayments() {
+  var sh = sheet_(), data = sh.getDataRange().getValues(), head = data[0];
+  var ix = {}; head.forEach(function (h, i) { ix[h] = i; });
+  for (var i = 1; i < data.length; i++) {
+    var st = data[i][ix['상태']], oid = data[i][ix['주문 ID']];
+    if (st !== '결제 대기' || !oid) continue;
+    var r = { row: i + 1, v: rowObj_(head, data[i]) };
+    var o = square_('get', '/orders/' + oid);
+    var order = o && o.order;
+    var paid = order && (order.state === 'COMPLETED' || ((order.tenders || []).length && order.net_amount_due_money && order.net_amount_due_money.amount === 0));
+    if (paid) { confirm_(r); continue; }
+    var age = (Date.now() - new Date(r.v['접수 시각']).getTime()) / 36e5;
+    if (age > CFG.HOLD_HOURS) expire_(r);
+  }
+}
+
+function confirm_(r) {
+  var v = r.v;
+  setCell_(r, '상태', '확정'); setCell_(r, '결제 시각', new Date());
+  var ev = getEvent_(v);
+  if (ev) ev.setTitle(ev.getTitle().replace(/^\(가\)/, ''));
+  var waiver = CFG.WAIVER_URL + '?b=' + encodeURIComponent(v['예약번호']);
+  MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 예약 확정 ' + v['예약번호'],
+    htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, 예약금 결제를 확인했습니다. 예약이 확정되었습니다.</p><p>예약번호 <b>' + v['예약번호'] + '</b><br>' + esc_(v['코스']) + ' · ' + fmt_(v['시작일']) + ' · ' + v['인원'] + '명</p>' +
+      '<p>다이빙 전에 참가자 모두 휴대폰으로 면책서류와 건강 질문서를 작성해 주십시오(5분 정도).<br><a href="' + waiver + '">면책서류 작성하기</a></p>' +
+      '<p>집합 시간과 장소, 준비물은 투어 전날 다시 안내해 드립니다. 해외에서 감압증 치료비가 고액으로 청구될 수 있으니 개인 다이빙 보험(DAN 등)에 미리 가입해 두시길 권합니다.</p>') });
+  MailApp.sendEmail(CFG.OWNER_EMAIL, '[예약 확정] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + v['인원'] + '명 ' + fmt_(v['시작일']), '예약금 결제가 확인되어 확정 메일을 보냈습니다.');
+}
+
+function expire_(r) {
+  var v = r.v;
+  setCell_(r, '상태', '기한 만료');
+  var ev = getEvent_(v); if (ev) ev.deleteEvent();
+  MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 가예약 취소 안내 ' + v['예약번호'],
+    htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, ' + CFG.HOLD_HOURS + '시간 안에 예약금 결제가 확인되지 않아 가예약을 취소했습니다. 다시 예약하시려면 홈페이지 예약 양식이나 카카오톡으로 문의해 주십시오.</p>') });
+}
+
+// ===================== 예약 확인 =====================
+function lookup_(id, email) {
+  id = String(id || '').trim().toUpperCase(); email = String(email || '').trim().toLowerCase();
+  if (!/^FD-\d{6}-[A-Z0-9]{4}$/.test(id) || !email) return { ok: false, error: 'not_found' };
+  var r = findRow_(id);
+  if (!r || String(r.v['이메일']).trim().toLowerCase() !== email) return { ok: false, error: 'not_found' };
+  var v = r.v;
+  return { ok: true, id: id, status: v['상태'], course: v['코스'], date: fmt_(v['시작일']), days: v['일수'], n: v['인원'],
+    deposit: v['예약금'], payUrl: v['상태'] === '결제 대기' ? v['결제 링크'] : '', missing: missingOf_(v) };
+}
+// 나중에 입력하기로 한 항목 (예약 확인 화면에서 채울 칸)
+function missingOf_(v) {
+  var o; try { o = JSON.parse(v['원본'] || '{}'); } catch (x) { o = {}; }
+  var people = o.people || [];
+  return { rent: people.map(function (p, i) { return { i: i, name: p.name, open: p.rent === 'later' }; }).filter(function (x) { return x.open; }),
+    hotel: o.hotel === 'later' };
+}
+function missingText_(people, b) {
+  var m = people.filter(function (p) { return p.rent === 'later'; }).map(function (p) { return p.name + ' 렌탈 사이즈'; });
+  if (b.hotel === 'later') m.push('숙소');
+  return m.join(', ');
+}
+function update_(id, email, u) {
+  var lk = lookup_(id, email); if (!lk.ok) return lk;
+  var r = findRow_(lk.id), v = r.v, o = JSON.parse(v['원본'] || '{}'), notes = [];
+  (u.people || []).forEach(function (x) {
+    var p = o.people && o.people[+x.i]; if (!p || p.rent !== 'later') return;
+    if (x.rent === 'no') p.rent = 'no';
+    else if ((x.rent === 'yes' || x.rent === 'part') && +x.h && +x.w && +x.s) {
+      p.rent = x.rent; p.h = +x.h; p.w = +x.w; p.s = +x.s; p.items = String(x.items || '').slice(0, 80);
+      if (p.w > 110 || p.h < 140 || p.h > 195 || p.s < 220 || p.s > 300) notes.push(p.name + ': 렌탈 사이즈 규격 확인 (' + p.h + 'cm, ' + p.w + 'kg, ' + p.s + 'mm)');
+    }
+  });
+  if (o.hotel === 'later' && u.hotel) {
+    o.hotel = String(u.hotel).slice(0, 80); o.hotelOther = String(u.hotelOther || '').slice(0, 80); o.selfMeet = !!u.selfMeet;
+    if (o.hotel === 'other' && !o.selfMeet) notes.push('픽업 범위 밖 숙소 (' + o.hotelOther + ')');
+  }
+  var b = { hotel: o.hotel, hotelOther: o.hotelOther, selfMeet: o.selfMeet };
+  setCell_(r, '원본', JSON.stringify(o)); setCell_(r, '렌탈', o.people.map(rentText_).join('\n'));
+  setCell_(r, '숙소', hotelText_(b)); setCell_(r, '추가 입력 필요', missingText_(o.people, b));
+  var ev = getEvent_(v);
+  if (ev) ev.setDescription(ev.getDescription() + '\n\n[추가 입력 ' + Utilities.formatDate(new Date(), CFG.TZ, 'MM-dd') + ']\n렌탈\n' + r.v['렌탈'] + '\n숙소 ' + r.v['숙소']);
+  MailApp.sendEmail(CFG.OWNER_EMAIL, (notes.length ? '[추가 입력·확인 필요] ' : '[추가 입력] ') + lk.id + ' ' + v['대표자'],
+    '렌탈\n' + r.v['렌탈'] + '\n숙소 ' + r.v['숙소'] + (notes.length ? '\n\n확인 필요\n' + notes.join('\n') : '') + (r.v['추가 입력 필요'] ? '\n\n아직 비어 있음: ' + r.v['추가 입력 필요'] : ''));
+  return { ok: true, missing: missingOf_(r.v) };
+}
+
+// 매일 아침: 비어 있는 렌탈 사이즈·숙소 입력 요청
+function dailyReminders() {
+  var sh = sheet_(), data = sh.getDataRange().getValues(), head = data[0];
+  var today = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd');
+  for (var i = 1; i < data.length; i++) {
+    var r = { row: i + 1, v: rowObj_(head, data[i]) }, v = r.v;
+    if (!v['추가 입력 필요'] || ['결제 대기', '확정', '확인 필요'].indexOf(v['상태']) < 0) continue;
+    var start = fmt_(v['시작일']), made = Utilities.formatDate(new Date(v['접수 시각']), CFG.TZ, 'yyyy-MM-dd');
+    if (today <= made || today >= start) continue;
+    if (today >= addDays_(start, -7)) {
+      if (!v['미입력 알림']) {
+        MailApp.sendEmail(CFG.OWNER_EMAIL, '[미입력 7일 전] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + start,
+          '투어 7일 전인데 아직 비어 있습니다: ' + v['추가 입력 필요'] + '\n전화 ' + v['전화'] + ' / 이메일 ' + v['이메일']);
+        setCell_(r, '미입력 알림', new Date());
+      }
+      continue;
+    }
+    var link = CFG.SITE + '/booking-form?id=' + encodeURIComponent(v['예약번호']) + '#lookup';
+    MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 렌탈 사이즈·숙소를 알려 주십시오 ' + v['예약번호'],
+      htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, 투어 준비를 위해 아직 받지 못한 내용이 있습니다: <b>' + esc_(v['추가 입력 필요']) + '</b></p>' +
+        '<p><a href="' + link + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">지금 입력하기</a></p>' +
+        '<p style="color:#666;font-size:13px">예약번호와 예약 때 쓴 이메일로 들어갑니다. 입력하시면 이 메일은 더 가지 않습니다.</p>') });
+  }
+}
+
+// ===================== 캘린더 =====================
+function makeEvent_(b, c, start, days, n, id, row) {
+  var cal = CalendarApp.getCalendarById(CFG.CAL[c.cal]);
+  var s = new Date(start + 'T00:00:00+09:00'), e = new Date(addDays_(start, days) + 'T00:00:00+09:00');
+  var title = '(가)' + b.name + n + c.word;
+  var desc = ['예약번호 ' + id, '접수 경로 ' + row['접수 경로'], '상태 ' + row['상태'], row['확인 사유'] ? '확인 사유\n' + row['확인 사유'] : '',
+    '전화 ' + row['전화'], '이메일 ' + row['이메일'], '참가자\n' + row['참가자'], '렌탈\n' + row['렌탈'], '숙소 ' + row['숙소'],
+    row['요청 사항'] ? '요청 ' + row['요청 사항'] : ''].filter(String).join('\n');
+  return cal.createAllDayEvent(title, s, e, { description: desc }).getId();
+}
+function getEvent_(v) {
+  var id = v['캘린더 일정 ID']; if (!id) return null;
+  for (var k in CFG.CAL) { try { var ev = CalendarApp.getCalendarById(CFG.CAL[k]).getEventById(id); if (ev) return ev; } catch (x) {} }
+  return null;
+}
+
+// ===================== 공석 자료 =====================
+function availability_() {
+  var url = prop_('AVAIL_URL');
+  var map = {};
+  if (!url) return map;
+  try {
+    var data = JSON.parse(UrlFetchApp.fetch(url, { muteHttpExceptions: true }).getContentText());
+    (data.days || []).forEach(function (d) { map[d.date] = d; });
+  } catch (x) {}
+  return map;
+}
+
+// ===================== Square =====================
+function square_(method, path, body) {
+  var token = prop_('SQUARE_TOKEN');
+  if (!token) return null;
+  var opt = { method: method, muteHttpExceptions: true, contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + token, 'Square-Version': CFG.SQUARE_VERSION } };
+  if (body) opt.payload = JSON.stringify(body);
+  var res = UrlFetchApp.fetch(CFG.SQUARE_API + path, opt);
+  var j = JSON.parse(res.getContentText() || '{}');
+  if (res.getResponseCode() >= 300) { Logger.log(res.getContentText()); return null; }
+  return j;
+}
+
+// ===================== 시트 도우미 =====================
+function sheet_() {
+  var ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
+  return ss.getSheetByName(CFG.SHEET_NAME);
+}
+function findRow_(id) {
+  var sh = sheet_(), data = sh.getDataRange().getValues(), head = data[0], c = head.indexOf('예약번호');
+  for (var i = data.length - 1; i >= 1; i--) if (data[i][c] === id) return { row: i + 1, v: rowObj_(head, data[i]) };
+  return null;
+}
+function rowObj_(head, arr) { var o = {}; head.forEach(function (h, i) { o[h] = arr[i]; }); return o; }
+function setCell_(r, col, val) { sheet_().getRange(r.row, COLS.indexOf(col) + 1).setValue(val); r.v[col] = val; }
+
+var ORG = { padi: 'PADI', ssi: 'SSI', naui: 'NAUI', cmas: 'CMAS', etc: '기타 단체' };
+var LV = { none: '자격 없음', ow: '오픈워터', aow: '어드밴스드 이상', free: '프리다이빙 라이센스' };
+var LOGS = { '0': '0~9회', '10': '10~29회', '30': '30~49회', '50': '50회 이상' };
+var LAST = { new: '처음', '1y': '1년 이내', '2': '1~2년 전', '2y': '2년 이상 전' };
+function personText_(p) { return [p.name, p.sex === 'm' ? '남' : p.sex === 'f' ? '여' : '', p.age60 ? '만 60세 이상' : '', ORG[p.org] || '', LV[p.level] || '', LOGS[p.logs] || '', LAST[p.last] || '', p.lastPlace ? '마지막 장소 ' + p.lastPlace : ''].filter(String).join(' / '); }
+function rentText_(p) { return p.name + ': ' + (p.rent === 'yes' ? '풀렌탈 ' + p.h + 'cm ' + p.w + 'kg ' + p.s + 'mm' : p.rent === 'part' ? '일부(' + (p.items || '') + ') ' + p.h + 'cm ' + p.w + 'kg ' + p.s + 'mm' : p.rent === 'no' ? '필요 없음' : p.rent === 'later' ? '나중에 입력' : '미정(상담)'); }
+function hotelText_(b) { return b.hotel === 'other' ? '그 밖의 숙소: ' + (b.hotelOther || '') + (b.selfMeet ? ' (자가집합 동의)' : '') : b.hotel === 'later' ? '미정' : (b.hotel || ''); }
+
+function ownerMail_(row, id) {
+  var rows = COLS.filter(function (k) { return ['결제 링크', '주문 ID', '결제 시각', '캘린더 일정 ID', '미입력 알림', '원본'].indexOf(k) < 0; })
+    .map(function (k) { return '<tr><th align="left" style="padding:4px 8px;background:#f4f7f8">' + k + '</th><td style="padding:4px 8px;white-space:pre-wrap">' + esc_(String(row[k] == null ? '' : row[k])) + '</td></tr>'; }).join('');
+  var btn = row['점검'] === '확인 필요'
+    ? '<p><a href="' + ScriptApp.getService().getUrl() + '?a=approve&id=' + id + '&t=' + sign_(id) + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">승인하고 결제 링크 보내기</a></p><p style="color:#666">손님과 먼저 상담하실 때는 승인하지 말고 메일·카카오톡으로 연락하십시오.</p>'
+    : '<p>점검을 통과해 결제 링크를 손님께 바로 보냈습니다.</p>';
+  return wrap_(btn + '<table style="border-collapse:collapse;font-size:14px">' + rows + '</table>');
+}
+
+// ===================== 설치 =====================
+/** 처음 한 번 실행: 시트를 만들고 10분마다 결제 확인을 예약합니다. */
+function setup() {
+  var p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('SHEET_ID')) {
+    var ss = SpreadsheetApp.create('플레어다이브 예약 목록');
+    var sh = ss.getSheets()[0]; sh.setName(CFG.SHEET_NAME);
+    sh.appendRow(COLS); sh.setFrozenRows(1); sh.getRange(1, 1, 1, COLS.length).setFontWeight('bold');
+    p.setProperty('SHEET_ID', ss.getId());
+  }
+  if (!p.getProperty('WORKER_KEY')) p.setProperty('WORKER_KEY', Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''));
+  if (!p.getProperty('AVAIL_URL')) p.setProperty('AVAIL_URL', 'https://script.google.com/macros/s/AKfycbwcCzWa_iKMD74dDWNAD-xd7PXV03HCaO3DggBwjJJObzoMjJEeGVYH39xGLVMqGf8/exec');
+  if (!p.getProperty('APPROVE_SECRET')) p.setProperty('APPROVE_SECRET', Utilities.getUuid() + Utilities.getUuid());
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (['checkPayments', 'dailyReminders'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('checkPayments').timeBased().everyMinutes(10).create();
+  ScriptApp.newTrigger('dailyReminders').timeBased().atHour(9).everyDays(1).inTimezone(CFG.TZ).create();
+  Logger.log('시트: https://docs.google.com/spreadsheets/d/' + p.getProperty('SHEET_ID'));
+  Logger.log('Cloudflare 비밀 값 BOOKING_KEY 에 넣을 값: ' + p.getProperty('WORKER_KEY'));
+}
+
+// ===================== 작은 도우미 =====================
+function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
+function sign_(id) { return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(id, prop_('APPROVE_SECRET'))).slice(0, 32); }
+function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function html_(t) { return HtmlService.createHtmlOutput('<meta name="viewport" content="width=device-width"><p style="font:16px sans-serif;padding:24px">' + esc_(t) + '</p>'); }
+function esc_(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function wrap_(h) { return '<div style="font:15px/1.7 sans-serif;color:#222;max-width:560px">' + h + '<p style="color:#888;font-size:12px">플레어다이브 · 문의 <a href="' + CFG.KAKAO + '">카카오톡</a></p></div>'; }
+function fmt_(d) { return d instanceof Date ? Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd') : String(d); }
+function addDays_(s, n) { var p = String(s).split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)).toISOString().slice(0, 10); }
+function newId_() {
+  var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = '';
+  for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)];
+  return 'FD-' + Utilities.formatDate(new Date(), CFG.TZ, 'yyMMdd') + '-' + s;
+}
