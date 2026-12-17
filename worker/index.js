@@ -13,7 +13,7 @@ const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwcCzWa_iKMD74d
 const AVAIL_CACHE_SEC = 300;
 // 예약 접수: 샵 구글 계정 Apps Script "FLARE 예약 접수" 웹 앱 주소. 비어 있으면 예약 양식이 '준비 중'으로 안내합니다.
 // 이 서버만 부를 수 있도록 Cloudflare 비밀 값 BOOKING_KEY 를 함께 보냅니다(Apps Script 의 WORKER_KEY 와 같은 값).
-const BOOKING_URL = '';
+const BOOKING_URL = 'https://script.google.com/macros/s/AKfycbxx6R_ORnViG0hMNl-1f2HYRz-sOo5dsas4hz4HsG7XF3H_LBy56GBC5cZaGkXgDEtp/exec';
 const ALLOWED_HOSTS = ['flaredive.padi261547.workers.dev', 'flaredive.com', 'www.flaredive.com', 'localhost', '127.0.0.1'];
 const MAX_MESSAGES = 16; // 한 번에 보내는 대화 길이 (최근 것만)
 const MAX_CHARS = 800; // 손님 메시지 한 개 최대 글자 수
