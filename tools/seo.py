@@ -11,8 +11,8 @@ LAUNCH = False
 SITE = 'https://flaredive.com'
 TODAY = datetime.date.today().isoformat()
 VERIFY = {  # 서치 콘솔 / 네이버 서치어드바이저에서 받은 content 값
-    'google-site-verification': '',
-    'naver-site-verification': '',
+    'google-site-verification': '-zGAcBxmHo6jdyU0pKYFaCWBPv-fCqHW8xlkQUL0caA',  # 기존 flaredive.com에서 그대로 가져옴
+    'naver-site-verification': '4b4caf548dabca5539f4f2819e4627597373be57',
 }
 KAKAO = 'https://pf.kakao.com/_zFlZd/chat'
 KAKAO_NAME = 'FLARE Dive n Travel'  # 카카오톡 채널 검색 이름
@@ -20,7 +20,7 @@ LINE_URL = 'https://page.line.me/203zwhso'
 LINE_ID = '@203zwhso'
 EMAIL = 'padi261547@gmail.com'
 # Google Analytics 4 측정 ID (예: 'G-ABC123XYZ'). 비워 두면 분석 코드를 넣지 않습니다.
-GA4_ID = ''
+GA4_ID = 'G-LNM2TRGQQ9'  # 기존 flaredive.com과 같은 속성
 OG_IMAGE = '/img/og.jpg'  # 1200×630 JPG (카카오톡·페이스북 미리보기)
 SAME_AS = ['https://www.instagram.com/flare_dive_travel/', 'https://www.youtube.com/channel/UCfcu0dgi0GXDbDYLTdf3WcA',
            'https://blog.naver.com/flaredive', 'https://pf.kakao.com/_zFlZd', LINE_URL]
