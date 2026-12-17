@@ -245,7 +245,7 @@ LANG_TEMP = {'/en': '/', '/ja': '/', '/ja/home': '/', '/okinawa-fun-diving-en': 
              '/freediving-snorkeling-en': '/tour-free', '/accommodation': '/booking', '/accommodation-2': '/booking', '/accomodation': '/booking',
              '/okinawa-discover-diving-jp': '/', '/en/shop': '/', '/ja/shop': '/'}
 # 예약 양식 바로가기(폼을 바꾸면 여기 한 줄만 수정)
-FORMS = {'/booking/form': 'https://forms.gle/LV2ZF9UDpRUNjx2o7', '/en/booking/form': 'https://forms.gle/7roXJ232bU7UsaBS7'}
+FORMS = {'/booking/form': '/booking-form', '/en/booking/form': 'https://forms.gle/7roXJ232bU7UsaBS7'}
 
 
 MANIFEST = json.dumps({'name': '플레어다이브 오키나와', 'short_name': '플레어다이브', 'lang': 'ko', 'start_url': '/', 'display': 'standalone',
