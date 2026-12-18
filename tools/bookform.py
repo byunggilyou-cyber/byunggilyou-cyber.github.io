@@ -1,7 +1,7 @@
 # 새 예약 양식 (/booking-form). build.py 가 pages_main.py 다음에 실행합니다.
 # 제출은 /api/booking (worker/index.js) → 샵 구글 Apps Script "FLARE 예약 접수" → '예약 목록' 시트.
 # AI 상담·공석 달력·요금 계산기에서 ?course=&date=&days=&n=&src= 로 값을 채워 엽니다.
-BF_HOTELS=[n for n,u in HOTELS]
+BF_HOTELS=[h[0] for h in HOTELS]
 bf_css='''<style>
 .bf{max-width:760px}.bf fieldset{border:1px solid var(--line);border-radius:12px;padding:18px 18px 8px;margin:0 0 18px;background:#fff}
 .bf legend{font-weight:700;color:var(--navy);padding:0 6px;font-size:17px}
