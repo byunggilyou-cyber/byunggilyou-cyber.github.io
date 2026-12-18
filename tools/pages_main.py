@@ -359,6 +359,7 @@ const d0=new Date();d0.setDate(d0.getDate()+14);$('c-date').value=d0.toISOString
 let text='';
 const calc=()=>{
   const c=C.find(x=>x.id===$('c-course').value);
+  function teamBox(tot,n){return `<div class="pay"><p class="pay-h">4인 이상 팀은 예약금을 한국 계좌로 받고 투어 후 돌려 드립니다</p><div class="pay-r"><div><small>① 예약할 때 (한국 계좌)</small><b>₩${(n*50000).toLocaleString('ko-KR')}</b><span>예약금 ${n}명 × 50,000원, 투어 후 반환</span></div><div><small>② 다이빙 후 (엔화)</small><b>${yen(tot)}</b><span>투어 요금 전액</span></div></div></div>`;}
   function payBox(dep,bal,n){return `<div class="pay"><p class="pay-h">총액은 두 번에 나누어 냅니다</p><div class="pay-r"><div><small>① 예약할 때 (카드 결제 링크)</small><b>${yen(dep)}</b><span>예약금 ${n}명 × ¥20,000</span></div><div><small>② 다이빙 후 (카드·엔화 현금)</small><b>${yen(bal)}</b><span>잔금 = 총액 − 예약금</span></div></div></div>`;}
   const n=num('c-n',1,12),days=c.fix?c.fix:num('c-days',1,10);
   $('c-daysrow').style.display=c.fix?'none':'';
@@ -379,7 +380,7 @@ const calc=()=>{
   let h=L.map(([a,v])=>`<div><span>${a}</span><span class="n">${yen(v)}</span></div>`).join('');
   h+=`<div class="tot"><span>예상 총액</span><span class="n">${yen(tot)}</span></div>`;
   if(n>1)h+=`<p class="pp">1인당 ${yen(Math.round(tot/n))}</p>`;
-  h+=payBox(dep,bal,n);
+  h+=n>=4?teamBox(tot,n):payBox(dep,bal,n);
   if(n<c.min)h+=`<p class="warn">${c.min}명부터 진행하는 코스입니다. 다른 예약자와의 합류 여부는 문의해 주십시오.</p>`;
   if(c.rent===true)h+=`<p class="note">강습 요금에 장비 렌탈이 포함되어 있습니다.</p>`;
   if(c.rent===null)h+=`<p class="note">프리다이빙 장비 렌탈은 사전에 문의해 주십시오.</p>`;
@@ -387,7 +388,7 @@ const calc=()=>{
   const hotel=$('c-hotel').value.trim();
   text=['[플레어다이브 예약 문의]',`코스: ${c.n}`,`시작일: ${$('c-date').value}`+(c.fix?'':` / ${days}일`),`인원: ${n}명`,
     c.rent===false?`렌탈: 풀렌탈 ${rf}명, 기본 렌탈 ${rb}명`:'',priv?'프라이빗 가이드 희망':'',hotel?`숙소: ${hotel}`:'',
-    `예상 총액: ${yen(tot)} (예약금 ${yen(dep)}, 잔금 ${yen(bal)})`].filter(Boolean).join('\\n');
+    (n>=4?`예상 총액: ${yen(tot)} (다이빙 후 엔화 결제, 예약금 ₩${(n*50000).toLocaleString('ko-KR')}은 한국 계좌 입금 후 반환)`:`예상 총액: ${yen(tot)} (예약금 ${yen(dep)}, 잔금 ${yen(bal)})`)].filter(Boolean).join('\\n');
   $('c-text').value=text;
 };
 ['c-course','c-n','c-days','c-rf','c-rb','c-priv','c-date','c-hotel'].forEach(id=>$(id).addEventListener('input',calc));

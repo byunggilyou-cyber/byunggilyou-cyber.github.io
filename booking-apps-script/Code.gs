@@ -28,6 +28,8 @@ var CFG = {
   SITE: 'https://flaredive.padi261547.workers.dev',   // flaredive.com 이전 후 바꾸기
   WAIVER_URL: 'https://flaredive.padi261547.workers.dev/qr-waiver/',
   DEPOSIT: 20000,
+  TEAM_MIN: 4,          // 이 인원 이상은 팀: 예약금을 한국 계좌 원화로 받고 투어 후 돌려 드림
+  KRW_DEPOSIT: 50000,   // 팀 예약금 1인당 원화
   HOLD_HOURS: 24,
   SQUARE_LOCATION: '0VH1W8D0QT1M2',
   SQUARE_API: 'https://connect.squareup.com/v2',
@@ -79,7 +81,15 @@ function doGet(e) {
     if (!r) return html_('예약을 찾지 못했습니다.');
     if (r.v['상태'] !== '확인 필요') return html_('이미 처리된 예약입니다. 현재 상태: ' + r.v['상태']);
     var link = sendPayLink_(r);
+    if (+r.v['인원'] >= CFG.TEAM_MIN) return html_(r.v['상태'] === '입금 대기' ? '승인했습니다. 손님께 한국 계좌 입금 안내를 보냈습니다. 입금이 확인되면 [입금 대기] 메일의 확정 버튼을 눌러 주십시오.' : '계좌 정보(KRW_ACCOUNT)가 없어 입금 안내를 보내지 못했습니다.');
     return html_(link ? '승인했습니다. 손님께 결제 링크를 보냈습니다.' : '결제 링크를 만들지 못했습니다. Square 열쇠(SQUARE_TOKEN)를 확인해 주십시오.');
+  }
+  if (p.a === 'paid' && p.id && p.t === sign_('paid:' + p.id)) {
+    var q = findRow_(p.id);
+    if (!q) return html_('예약을 찾지 못했습니다.');
+    if (q.v['상태'] !== '입금 대기') return html_('입금 대기 상태가 아닙니다. 현재 상태: ' + q.v['상태']);
+    confirm_(q);
+    return html_('입금을 확인했습니다. 예약 ' + p.id + '을(를) 확정하고 손님께 확정 메일을 보냈습니다.');
   }
   if (p.a === 'cancel' && p.id && p.t === sign_('cancel:' + p.id)) {
     var c = findRow_(p.id);
@@ -165,7 +175,7 @@ function submit_(b) {
       '일수': days, '인원': n, '대표자': b.name, '이메일': b.email, '전화': b.phone,
       '참가자': people.map(personText_).join('\n'), '렌탈': people.map(rentText_).join('\n'),
       '숙소': hotelText_(b), '건강 확인': people.map(medText_).join('\n'), '요청 사항': b.note || '',
-      '알게 된 경로': b.ref || '', '예약금': CFG.DEPOSIT * n, '결제 링크': '', '주문 ID': '', '결제 시각': '', '캘린더 일정 ID': '',
+      '알게 된 경로': b.ref || '', '예약금': depText_(n), '결제 링크': '', '주문 ID': '', '결제 시각': '', '캘린더 일정 ID': '',
       '추가 입력 필요': missingText_(people, b), '미입력 알림': '', '원본': JSON.stringify({ src: String(b.src || ''), people: people, hotel: b.hotel, hotelOther: b.hotelOther || '', selfMeet: !!b.selfMeet })
     };
     sh.appendRow(COLS.map(function (k) { return row[k]; }));
@@ -176,17 +186,44 @@ function submit_(b) {
       htmlBody: ownerMail_(row, id) });
     var payUrl = '';
     if (!reasons.length) payUrl = sendPayLink_(findRow_(id));
+    if (n >= CFG.TEAM_MIN && !reasons.length) status = findRow_(id).v['상태'];
     else MailApp.sendEmail({ to: b.email, name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 예약 접수 ' + id,
       htmlBody: wrap_('<p>' + esc_(b.name) + '님, 예약을 접수했습니다.</p><p>예약번호 <b>' + id + '</b><br>' + esc_(c.n) + ' · ' + start + ' · ' + n + '명</p>' +
-        '<p>강사가 내용을 확인한 뒤 예약금 결제 링크를 메일로 보내 드립니다. 투어 중에는 답변이 오후 늦게 갈 수 있습니다.</p>' +
+        '<p>강사가 내용을 확인한 뒤 ' + (n >= CFG.TEAM_MIN ? '예약금 입금 안내를' : '예약금 결제 링크를') + ' 메일로 보내 드립니다. 투어 중에는 답변이 오후 늦게 갈 수 있습니다.</p>' +
         (people.some(needDoctor_) ? '<p><b>의사 소견서가 필요한 참가자가 있습니다.</b> 건강 질문서를 병원에 가져가 다이빙 가능 소견을 받아 투어 당일 지참해 주십시오. <a href="' + CFG.SITE + '/health">다이버 건강 체크리스트</a></p>' : '')) });
-    return { ok: true, id: id, status: status, payUrl: payUrl, reasons: reasons.length ? reasons.length : 0 };
+    return { ok: true, id: id, status: status, payUrl: payUrl, team: n >= CFG.TEAM_MIN, depositText: depText_(n), reasons: reasons.length ? reasons.length : 0 };
   } finally { lock.releaseLock(); }
 }
 
 // ===================== 결제 링크 =====================
+function depText_(n) { return n >= CFG.TEAM_MIN ? '₩' + (CFG.KRW_DEPOSIT * n).toLocaleString() + ' (한국 계좌, 투어 후 반환)' : CFG.DEPOSIT * n; }
+// 팀(4인 이상): Square 대신 한국 계좌 원화 예약금 안내. 계좌는 스크립트 속성 KRW_ACCOUNT(유님이 직접 입력)에서 읽습니다.
+function sendBankInfo_(r) {
+  var v = r.v, n = +v['인원'], krw = CFG.KRW_DEPOSIT * n, acct = prop_('KRW_ACCOUNT');
+  if (!acct) {
+    MailApp.sendEmail(CFG.OWNER_EMAIL, '[계좌 정보 없음] ' + v['예약번호'] + ' 팀 예약금 안내를 보내지 못했습니다',
+      'Apps Script 프로젝트 설정 > 스크립트 속성에 KRW_ACCOUNT(은행·계좌번호·예금주)를 넣은 뒤, 예약 메일의 [승인] 버튼을 다시 눌러 주십시오.');
+    setCell_(r, '상태', '확인 필요');
+    return '';
+  }
+  var payer = v['예약번호'].slice(-4) + ' ' + v['대표자'];
+  setCell_(r, '상태', '입금 대기');
+  PropertiesService.getScriptProperties().setProperty('link:' + v['예약번호'], JSON.stringify({ at: Date.now(), bank: true }));
+  MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 팀 예약금 입금 안내 ' + v['예약번호'],
+    htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, 예약 내용을 확인했습니다.</p><p>예약번호 <b>' + v['예약번호'] + '</b><br>' + esc_(v['코스']) + ' · ' + fmt_(v['시작일']) + ' · ' + n + '명</p>' +
+      '<p>4인 이상 팀은 예약금을 한국 계좌로 받습니다. 아래 계좌로 <b>' + krw.toLocaleString() + '원</b>(' + n + '명 × 50,000원)을 ' + CFG.HOLD_HOURS + '시간 안에 입금해 주십시오. 입금이 확인되면 예약이 확정됩니다.</p>' +
+      '<p style="background:#f4f7f8;padding:12px 14px;border-radius:8px">' + esc_(acct).replace(/\n/g, '<br>') + '<br>입금자명: <b>' + esc_(payer) + '</b></p>' +
+      '<p>투어 요금은 다이빙을 마친 뒤 엔화로 전액 결제해 주십시오. 예약금은 투어가 끝나면 입금하신 한국 계좌로 그대로 돌려 드립니다. 다른 계좌로 받으시려면 알려 주십시오.</p>' +
+      '<p style="color:#666;font-size:13px">' + CFG.HOLD_HOURS + '시간 안에 입금이 확인되지 않으면 가예약이 취소됩니다. 취소와 환불 기준은 홈페이지 환불 정책을 따릅니다.</p>') });
+  MailApp.sendEmail({ to: CFG.OWNER_EMAIL, subject: '[입금 대기] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + n + '명 ' + krw.toLocaleString() + '원',
+    htmlBody: wrap_('<p>팀 예약금 입금 안내를 보냈습니다. 입금자명 <b>' + esc_(payer) + '</b>, 금액 <b>' + krw.toLocaleString() + '원</b>.</p>' +
+      '<p>은행 앱에서 입금을 확인하신 뒤 아래 버튼을 눌러 주십시오. 손님께 확정 메일과 면책서류 링크가 갑니다.</p>' +
+      '<p><a href="' + ScriptApp.getService().getUrl() + '?a=paid&id=' + v['예약번호'] + '&t=' + sign_('paid:' + v['예약번호']) + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">입금 확인, 예약 확정하기</a></p>') });
+  return '';
+}
 function sendPayLink_(r) {
   var v = r.v, n = +v['인원'], amount = CFG.DEPOSIT * n;
+  if (n >= CFG.TEAM_MIN) return sendBankInfo_(r);
   var res = square_('post', '/online-checkout/payment-links', {
     idempotency_key: v['예약번호'] + '-' + Date.now(),
     quick_pay: { name: '예약금 ' + v['예약번호'] + ' ' + v['대표자'] + ' (' + n + '명)', price_money: { amount: amount, currency: 'JPY' }, location_id: CFG.SQUARE_LOCATION },
@@ -212,6 +249,11 @@ function checkPayments() {
   var ix = {}; head.forEach(function (h, i) { ix[h] = i; });
   for (var i = 1; i < data.length; i++) {
     var st = data[i][ix['상태']], oid = data[i][ix['주문 ID']];
+    if (st === '입금 대기') {
+      var rb = { row: i + 1, v: rowObj_(head, data[i]) }, lb = linkInfo_(rb.v['예약번호']);
+      if ((Date.now() - (lb.at || new Date(rb.v['접수 시각']).getTime())) / 36e5 > CFG.HOLD_HOURS) expire_(rb);
+      continue;
+    }
     if (st !== '결제 대기' || !oid) continue;
     var r = { row: i + 1, v: rowObj_(head, data[i]) };
     var o = square_('get', '/orders/' + oid);
@@ -232,10 +274,10 @@ function confirm_(r) {
   if (ev) ev.setTitle(ev.getTitle().replace(/^\(가\)/, ''));
   var waiver = CFG.WAIVER_URL + '?b=' + encodeURIComponent(v['예약번호']);
   MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 예약 확정 ' + v['예약번호'],
-    htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, 예약금 결제를 확인했습니다. 예약이 확정되었습니다.</p><p>예약번호 <b>' + v['예약번호'] + '</b><br>' + esc_(v['코스']) + ' · ' + fmt_(v['시작일']) + ' · ' + v['인원'] + '명</p>' +
+    htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, ' + (+v['인원'] >= CFG.TEAM_MIN ? '예약금 입금' : '예약금 결제') + '를 확인했습니다. 예약이 확정되었습니다.</p>' + (+v['인원'] >= CFG.TEAM_MIN ? '<p>투어 요금은 다이빙을 마친 뒤 엔화로 전액 결제해 주시고, 예약금은 투어가 끝나면 입금하신 한국 계좌로 돌려 드립니다.</p>' : '') + '<p>예약번호 <b>' + v['예약번호'] + '</b><br>' + esc_(v['코스']) + ' · ' + fmt_(v['시작일']) + ' · ' + v['인원'] + '명</p>' +
       '<p>다이빙 전에 참가자 모두 휴대폰으로 면책서류와 건강 질문서를 작성해 주십시오(5분 정도).<br><a href="' + waiver + '">면책서류 작성하기</a></p>' +
       '<p>집합 시간과 장소, 준비물은 투어 전날 다시 안내해 드립니다. 만에 하나 있을 수 있는 사고에 대비해 개인 다이빙 보험(DAN 등) 가입을 강력히 권장합니다.</p>') });
-  MailApp.sendEmail(CFG.OWNER_EMAIL, '[예약 확정] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + v['인원'] + '명 ' + fmt_(v['시작일']), '예약금 결제가 확인되어 확정 메일을 보냈습니다.');
+  MailApp.sendEmail(CFG.OWNER_EMAIL, '[예약 확정] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + v['인원'] + '명 ' + fmt_(v['시작일']), '예약금이 확인되어 확정 메일을 보냈습니다.' + (+v['인원'] >= CFG.TEAM_MIN ? ' 투어 후 예약금 ' + (CFG.KRW_DEPOSIT * v['인원']).toLocaleString() + '원을 손님 계좌로 돌려 드려야 합니다.' : ''));
 }
 
 function linkInfo_(id) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('link:' + id) || '{}'); } catch (x) { return {}; } }
@@ -250,7 +292,7 @@ function expire_(r) {
   setCell_(r, '상태', '기한 만료');
   var ev = getEvent_(v); if (ev) ev.deleteEvent();
   MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 가예약 취소 안내 ' + v['예약번호'],
-    htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, ' + CFG.HOLD_HOURS + '시간 안에 예약금 결제가 확인되지 않아 가예약을 취소했습니다. 다시 예약하시려면 홈페이지 예약 양식이나 카카오톡으로 문의해 주십시오.</p>') });
+    htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, ' + CFG.HOLD_HOURS + '시간 안에 예약금 ' + (+v['인원'] >= CFG.TEAM_MIN ? '입금' : '결제') + '이 확인되지 않아 가예약을 취소했습니다. 다시 예약하시려면 홈페이지 예약 양식이나 카카오톡으로 문의해 주십시오.</p>') });
 }
 
 // ===================== 예약 확인 =====================
@@ -261,7 +303,7 @@ function lookup_(id, email) {
   if (!r || String(r.v['이메일']).trim().toLowerCase() !== email) return { ok: false, error: 'not_found' };
   var v = r.v;
   return { ok: true, id: id, status: v['상태'], course: v['코스'], date: fmt_(v['시작일']), days: v['일수'], n: v['인원'],
-    deposit: v['예약금'], payUrl: v['상태'] === '결제 대기' ? v['결제 링크'] : '', missing: missingOf_(v) };
+    deposit: v['예약금'], depositText: typeof v['예약금'] === 'number' ? '¥' + v['예약금'].toLocaleString() : String(v['예약금']), team: +v['인원'] >= CFG.TEAM_MIN, payUrl: v['상태'] === '결제 대기' ? v['결제 링크'] : '', missing: missingOf_(v) };
 }
 // 나중에 입력하기로 한 항목 (예약 확인 화면에서 채울 칸)
 function missingOf_(v) {
@@ -435,7 +477,7 @@ function ownerMail_(row, id) {
     .map(function (k) { return '<tr><th align="left" style="padding:4px 8px;background:#f4f7f8">' + k + '</th><td style="padding:4px 8px;white-space:pre-wrap">' + esc_(String(row[k] == null ? '' : row[k])) + '</td></tr>'; }).join('');
   var btn = row['점검'] === '확인 필요'
     ? '<p><a href="' + ScriptApp.getService().getUrl() + '?a=approve&id=' + id + '&t=' + sign_(id) + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">승인하고 결제 링크 보내기</a></p><p style="color:#666">손님과 먼저 상담하실 때는 승인하지 말고 메일·카카오톡으로 연락하십시오.</p>'
-    : '<p>점검을 통과해 결제 링크를 손님께 바로 보냈습니다.</p>';
+    : (+row['인원'] >= CFG.TEAM_MIN ? '<p>점검을 통과해 한국 계좌 입금 안내를 손님께 바로 보냈습니다. 입금 확인 버튼은 [입금 대기] 메일에 있습니다.</p>' : '<p>점검을 통과해 결제 링크를 손님께 바로 보냈습니다.</p>');
   btn += '<p style="font-size:13px"><a href="' + ScriptApp.getService().getUrl() + '?a=cancel&id=' + id + '&t=' + sign_('cancel:' + id) + '" style="color:#a33">이 예약 취소하기 (가예약 일정 삭제, 손님께 메일은 안 보냄)</a></p>';
   return wrap_(btn + '<table style="border-collapse:collapse;font-size:14px">' + rows + '</table>');
 }
