@@ -256,6 +256,21 @@ async function handleBooking(request, env) {
   }
   return json({ ok: false, error: 'bad_action' }, 400);
 }
+// 유님 메일의 승인·입금 확인·취소 버튼 (/act): 서명은 Apps Script가 확인합니다. 여기서는 그대로 전달만 합니다.
+async function handleAct(url) {
+  const a = url.searchParams.get('a') || '', id = url.searchParams.get('id') || '', t = url.searchParams.get('t') || '';
+  let msg = '잘못된 주소입니다.';
+  if (/^(approve|paid|cancel)$/.test(a) && /^FD-\d{6}-[A-Z0-9]{4}$/.test(id) && /^[\w-]{10,64}$/.test(t) && BOOKING_URL) {
+    try {
+      const r = await fetch(BOOKING_URL + '?a=' + a + '&id=' + encodeURIComponent(id) + '&t=' + encodeURIComponent(t), { redirect: 'follow' });
+      const body = (await r.text()).trim();
+      msg = r.ok && body && !body.startsWith('<') ? body.slice(0, 500) : '처리하지 못했습니다. 잠시 후 다시 눌러 주십시오.';
+    } catch { msg = '처리하지 못했습니다. 잠시 후 다시 눌러 주십시오.'; }
+  }
+  const esc = (x) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  return new Response(`<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>플레어다이브 예약 처리</title><body style="font:16px/1.7 sans-serif;padding:28px;max-width:560px;margin:auto"><h1 style="font-size:20px;color:#1c244b">예약 처리</h1><p>${esc(msg)}</p></body>`,
+    { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' } });
+}
 // AI 상담 → 카카오톡 연결 (/api/handoff): 상담번호를 만들고, 대화를 요약해 강사에게 시트·메일로 먼저 남깁니다.
 async function handleHandoff(request, env) {
   if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
@@ -466,6 +481,7 @@ export default {
     if (url.pathname === '/api/avail') return handleAvail(env, request);
     if (url.pathname === '/api/booking') return handleBooking(request, env);
     if (url.pathname === '/api/handoff') return handleHandoff(request, env);
+    if (url.pathname === '/act') return handleAct(url);
     if (url.pathname === '/api/chat') {
       if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
       return chat(request, env);
