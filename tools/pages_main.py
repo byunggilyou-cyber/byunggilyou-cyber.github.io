@@ -247,29 +247,46 @@ PRICE_LD=[offer_ld('케라마 제도 펀다이빙 보트 3회',25000,'오픈워�
 save('price.html',page('오키나와 다이빙 가격 · 케라마 25,000엔, 오픈워터 65,000엔 - 플레어다이브','오키나와 케라마 보트 펀다이빙 3회 25,000엔, PADI 오픈워터 2일 65,000엔, 프리다이빙 종일 23,000엔. 포함사항, 장비 렌탈, 예약금 20,000엔과 결제 방법을 안내합니다.',pr,'가격안내'),ld=PRICE_LD)
 
 # ---------- booking
-# 추천 숙소: (이름, 구글 지도, 아고다 숙소 주소)
-# 아고다 파트너스 가입 후 AGODA_CID에 파트너 번호(cid)를 넣으면 각 숙소 옆에 "아고다 요금 보기" 제휴 버튼과 안내 문구가 생깁니다.
-# 비어 있으면 지금처럼 지도 링크만 나옵니다.
-AGODA_CID=''
+# 추천 숙소 제휴 링크
+# HOTEL_PARTNERS: 제휴 회사. rate(수수료 %)가 높은 순서로 탭이 놓이고, 가장 높은 회사가 처음부터 선택돼 보입니다.
+#   tag: 가입 후 받는 파트너 번호를 주소 끝에 붙일 형태(예: 'cid=1234567'). tag가 비어 있는 회사는 화면에 나오지 않습니다.
+#   links: 숙소 이름 → 그 회사의 숙소 주소. 회사가 만들어 준 완성 제휴 링크를 넣을 때는 tag를 'ready'로 둡니다.
+# 아무 회사도 켜져 있지 않으면 지금처럼 구글 지도 목록만 나옵니다.
 AGODA='https://www.agoda.com/ko-kr/{}/hotel/okinawa-main-island-jp.html'
-HOTELS=[('호텔 아베스트 나하 코쿠사이도오리','https://maps.app.goo.gl/fv5Pz4wspKC5cGJx9',''),
- ('알몬트 호텔 나하 겐초마에','https://maps.app.goo.gl/gPDKEZthrLavDnVVA',AGODA.format('almont-hotel-naha-kenchomae')),
- ('호텔 그레이스리 나하','https://maps.app.goo.gl/4jNj14BUwER7gUhV8',AGODA.format('hotel-gracery-naha')),
- ('호텔 콜렉티브','https://maps.app.goo.gl/xiFQZgSc6AHDCKHQ8',AGODA.format('hotel-collective')),
- ('HOTEL LANTANA Naha Kokusai Street','https://maps.app.goo.gl/kyNPUSa92k4MefGU8',AGODA.format('hotel-lantana-naha-kokusai-dori')),
- ('호텔 JAL시티 나하','https://maps.app.goo.gl/qGm2rxyKvRrPsPQG7',''),
- ('호텔 아트 스테이 나하','https://maps.app.goo.gl/BX1RFiaJvR8bbqNC7',''),
- ('JR 규슈 호텔 블라섬 나하','https://maps.app.goo.gl/FZGes7kuFwzHBTd88',''),
- ('STRATA Naha','https://maps.app.goo.gl/g8JfAhFstn5wJv4d7',''),
- ('마이플레이스 게스트하우스','','')]
-def hotel_li(n,u,ag):
-  name=f'<a href="{u}" target="_blank" rel="noopener">{n}</a>' if u else n
-  bk=f' <a class="hbk" href="{ag}?cid={AGODA_CID}" target="_blank" rel="sponsored noopener">아고다 요금 보기</a>' if (AGODA_CID and ag) else ''
-  return f'<li>{name}{bk}</li>'
-hotels=''.join(hotel_li(*h) for h in HOTELS)
-HOTEL_AFF=bool(AGODA_CID and any(h[2] for h in HOTELS))
-HOTEL_INTRO='픽업이 편리한 국제거리 주변 숙소입니다. 이름을 누르면 구글 지도가 열립니다.'+(' "아고다 요금 보기"를 누르면 아고다 예약 화면으로 이동합니다.' if HOTEL_AFF else '')
-HOTEL_AFF_NOTE='<p class="note aff">"아고다 요금 보기"는 제휴 링크입니다. 이 링크로 예약하시면 플레어다이브가 아고다로부터 소정의 수수료를 받습니다. 손님이 내시는 요금은 같습니다.</p>' if HOTEL_AFF else ''
+HOTEL_PARTNERS=[
+ dict(key='trip',name='트립닷컴',rate=5,tag='',links={}),
+ dict(key='agoda',name='아고다',rate=4,tag='',links={
+   '알몬트 호텔 나하 겐초마에':AGODA.format('almont-hotel-naha-kenchomae'),
+   '호텔 그레이스리 나하':AGODA.format('hotel-gracery-naha'),
+   '호텔 콜렉티브':AGODA.format('hotel-collective'),
+   'HOTEL LANTANA Naha Kokusai Street':AGODA.format('hotel-lantana-naha-kokusai-dori')}),
+ dict(key='hotels',name='호텔스닷컴',rate=4,tag='',links={}),
+]
+HOTELS=[('호텔 아베스트 나하 코쿠사이도오리','https://maps.app.goo.gl/fv5Pz4wspKC5cGJx9'),('알몬트 호텔 나하 겐초마에','https://maps.app.goo.gl/gPDKEZthrLavDnVVA'),('호텔 그레이스리 나하','https://maps.app.goo.gl/4jNj14BUwER7gUhV8'),('호텔 콜렉티브','https://maps.app.goo.gl/xiFQZgSc6AHDCKHQ8'),('HOTEL LANTANA Naha Kokusai Street','https://maps.app.goo.gl/kyNPUSa92k4MefGU8'),('호텔 JAL시티 나하','https://maps.app.goo.gl/qGm2rxyKvRrPsPQG7'),('호텔 아트 스테이 나하','https://maps.app.goo.gl/BX1RFiaJvR8bbqNC7'),('JR 규슈 호텔 블라섬 나하','https://maps.app.goo.gl/FZGes7kuFwzHBTd88'),('STRATA Naha','https://maps.app.goo.gl/g8JfAhFstn5wJv4d7'),('마이플레이스 게스트하우스','')]
+def _aff_url(pt,n):
+  u=pt['links'].get(n,'')
+  if not u or pt['tag']=='ready': return u
+  return u+('&' if '?' in u else '?')+pt['tag']
+def _hotel_ul(pt=None):
+  out=[]
+  for n,u in HOTELS:
+    name=f'<a href="{u}" target="_blank" rel="noopener">{n}</a>' if u else n
+    au=_aff_url(pt,n) if pt else ''
+    bk=f' <a class="hbk" data-p="{pt["key"]}" href="{au}" target="_blank" rel="sponsored noopener">{pt["name"]} 요금 보기</a>' if au else ''
+    out.append(f'<li>{name}{bk}</li>')
+  return '<ul class="hotels">'+''.join(out)+'</ul>'
+_ON=sorted([pt for pt in HOTEL_PARTNERS if pt['tag'] and pt['links']],key=lambda pt:-pt['rate'])
+if not _ON:
+  HOTEL_INTRO='픽업이 편리한 국제거리 주변 숙소입니다. 이름을 누르면 구글 지도가 열립니다.'
+  HOTEL_BLOCK=_hotel_ul()
+else:
+  HOTEL_INTRO='픽업이 편리한 국제거리 주변 숙소입니다. 이름을 누르면 구글 지도가 열리고, "요금 보기"를 누르면 예약 사이트로 이동합니다.'+(' 위에서 원하시는 예약 사이트를 고르실 수 있습니다.' if len(_ON)>1 else '')
+  if len(_ON)==1: HOTEL_BLOCK=_hotel_ul(_ON[0])
+  else:
+    radios=''.join(f'<input type="radio" name="hp" id="hp-{i}"{" checked" if i==0 else ""}><label for="hp-{i}">{pt["name"]}</label>' for i,pt in enumerate(_ON))
+    panels=''.join(f'<div class="hpanel">{_hotel_ul(pt)}</div>' for pt in _ON)
+    HOTEL_BLOCK=f'<div class="htabs">{radios}{panels}</div>'
+HOTEL_AFF_NOTE='<p class="note aff">"요금 보기"는 제휴 링크입니다. 이 링크로 예약하시면 플레어다이브가 예약 사이트로부터 소정의 수수료를 받습니다. 손님이 내시는 요금은 같습니다.</p>' if _ON else ''
 bk=f'''<div class="pt"><div class="wrap"><h1>예약하기</h1><p>플레어다이브 예약은 공석 확인, 예약 양식 작성, 예약금(1인 ¥20,000) 결제, 예약 확정의 4단계로 진행합니다. 투어 전날과 당일 예약은 받지 않습니다.</p>
 <div class="cta-row" style="margin-top:14px"><a class="btn" href="booking-form.html">예약 양식 작성하기</a><button type="button" class="btn sub" data-chat="대화로 예약하고 싶습니다.">AI 상담으로 예약하기</button></div>
 <p class="note" style="margin-top:10px">구체적인 일정 조율이나 단체 상담은 <a href="{KAKAO}" style="color:var(--teal-d)">카카오톡</a>으로 바로 문의해 주십시오.</p></div></div>
@@ -341,7 +358,7 @@ bk=f'''<div class="pt"><div class="wrap"><h1>예약하기</h1><p>플레어다이
 </div></section>
 <section class="band plan" id="pickup"><div class="wrap bsum">
   <div class="box" style="background:#fff"><h3>픽업 가능 지역</h3><p>나하 국제거리 주변 숙소</p><h3 style="margin-top:18px">그 외 지역 숙소</h3><p>집합 장소로 직접 오시면 됩니다. 케라마 제도는 나하 미에구스쿠(三重城) 항구, 다른 지역은 예약 때 안내합니다.</p><h3 style="margin-top:18px">연락처</h3><p class="note" style="margin-top:4px">앱이 열리지 않을 때는 아래 이름이나 ID로 직접 검색해 주십시오.</p>{contact_ids()}</div>
-  <div class="box" style="background:#fff"><h3>추천 숙소</h3><p>{HOTEL_INTRO}</p><ul class="hotels">{hotels}</ul>{HOTEL_AFF_NOTE}<p class="note" style="margin-top:0">국제거리 주변이 아닌 숙소(차탄, 온나손, 북부, 공항 남쪽 등)에 묵으시면 픽업 없이 집합 장소로 직접 오시면 됩니다. 케라마 제도 투어는 나하 미에구스쿠(三重城) 항구에서 모이며, 다른 지역은 예약 때 따로 안내합니다.</p><p>픽업은 대체로 오전 7시 전후로 이른 편이라 호텔 조식은 어려울 수 있습니다. 전날 편의점에서 아침과 점심을 준비해 두시길 권합니다.</p></div>
+  <div class="box" style="background:#fff"><h3>추천 숙소</h3><p>{HOTEL_INTRO}</p>{HOTEL_BLOCK}{HOTEL_AFF_NOTE}<p class="note" style="margin-top:0">국제거리 주변이 아닌 숙소(차탄, 온나손, 북부, 공항 남쪽 등)에 묵으시면 픽업 없이 집합 장소로 직접 오시면 됩니다. 케라마 제도 투어는 나하 미에구스쿠(三重城) 항구에서 모이며, 다른 지역은 예약 때 따로 안내합니다.</p><p>픽업은 대체로 오전 7시 전후로 이른 편이라 호텔 조식은 어려울 수 있습니다. 전날 편의점에서 아침과 점심을 준비해 두시길 권합니다.</p></div>
 </div></section>'''
 CALC=[ # id, 이름, 1인 요금(1일), 최소 인원, 일수 고정(None=입력), 렌탈 포함 여부, 싱글차지, 프라이빗
  ('kerama','케라마 제도 펀다이빙 (보트 3회/일)',25000,1,None,False,5000,10000),

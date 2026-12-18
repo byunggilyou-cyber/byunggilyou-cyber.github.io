@@ -341,7 +341,7 @@ header nav a[aria-current]{font-weight:700;box-shadow:inset 0 -2px 0 var(--navy)
 .avail.mini{padding:14px}.avail.mini .av-day{min-height:44px}
 
 /* r9 policy pages */
-.hotels{columns:2;gap:16px;padding-left:18px;margin:10px 0 14px}.hotels li{margin:4px 0;break-inside:avoid}.hotels a{color:var(--teal-d)}.hotels a.hbk{display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid var(--teal);border-radius:12px;font-size:12px;text-decoration:none;white-space:nowrap}.note.aff{font-size:12px;color:#777;margin:-6px 0 12px}@media(max-width:600px){.hotels{columns:1}}
+.hotels{columns:2;gap:16px;padding-left:18px;margin:10px 0 14px}.hotels li{margin:4px 0;break-inside:avoid}.hotels a{color:var(--teal-d)}.hotels a.hbk{display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid var(--teal);border-radius:12px;font-size:12px;text-decoration:none;white-space:nowrap}.note.aff{font-size:12px;color:#777;margin:-6px 0 12px}.htabs{margin:10px 0 0}.htabs input{position:absolute;opacity:0;pointer-events:none}.htabs label{display:inline-block;margin:0 6px 6px 0;padding:5px 14px;border:1px solid #ccc;border-radius:18px;font-size:14px;cursor:pointer;background:#fff}.htabs input:checked+label{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:700}.htabs input:focus-visible+label{outline:2px solid var(--teal-d)}.hpanel{display:none}#hp-0:checked~.hpanel:nth-of-type(1){display:block}#hp-1:checked~.hpanel:nth-of-type(2){display:block}#hp-2:checked~.hpanel:nth-of-type(3){display:block}#hp-3:checked~.hpanel:nth-of-type(4){display:block}@media(max-width:600px){.hotels{columns:1}}
 .pol .card{margin-top:16px}.pol .card h2{font-size:20px;margin-bottom:10px}
 .pol ul{padding-left:20px}.pol li{margin:6px 0}
 .pol .ptab td{padding:10px 8px}

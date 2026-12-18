@@ -21,6 +21,9 @@ LINE_ID = '@203zwhso'
 EMAIL = 'padi261547@gmail.com'
 # Google Analytics 4 측정 ID (예: 'G-ABC123XYZ'). 비워 두면 분석 코드를 넣지 않습니다.
 GA4_ID = 'G-LNM2TRGQQ9'  # 기존 flaredive.com과 같은 속성
+# Travelpayouts 사이트 확인 코드(Drive). 계정 소유 확인용으로 모든 페이지에 있어야 합니다. 자동 광고 기능은 Travelpayouts 계정 화면에서 끕니다.
+# 비워 두면 넣지 않습니다. 파트너 번호 619730.
+TP_DRIVE = 'https://tp-em.com/NjE5NzMw.js?t=619730'
 OG_IMAGE = '/img/og.jpg'  # 1200×630 JPG (카카오톡·페이스북 미리보기)
 SAME_AS = ['https://www.instagram.com/flare_dive_travel/', 'https://www.youtube.com/channel/UCfcu0dgi0GXDbDYLTdf3WcA',
            'https://blog.naver.com/flaredive', 'https://pf.kakao.com/_zFlZd', LINE_URL]
@@ -147,6 +150,8 @@ def head(fn, title, desc, og_image=None, og_type='website'):
     if GA4_ID:
         t.append(f'<script async src="https://www.googletagmanager.com/gtag/js?id={GA4_ID}"></script>'
                  f"<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','{GA4_ID}');</script>")
+    if TP_DRIVE and fn not in ('booking-form.html', 'waiver-form.html'):  # 개인정보·건강 정보를 입력하는 양식에는 외부 코드를 넣지 않음
+        t.append('<script data-noptimize="1" data-cfasync="false" data-no-defer="1">(function(){var s=document.createElement("script");s.async=1;s.src="'+TP_DRIVE+'";document.head.appendChild(s);})();</script>')
     return '\n'.join(t) + '\n'
 
 
