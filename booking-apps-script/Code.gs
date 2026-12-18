@@ -467,8 +467,8 @@ function personCheck_(p, i, course, n, errs, reasons, blocks) {
   if (scuba && p.last === '2y') reasons.push(who + ': 마지막 다이빙 2년 이상 (리프레시 상담)');
   if (needDoctor_(p)) reasons.push(who + ': 의사 소견서 필요 (' + docWhy_(p) + ')');
 }
-function needDoctor_(p) { return p.age === '60' || (p.med || []).some(function (k) { return k !== 'none' && k !== 'pregnant'; }); }
-function docWhy_(p) { var m = (p.med || []).filter(function (k) { return k !== 'none'; }).map(function (k) { return MED[k]; }); if (p.age === '60') m.unshift('만 60세 이상'); return m.join(', '); }
+function needDoctor_(p) { return (p.med || []).some(function (k) { return k !== 'none' && k !== 'pregnant'; }); }
+function docWhy_(p) { var m = (p.med || []).filter(function (k) { return k !== 'none'; }).map(function (k) { return MED[k]; }); return m.join(', '); }
 function medText_(p) { return p.name + ': ' + (AGE[p.age] || '') + ' / ' + (needDoctor_(p) ? '소견서 필요 - ' + docWhy_(p) : '해당 없음'); }
 function personText_(p) { return [p.name, p.sex === 'm' ? '남' : p.sex === 'f' ? '여' : '', AGE[p.age] || (p.age60 ? '만 60세 이상' : ''), ORG[p.org] || '', LV[p.level] || '', LOGS[p.logs] || '', LAST[p.last] || '', p.lastPlace ? '마지막 장소 ' + p.lastPlace : ''].filter(String).join(' / '); }
 function rentText_(p) { return p.name + ': ' + (p.rent === 'yes' ? '풀렌탈 ' + p.h + 'cm ' + p.w + 'kg ' + p.s + 'mm' : p.rent === 'part' ? '일부(' + (p.items || '') + ') ' + p.h + 'cm ' + p.w + 'kg ' + p.s + 'mm' : p.rent === 'no' ? '필요 없음' : p.rent === 'later' ? '나중에 입력' : '미정(상담)'); }
