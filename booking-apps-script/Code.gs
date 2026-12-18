@@ -218,7 +218,7 @@ function sendBankInfo_(r) {
   MailApp.sendEmail({ to: CFG.OWNER_EMAIL, subject: '[입금 대기] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + n + '명 ' + krw.toLocaleString() + '원',
     htmlBody: wrap_('<p>팀 예약금 입금 안내를 보냈습니다. 입금자명 <b>' + esc_(payer) + '</b>, 금액 <b>' + krw.toLocaleString() + '원</b>.</p>' +
       '<p>은행 앱에서 입금을 확인하신 뒤 아래 버튼을 눌러 주십시오. 손님께 확정 메일과 면책서류 링크가 갑니다.</p>' +
-      '<p><a href="' + ScriptApp.getService().getUrl() + '?a=paid&id=' + v['예약번호'] + '&t=' + sign_('paid:' + v['예약번호']) + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">입금 확인, 예약 확정하기</a></p>') });
+      '<p><a href="' + actUrl_() + '?a=paid&id=' + v['예약번호'] + '&t=' + sign_('paid:' + v['예약번호']) + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">입금 확인, 예약 확정하기</a></p>') });
   return '';
 }
 function sendPayLink_(r) {
@@ -476,9 +476,9 @@ function ownerMail_(row, id) {
   var rows = COLS.filter(function (k) { return ['결제 링크', '주문 ID', '결제 시각', '캘린더 일정 ID', '미입력 알림', '원본'].indexOf(k) < 0; })
     .map(function (k) { return '<tr><th align="left" style="padding:4px 8px;background:#f4f7f8">' + k + '</th><td style="padding:4px 8px;white-space:pre-wrap">' + esc_(String(row[k] == null ? '' : row[k])) + '</td></tr>'; }).join('');
   var btn = row['점검'] === '확인 필요'
-    ? '<p><a href="' + ScriptApp.getService().getUrl() + '?a=approve&id=' + id + '&t=' + sign_(id) + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">승인하고 결제 링크 보내기</a></p><p style="color:#666">손님과 먼저 상담하실 때는 승인하지 말고 메일·카카오톡으로 연락하십시오.</p>'
+    ? '<p><a href="' + actUrl_() + '?a=approve&id=' + id + '&t=' + sign_(id) + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">' + (+row['인원'] >= CFG.TEAM_MIN ? '승인하고 계좌 입금 안내 보내기' : '승인하고 결제 링크 보내기') + '</a></p><p style="color:#666">손님과 먼저 상담하실 때는 승인하지 말고 메일·카카오톡으로 연락하십시오.</p>'
     : (+row['인원'] >= CFG.TEAM_MIN ? '<p>점검을 통과해 한국 계좌 입금 안내를 손님께 바로 보냈습니다. 입금 확인 버튼은 [입금 대기] 메일에 있습니다.</p>' : '<p>점검을 통과해 결제 링크를 손님께 바로 보냈습니다.</p>');
-  btn += '<p style="font-size:13px"><a href="' + ScriptApp.getService().getUrl() + '?a=cancel&id=' + id + '&t=' + sign_('cancel:' + id) + '" style="color:#a33">이 예약 취소하기 (가예약 일정 삭제, 손님께 메일은 안 보냄)</a></p>';
+  btn += '<p style="font-size:13px"><a href="' + actUrl_() + '?a=cancel&id=' + id + '&t=' + sign_('cancel:' + id) + '" style="color:#a33">이 예약 취소하기 (가예약 일정 삭제, 손님께 메일은 안 보냄)</a></p>';
   return wrap_(btn + '<table style="border-collapse:collapse;font-size:14px">' + rows + '</table>');
 }
 
@@ -506,7 +506,10 @@ function setup() {
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
 function sign_(id) { return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(id, prop_('APPROVE_SECRET'))).slice(0, 32); }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-function html_(t) { return HtmlService.createHtmlOutput('<meta name="viewport" content="width=device-width"><p style="font:16px sans-serif;padding:24px">' + esc_(t) + '</p>'); }
+// 메일 버튼은 홈페이지 서버(/act)를 거쳐 이 스크립트를 부릅니다. 구글 계정이 여러 개 로그인된 브라우저에서
+// 스크립트 주소를 직접 열면 "페이지를 찾을 수 없음"이 뜨는 문제를 피하기 위해서입니다.
+function actUrl_() { return CFG.SITE + '/act'; }
+function html_(t) { return ContentService.createTextOutput(String(t)); }
 function esc_(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function wrap_(h) { return '<div style="font:15px/1.7 sans-serif;color:#222;max-width:560px">' + h + '<p style="color:#888;font-size:12px">플레어다이브 · 문의 <a href="' + CFG.KAKAO + '">카카오톡</a></p></div>'; }
 function fmt_(d) { return d instanceof Date ? Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd') : String(d); }
