@@ -7,7 +7,7 @@
 #   - 아래 VERIFY에 구글·네이버 소유 확인 값을 넣으면 <head>에 들어갑니다.
 import json, os, re, html as _h, datetime
 
-LAUNCH = False
+LAUNCH = True
 SITE = 'https://flaredive.com'
 TODAY = datetime.date.today().isoformat()
 VERIFY = {  # 서치 콘솔 / 네이버 서치어드바이저에서 받은 content 값

@@ -1,5 +1,4 @@
-# Temporary (2026-12-15): open to AI tools for a pre-launch review.
-# Search indexing stays blocked by <meta name="robots" content="noindex"> on every page.
-# Revert to "Disallow: /" after the review.
+# This file is only used by the GitHub Pages preview copy (byunggilyou-cyber.github.io).
+# The real site flaredive.com serves its own robots.txt from the Cloudflare Worker.
 User-agent: *
-Allow: /
+Disallow: /
