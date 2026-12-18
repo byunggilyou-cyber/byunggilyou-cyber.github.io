@@ -19,14 +19,23 @@ bf_css='''<style>
 .bf .sum{position:sticky;bottom:0;background:#fff;border-top:2px solid var(--navy);padding:12px 4px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;z-index:5}
 .bf .sum b{font-size:20px;color:var(--navy)}.bf .sum small{display:block;color:#666;font-size:13px}
 .bf button.go{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:10px;padding:14px 24px;background:var(--navy);color:#fff;cursor:pointer}.bf button.go[disabled]{opacity:.5;cursor:wait}
+.bf .medbox{background:#f7fafb;border-radius:8px;padding:8px 10px;margin:4px 0}.bf .medbox .chips span{font-size:13.5px;padding:6px 11px;border-radius:8px}.chips input[type=checkbox]:checked+span{background:var(--teal-d,#2a8f9a);border-color:var(--teal-d,#2a8f9a);color:#fff}
 .bf .hint{font-size:13.5px;color:#666;margin:2px 0 6px}
 .bf-done{border:2px solid var(--teal);border-radius:12px;padding:20px;background:#f1fbfc}.bf-done .id{font-size:24px;font-weight:700;color:var(--navy);letter-spacing:.5px}
 @media(max-width:560px){.bf .row3{grid-template-columns:1fr 1fr}.bf .row2{grid-template-columns:1fr}}
 </style>'''
-bf_body=f'''<div class="pt"><div class="wrap"><h1>예약 양식</h1><p>대부분 고르기만 하시면 됩니다. 2분 정도 걸립니다. 제출하면 예약번호가 바로 나오고, 확인이 끝나면 예약금(1인 ¥20,000) 결제 링크가 메일로 갑니다.</p></div></div>
+bf_body=f'''<div class="pt"><div class="wrap"><h1>예약 양식</h1><p>대부분 고르기만 하시면 됩니다. 3분 정도 걸립니다. AI 상담 창에서 대화로 예약하셔도 됩니다. 제출하면 예약번호가 바로 나오고, 확인이 끝나면 예약금(1인 ¥20,000) 결제 링크가 메일로 갑니다.</p></div></div>
 <section class="band" style="padding-top:8px"><div class="wrap bf">
 <form id="bf" novalidate>
-<fieldset><legend>1. 투어</legend>
+<fieldset><legend>1. 대표자</legend>
+  <div class="row2">
+    <div><label class="f req" for="bf-name">이름 (한글)</label><input type="text" id="bf-name" autocomplete="name" maxlength="30" required></div>
+    <div><label class="f req" for="bf-phone">전화번호</label><input type="tel" id="bf-phone" autocomplete="tel" maxlength="30" placeholder="010-0000-0000" required></div>
+  </div>
+  <label class="f req" for="bf-email">이메일</label><input type="email" id="bf-email" autocomplete="email" maxlength="80" required>
+  <p class="hint">결제 링크와 확정 안내를 이 이메일로 보냅니다. 카드 명의가 영문이어도 예약번호로 확인합니다.</p>
+</fieldset>
+<fieldset><legend>2. 투어</legend>
   <div class="cards" id="bf-course"></div>
   <div class="row3">
     <div><label class="f req" for="bf-date">시작일</label><input type="date" id="bf-date" required></div>
@@ -36,24 +45,15 @@ bf_body=f'''<div class="pt"><div class="wrap"><h1>예약 양식</h1><p>대부분
   <div id="bf-avail"></div>
   <p class="hint">투어 전날과 당일 예약은 받지 않습니다. 4명 이상 팀 할인은 <a href="{KAKAO}">카카오톡</a>으로 문의해 주십시오.</p>
 </fieldset>
-<fieldset><legend>2. 대표자</legend>
-  <div class="row2">
-    <div><label class="f req" for="bf-name">이름 (한글)</label><input type="text" id="bf-name" autocomplete="name" maxlength="30" required></div>
-    <div><label class="f req" for="bf-phone">전화번호</label><input type="tel" id="bf-phone" autocomplete="tel" maxlength="30" placeholder="010-0000-0000" required></div>
-  </div>
-  <label class="f req" for="bf-email">이메일</label><input type="email" id="bf-email" autocomplete="email" maxlength="80" required>
-  <p class="hint">결제 링크와 확정 안내를 이 이메일로 보냅니다. 카드 명의가 영문이어도 예약번호로 확인합니다.</p>
-</fieldset>
-<fieldset><legend>3. 참가자</legend><div id="bf-people"></div></fieldset>
-<fieldset><legend>4. 숙소</legend>
+<fieldset><legend>3. 참가자</legend><p class="hint">참가자마다 건강 사전확인, 자격, 장비를 골라 주십시오. * 표시는 모두 필수입니다.</p><div id="bf-people"></div></fieldset>
+<fieldset><legend class="req">4. 숙소</legend>
   <select id="bf-hotel"><option value="">숙소를 골라 주십시오</option>{''.join(f'<option>{h}</option>' for h in BF_HOTELS)}<option value="other">그 밖의 국제거리 주변 숙소 / 다른 지역 숙소</option><option value="later">아직 미정 (나중에 입력)</option></select>
   <div id="bf-hotelo" hidden><label class="f" for="bf-hotelt">숙소 이름</label><input type="text" id="bf-hotelt" maxlength="80">
     <label style="display:flex;gap:8px;margin:8px 0;font-size:14.5px"><input type="checkbox" id="bf-self"> 국제거리 주변이 아니면 픽업 없이 집합 장소로 직접 가겠습니다 (케라마: 나하 미에구스쿠 항구)</label></div>
-  <p class="hint">픽업은 나하 국제거리 주변 숙소만 가능합니다. 미정이면 접수 다음 날부터 입력을 요청하는 메일을 보내 드립니다.</p>
+  <p class="hint">픽업은 나하 국제거리 주변 숙소만 가능합니다. 미정이면 접수 다음 날부터 매일 입력을 요청하는 메일을 보내 드립니다.</p>
 </fieldset>
-<fieldset><legend>5. 확인</legend>
-  <label style="display:flex;gap:8px;font-size:14.5px;margin:6px 0"><input type="checkbox" id="bf-health"> <span><a href="health.html" target="_blank">건강 체크리스트</a>에 해당하는 항목이 있는 참가자가 있습니다</span></label>
-  <label class="f" for="bf-note">요청 사항 (선택)</label><textarea id="bf-note" rows="2" maxlength="500"></textarea>
+<fieldset><legend>5. 문의·요청 사항</legend>
+  <label class="f" for="bf-note">문의 및 요청 사항 (선택)</label><textarea id="bf-note" rows="3" maxlength="500" placeholder="예: 사진 촬영 희망, 귀가 잘 안 뚫림, 일정 문의"></textarea>
   <label class="f" for="bf-ref">플레어다이브를 알게 된 경로 (선택)</label><select id="bf-ref"><option value="">선택 안 함</option><option>구글 검색</option><option>네이버 검색</option><option>블로그</option><option>인스타그램</option><option>지인 추천</option><option>AI 검색·챗봇</option><option>재방문</option></select>
   <label style="display:flex;gap:8px;font-size:14.5px;margin:12px 0 6px"><input type="checkbox" id="bf-agree"> <span><a href="refund.html" target="_blank">환불 정책</a>과 <a href="legal.html" target="_blank">개인정보 처리방침</a>에 동의합니다 *</span></label>
 </fieldset>
@@ -88,23 +88,35 @@ if(q.get('n'))$('bf-n').value=Math.min(8,Math.max(1,+q.get('n')||1));
 const SRC=({ai:'AI 상담',cal:'공석 달력',calc:'요금 계산기'})[q.get('src')]||'직접';
 const course=()=>C.find(c=>c.id===(document.querySelector('input[name=course]:checked')||{}).value)||C[0];
 const keep={};
-const person=i=>{const k=keep[i]||{},c=course(),lv=LV[c.id],scuba=c.id!=='ow'&&c.id!=='free';
- const ch=(name,opts,val)=>`<div class="chips">${opts.map(([v,t])=>`<label><input type="radio" name="${name}${i}" value="${v}"${val===v?' checked':''}><span>${t}</span></label>`).join('')}</div>`;
+const MED=[['heart','심장·폐·호흡 질환, 천식, 흉통'],['bp','고혈압·혈압약'],['diabetes','당뇨 (약·식이 조절)'],['surgery','최근 12개월 수술, 귀·부비동 질환·수술'],['neuro','의식 상실·실신·간질·발작·머리 부상·편두통'],['mental','정신 건강 치료·공황'],['back','허리·척추·위장 질환'],['meds','처방약 복용 (피임약 제외)'],['fitness','200m 수영·1.6km 걷기가 어려움'],['pregnant','임신 중']];
+const MED45=[['smoke','흡연'],['chol','고콜레스테롤'],['family','50세 이전 심장 질환 가족력']];
+const GEAR=[['mask','마스크'],['snorkel','스노클'],['fins','오리발'],['boots','부츠'],['suit','웻슈트'],['bcd','BCD'],['reg','호흡기'],['comp','다이브 컴퓨터'],['light','수중 라이트']];
+const person=i=>{const k=keep[i]||{},c=course(),lv=LV[c.id],scuba=c.id!=='ow'&&c.id!=='free',n=+$('bf-n').value;
+ const ch=(name,opts,val,req)=>`<div class="chips">${opts.map(([v,t])=>`<label><input type="radio" name="${name}${i}" value="${v}"${val===v?' checked':''}><span>${t}</span></label>`).join('')}</div>`;
+ const cb=(name,opts,vals)=>`<div class="chips">${opts.map(([v,t])=>`<label><input type="checkbox" name="${name}${i}" value="${v}"${(vals||[]).includes(v)?' checked':''}><span>${t}</span></label>`).join('')}</div>`;
+ const age=k.age||'',med=k.med||[],mode=k.mode||'rent',gear=k.gear||GEAR.map(g=>g[0]);
  return `<div class="pp-card" data-i="${i}"><h4>${i+1}번째 참가자</h4>
  <div class="row2"><div><label class="f req" for="p-name${i}">이름</label><input type="text" id="p-name${i}" maxlength="30" value="${esc(k.name||'')}"></div>
- <div><label class="f">성별</label>${ch('sex',[['m','남'],['f','여']],k.sex)}</div></div>
- <label class="f">만 60세 이상</label>${ch('age',[['n','아니오'],['y','예']],k.age||'n')}
- <label class="f">자격</label>${ch('level',lv,k.level||lv[0][0])}
- ${c.id!=='ow'&&c.id!=='free'?`<label class="f">자격 단체</label>${ch('org',[['padi','PADI'],['ssi','SSI'],['naui','NAUI'],['cmas','CMAS'],['etc','기타']],k.org)}`:''}
- ${scuba?`<div class="row2"><div><label class="f">다이빙 횟수</label>${ch('logs',[['0','0~9회'],['10','10~29회'],['30','30~49회'],['50','50회 이상']],k.logs)}</div>
- <div><label class="f">마지막 다이빙</label>${ch('last',[['1y','1년 이내'],['2','1~2년 전'],['2y','2년 이상 전']],k.last)}</div></div>
+ <div><label class="f req">성별</label>${ch('sex',[['m','남'],['f','여']],k.sex)}</div></div>
+ <label class="f req">나이</label>${ch('age',[['u45','만 45세 미만'],['45','만 45~59세'],['60','만 60세 이상']],age)}
+ <label class="f req">건강 사전확인</label><p class="hint" style="margin:0 0 4px">해당하는 항목을 모두 고르십시오. 없으면 "해당 없음". (<a href="health.html" target="_blank">자세한 항목</a>)</p>
+ <div class="medbox">${cb('med',MED,med)}<div class="m45" ${age==='45'||age==='60'?'':'hidden'}><p class="hint" style="margin:6px 0 2px">만 45세 이상만 해당</p>${cb('med',MED45,med)}</div>${cb('med',[['none','해당 없음']],med)}</div>
+ <label class="f req">자격</label>${ch('level',lv,k.level||lv[0][0])}
+ ${scuba?`<label class="f">자격 단체</label>${ch('org',[['padi','PADI'],['ssi','SSI'],['naui','NAUI'],['cmas','CMAS'],['etc','기타']],k.org)}
+ <div class="row2"><div><label class="f req">다이빙 횟수</label>${ch('logs',[['0','0~9회'],['10','10~29회'],['30','30~49회'],['50','50회 이상']],k.logs)}</div>
+ <div><label class="f req">마지막 다이빙</label>${ch('last',[['1y','1년 이내'],['2','1~2년 전'],['2y','2년 이상 전']],k.last)}</div></div>
  <label class="f" for="p-lp${i}">마지막 다이빙 장소 (선택)</label><input type="text" id="p-lp${i}" maxlength="40" placeholder="예: 세부, 제주" value="${esc(k.lastPlace||'')}">`:''}
- ${c.id==='free'?'':`<label class="f">장비 렌탈</label>${ch('rent',[['yes','풀렌탈'],['part','일부 장비만'],['no','필요 없음'],['later','사이즈는 나중에 입력'],['unsure','잘 모르겠음']],k.rent||(c.id==='ow'||c.id==='aow'?'yes':''))}
- <div class="pt-items" ${k.rent==='part'?'':'hidden'}><label class="f" for="p-it${i}">필요한 장비</label><input type="text" id="p-it${i}" maxlength="80" placeholder="예: BC, 호흡기" value="${esc(k.items||'')}"></div>
- <div class="row3 sz" ${k.rent==='yes'||(!k.rent&&(c.id==='ow'||c.id==='aow'))?'':'hidden'}><div><label class="f" for="p-h${i}">키 (cm)</label><input type="number" id="p-h${i}" inputmode="numeric" min="100" max="220" value="${k.h||''}"></div><div><label class="f" for="p-w${i}">몸무게 (kg)</label><input type="number" id="p-w${i}" inputmode="numeric" min="20" max="200" value="${k.w||''}"></div><div><label class="f" for="p-s${i}">신발 (mm)</label><input type="number" id="p-s${i}" inputmode="numeric" min="150" max="330" step="5" value="${k.s||''}"></div></div>`}
+ ${c.id==='free'?'':`<label class="f req">장비 렌탈</label>${(c.id==='ow'||c.id==='aow')?'<p class="hint" style="margin:0 0 4px">강습 요금에 장비 렌탈이 포함되어 있습니다. 사이즈만 알려 주십시오.</p>':''}
+ ${ch('mode',[['rent','렌탈 필요'],['no','렌탈 필요 없음 (전부 가져옴)']].concat(n>1?[['later','장비·사이즈는 나중에 입력']]:[]),mode)}
+ <div class="gearw" ${mode==='rent'?'':'hidden'}><p class="hint" style="margin:4px 0 2px">필요한 장비가 모두 체크되어 있습니다. 가져오시는 장비만 체크를 풀어 주십시오.</p>${cb('gear',GEAR,gear)}
+ <div class="row3 sz"><div><label class="f req" for="p-h${i}">키 (cm)</label><input type="number" id="p-h${i}" inputmode="numeric" min="100" max="220" value="${k.h||''}"></div><div><label class="f req" for="p-w${i}">몸무게 (kg)</label><input type="number" id="p-w${i}" inputmode="numeric" min="20" max="200" value="${k.w||''}"></div><div><label class="f req" for="p-s${i}">신발 (mm)</label><input type="number" id="p-s${i}" inputmode="numeric" min="150" max="330" step="5" value="${k.s||''}"></div></div></div>
+ <p class="hint lt" ${mode==='later'?'':'hidden'}>접수 다음 날부터 매일 입력 요청 메일을 보내 드립니다. 투어 7일 전까지 알려 주십시오.</p>`}
  <div class="pw"></div></div>`;};
 const val=(n,i)=>(document.querySelector(`input[name="${n}${i}"]:checked`)||{}).value||'';
-const read=i=>({name:($('p-name'+i)||{}).value||'',sex:val('sex',i),age60:val('age',i)==='y',age:val('age',i),org:val('org',i),lastPlace:($('p-lp'+i)||{}).value||'',items:($('p-it'+i)||{}).value||'',level:val('level',i),logs:val('logs',i),last:val('last',i),rent:val('rent',i),h:($('p-h'+i)||{}).value||'',w:($('p-w'+i)||{}).value||'',s:($('p-s'+i)||{}).value||''});
+const vals=(n,i)=>[...document.querySelectorAll(`input[name="${n}${i}"]:checked`)].map(x=>x.value);
+const read=i=>{const mode=val('mode',i),age=val('age',i);let med=vals('med',i);if(age!=='45'&&age!=='60')med=med.filter(m=>!['smoke','chol','family'].includes(m));
+ return {name:(($('p-name'+i)||{}).value||'').trim(),sex:val('sex',i),age,age60:age==='60',med,org:val('org',i),lastPlace:($('p-lp'+i)||{}).value||'',level:val('level',i),logs:val('logs',i),last:val('last',i),
+ mode,rent:course().id==='free'?'no':mode==='rent'?'gear':mode,gear:document.querySelector(`input[name="gear${i}"]`)?vals('gear',i):undefined,h:($('p-h'+i)||{}).value||'',w:($('p-w'+i)||{}).value||'',s:($('p-s'+i)||{}).value||''};};
 const save=()=>document.querySelectorAll('.pp-card').forEach(el=>{keep[+el.dataset.i]=read(+el.dataset.i);});
 const people=()=>{save();const n=+$('bf-n').value;if(!keep[0]||!keep[0].name)keep[0]={...(keep[0]||{}),name:$('bf-name').value};$('bf-people').innerHTML=Array.from({length:n},(_,i)=>person(i)).join('');check();};
 // 입력 즉시 점검: 막는 것(bad)과 강사 확인으로 넘어가는 것(warn)
@@ -112,13 +124,22 @@ const pwarn=i=>{const p=read(i),c=course(),w=[];
  if(c.id==='kerama'&&p.level==='none')w.push(['bad','케라마 펀다이빙은 오픈워터 이상 자격이 필요합니다. 처음이시면 PADI 오픈워터를 골라 주십시오.']);
  if(c.id==='aow'&&p.level==='none')w.push(['bad','어드밴스드 과정은 오픈워터 자격이 필요합니다.']);
  if(c.id==='free'&&p.level==='none')w.push(['bad','프리다이빙 투어는 프리다이빙 라이센스가 있는 분만 참가할 수 있습니다.']);
+ if(p.med.includes('pregnant'))w.push(['bad','임신 중에는 다이빙할 수 없습니다.']);
  if(c.id==='special'&&p.level!=='aow')w.push(['warn','본섬 특별 투어는 지역에 따라 어드밴스드 이상이 필요합니다. 강사가 확인합니다.']);
  if(c.id==='ow'&&p.level==='ow')w.push(['warn','이미 오픈워터가 있으시면 어드밴스드나 펀다이빙이 맞을 수 있습니다. 강사가 확인합니다.']);
  if(p.last==='2y')w.push(['warn','2년 이상 쉬셨다면 리프레시(+¥5,000)를 함께 상담합니다.']);
- if(p.rent==='unsure')w.push(['warn','렌탈이 필요한지 강사가 확인한 뒤 결제 링크를 보냅니다.']);
- if(p.age60)w.push(['warn','만 60세 이상은 의사 소견서가 필요합니다. 강사가 확인합니다.']);
- if((p.rent==='yes'||p.rent==='part')&&p.h&&p.w&&p.s&&(+p.w>110||+p.h<140||+p.h>195||+p.s<220||+p.s>300))w.push(['warn','준비된 렌탈 사이즈 밖일 수 있습니다(웻슈트는 110kg까지). 강사가 확인합니다.']);
+ const doc=p.age==='60'||p.med.some(m=>m!=='none'&&m!=='pregnant');
+ if(doc)w.push(['warn','의사 소견서가 필요합니다. 건강 질문서를 병원에 가져가 다이빙 가능 소견을 받아 당일 지참해 주십시오. 강사가 확인한 뒤 결제 링크를 보냅니다.']);
+ if(p.mode==='rent'&&p.h&&p.w&&p.s&&(+p.w>110||+p.h<140||+p.h>195||+p.s<220||+p.s>300))w.push(['warn','준비된 렌탈 사이즈 밖일 수 있습니다(웻슈트는 110kg까지). 강사가 확인합니다.']);
  return w;};
+// 필수 항목 (접수 프로그램도 같은 항목을 다시 검사합니다)
+const need=(i,c,n)=>{const p=read(i),e=[],pre=`${i+1}번째 참가자 `;
+ if(!p.name)e.push(pre+'이름');if(!p.sex)e.push(pre+'성별');if(!p.age)e.push(pre+'나이');
+ if(!p.med.length)e.push(pre+'건강 사전확인');else if(p.med.includes('none')&&p.med.length>1)e.push(pre+'건강 사전확인 ("해당 없음"과 다른 항목을 함께 고름)');
+ if(!p.level)e.push(pre+'자격');
+ if(c.id!=='ow'&&c.id!=='free'){if(!p.logs)e.push(pre+'다이빙 횟수');if(!p.last)e.push(pre+'마지막 다이빙');}
+ if(c.id!=='free'){if(!p.mode)e.push(pre+'장비 렌탈');if(p.mode==='rent'){if(!(p.gear||[]).length)e.push(pre+'필요한 장비 (없으면 "렌탈 필요 없음")');if(!(p.h&&p.w&&p.s))e.push(pre+'키·몸무게·신발');}}
+ return e;};
 let av={};
 fetch('/api/avail').then(r=>r.ok?r.json():null).then(d=>{(d&&d.days||[]).forEach(x=>av[x.date]=x);check();}).catch(()=>{});
 const add=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
@@ -126,7 +147,7 @@ const check=()=>{const c=course(),n=+$('bf-n').value,days=c.fix||+$('bf-days').v
  $('bf-daysw').style.visibility=c.fix?'hidden':'';
  let blocks=[],warns=[];
  document.querySelectorAll('.pp-card').forEach(el=>{const i=+el.dataset.i,w=pwarn(i);el.querySelector('.pw').innerHTML=w.map(([k,t])=>`<p class="msg ${k=='bad'?'bad':'warn'}">${t}</p>`).join('');w.forEach(([k,t])=>(k==='bad'?blocks:warns).push(t));
-  const rv=val('rent',i),sz=el.querySelector('.sz'),it=el.querySelector('.pt-items');if(sz)sz.hidden=!(rv==='yes'||rv==='part');if(it)it.hidden=rv!=='part';});
+  const md=val('mode',i),gw=el.querySelector('.gearw'),lt=el.querySelector('.lt'),ag=val('age',i),m45=el.querySelector('.m45');if(gw)gw.hidden=md!=='rent';if(lt)lt.hidden=md!=='later';if(m45)m45.hidden=!(ag==='45'||ag==='60');});
  if(n<c.min)blocks.push(`${c.n}은 ${c.min}명부터 진행합니다.`);
  const date=$('bf-date').value;let am='';
  if(date){if(date<$('bf-date').min)blocks.push('투어 전날과 당일 예약은 받지 않습니다.');
@@ -144,20 +165,22 @@ const check=()=>{const c=course(),n=+$('bf-n').value,days=c.fix||+$('bf-days').v
 document.querySelectorAll('input[name=course]').forEach(r=>r.addEventListener('change',()=>{save();people();}));
 $('bf-n').addEventListener('change',people);
 $('bf').addEventListener('input',e=>{if(e.target.id==='bf-name'&&$('p-name0')&&(!$('p-name0').value||$('p-name0').dataset.auto)){$('p-name0').value=e.target.value;$('p-name0').dataset.auto=1;}check();});
-$('bf').addEventListener('change',check);
+$('bf').addEventListener('change',e=>{const t=e.target;if(t.name&&t.name.startsWith('med')&&t.checked){const i=t.name.slice(3);document.querySelectorAll(`input[name="med${i}"]`).forEach(x=>{if(t.value==='none'?x.value!=='none':x.value==='none')x.checked=false;});}
+ if(t.name&&t.name.startsWith('age'))save();check();});
 people();
 $('bf').addEventListener('submit',async e=>{e.preventDefault();save();const c=course(),n=+$('bf-n').value,{blocks}=check(),err=[];
- if(!$('bf-date').value)err.push('시작일');if(!$('bf-name').value.trim())err.push('대표자 이름');if(!$('bf-phone').value.trim())err.push('전화번호');
+ if(!$('bf-date').value)err.push('시작일');if(!$('bf-name').value.trim())err.push('대표자 이름');if(!/[0-9]{6,}/.test($('bf-phone').value.replace(/[^0-9]/g,'')))err.push('전화번호');
  if(!/^\\S+@\\S+\\.\\S+$/.test($('bf-email').value))err.push('이메일');
- for(let i=0;i<n;i++){const p=keep[i]||{};if(!p.name||!p.name.trim())err.push(`${i+1}번째 참가자 이름`);if(c.id!=='free'&&!p.rent)err.push(`${i+1}번째 참가자 렌탈`);if((p.rent==='yes'||p.rent==='part')&&!(p.h&&p.w&&p.s))err.push(`${i+1}번째 참가자 렌탈 사이즈`);if(p.rent==='part'&&!p.items.trim())err.push(`${i+1}번째 참가자 필요한 장비`);}
+ for(let i=0;i<n;i++)err.push(...need(i,c,n));
+ if($('bf-hotel').value==='other'&&!$('bf-hotelt').value.trim())err.push('숙소 이름');
  if(!$('bf-hotel').value)err.push('숙소');if(!$('bf-agree').checked)err.push('환불 정책 동의');
  const box=$('bf-err');
  if(blocks.length||err.length){box.innerHTML=(err.length?`다음 항목을 확인해 주십시오: ${err.join(', ')}<br>`:'')+blocks.join('<br>');box.hidden=false;box.scrollIntoView({block:'center',behavior:'smooth'});return;}
  box.hidden=true;$('bf-go').disabled=true;$('bf-go').textContent='접수 중…';
  const h=$('bf-hotel').value;
  const booking={course:c.id,date:$('bf-date').value,days:c.fix||+$('bf-days').value,n,name:$('bf-name').value.trim(),phone:$('bf-phone').value.trim(),email:$('bf-email').value.trim(),
-  people:Array.from({length:n},(_,i)=>keep[i]),hotel:h==='other'||h==='later'?h:h,hotelOther:$('bf-hotelt').value.trim(),selfMeet:$('bf-self').checked,
-  health:$('bf-health').checked,note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,src:SRC};
+  people:Array.from({length:n},(_,i)=>read(i)),hotel:h==='other'||h==='later'?h:h,hotelOther:$('bf-hotelt').value.trim(),selfMeet:$('bf-self').checked,
+  note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,src:SRC};
  let r;try{r=await fetch('/api/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'submit',booking})}).then(x=>x.json());}catch(x){r={ok:false,error:'network'};}
  $('bf-go').disabled=false;$('bf-go').textContent='예약 접수하기';
  if(!r.ok){box.innerHTML=r.error==='not_ready'?'온라인 예약 접수를 준비하고 있습니다. 지금은 <a href="'''+KAKAO+'''">카카오톡</a>으로 날짜·인원·코스를 알려 주십시오.':r.error==='busy'?'잠시 후 다시 시도해 주십시오.':(r.error&&r.error.length>12?esc(r.error):'접수하지 못했습니다. 잠시 후 다시 시도하시거나 카카오톡으로 문의해 주십시오.');box.hidden=false;return;}
