@@ -461,11 +461,11 @@ for f in PAGES:
         r=subprocess.run(['git','log','-1','--format=%cs','--',f],cwd=OUT,capture_output=True,text=True).stdout.strip()
         changed=subprocess.run(['git','diff','--quiet','HEAD','--',f],cwd=OUT).returncode!=0
         mods.append((f,seo.TODAY if (changed or not r) else r))
-rss_items=[(c[0],c[1],c[2],UPDATED) for c in LIVE]+[('tour-fun.html',*SAVED['tour-fun.html'],'2026-12-15'),('tour-padi.html',*SAVED['tour-padi.html'],'2026-12-15'),('faq.html',*SAVED['faq.html'],'2026-12-15')]
+rss_items=[(c[0],c[1],c[2],c[6]) for c in LIVE]+[('tour-fun.html',*SAVED['tour-fun.html'],'2026-12-15'),('tour-padi.html',*SAVED['tour-padi.html'],'2026-12-15'),('faq.html',*SAVED['faq.html'],'2026-12-15')]
 U=lambda f:SITE+PAGES[f][0]
 llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가이드)
 
-> 오키나와 나하를 거점으로 한국인 강사 유병길과 함께하는 팀이 안내하는 스쿠버다이빙·프리다이빙 투어와 PADI 강습입니다. 대표 코스는 케라마 제도 보트 펀다이빙 3회 1인 25,000엔(나하 국제거리 주변 숙소 픽업·드롭, 다이빙 보험 포함)입니다. 모든 금액은 1인 기준 엔화(JPY)입니다.
+> 오키나와 나하를 거점으로 한국인 강사 유병길과 함께하는 팀이 안내하는 스쿠버다이빙·프리다이빙 투어와 PADI 강습입니다. 대표 코스는 케라마 제도 보트 펀다이빙 3회 1인 25,000엔(나하 국제거리 주변 숙소 픽업·드롭 포함)입니다. 모든 금액은 1인 기준 엔화(JPY)입니다.
 
 ## 강사
 - 유병길 (YOU BYUNGGIL), PADI IDC Staff Instructor #261547, 일본 국가자격 잠수사(潜水士)
@@ -523,8 +523,8 @@ llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가�
 - [자주 묻는 질문]({U('faq.html')})
 - [환불 정책]({U('refund.html')})
 - [다이버 건강 체크리스트]({U('health.html')})
-- [케라마 제도 다이빙 가이드]({U('column-kerama.html')})
-- [사업자 정보·개인정보]({U('legal.html')})
+- [칼럼 목록]({U('column.html')})
+'''+''.join(f"- [{c[1]}]({U(c[0])})\n" for c in LIVE)+f'''- [사업자 정보·개인정보]({U('legal.html')})
 '''
 seo.REDIRECTS['/wp-content/uploads/2025/03/10346K-다이버-메디컬-양식-Diver-Medical-1.pdf']=PDF if PDF.startswith('http') else '/'+PDF
 open(OUT+'worker/site-files.js','w').write(seo.worker_module(mods,rss_items,llms))
