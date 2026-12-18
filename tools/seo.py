@@ -205,7 +205,7 @@ def robots():
 
 
 def sitemap(mods):
-    items = ''.join(f'<url><loc>{url(f)}</loc><lastmod>{d}</lastmod></url>' for f, d in mods)
+    items = ''.join(f'<url><loc>{url(f) if f in PAGES else f}</loc><lastmod>{d}</lastmod></url>' for f, d in mods)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{items}</urlset>\n'
 
 
@@ -239,18 +239,26 @@ REDIRECTS = {
     '/scuba/fun-diving': '/tour-fun', '/scuba/padi-courses': '/tour-padi', '/team-tour': '/tour-team',
 }
 # 앞부분이 같으면 이동 (긴 것부터 검사)
-PREFIX = [('/products/', '/tour-fun'), ('/collections/', '/tour-fun'), ('/category/', '/'), ('/wp-admin', '/'), ('/wp-json', '/'),
+PREFIX = [('/en/products/', '/en/tour-fun'), ('/en/collections/', '/en/tour-fun'), ('/products/', '/tour-fun'), ('/collections/', '/tour-fun'), ('/category/', '/'), ('/wp-admin', '/'), ('/wp-json', '/'),
           ('/m_okinawa-', '/'), ('/wp-content/uploads/', '/')]
-# 영어·일본어 페이지는 아직 없어 한국어 페이지로 임시 이동(302). 외국어 페이지를 만들면 바꿉니다.
-LANG_TEMP = {'/en': '/', '/ja': '/', '/ja/home': '/', '/okinawa-fun-diving-en': '/tour-fun', '/okinawa-fun-diving-jp': '/tour-fun',
-             '/price-en': '/price', '/contact-en': '/booking', '/contact-jp': '/booking', '/faq-en': '/faq', '/faq-jp': '/faq',
-             '/cancellation-policy-en': '/refund', '/cancellation-policy-jp': '/refund', '/medical-check-for-scuba-en': '/health',
-             '/medical-check-for-scuba-jp': '/health', '/padi-diving-certification-en': '/tour-padi', '/padi-diver-course-en': '/tour-padi',
-             '/padi-diver-course-jp': '/tour-padi', '/padi-specialty-diver-en': '/tour-padi', '/padi-specialty-diver-jp': '/tour-padi',
-             '/freediving-snorkeling-en': '/tour-free', '/accommodation': '/booking', '/accommodation-2': '/booking', '/accomodation': '/booking',
-             '/okinawa-discover-diving-jp': '/', '/en/shop': '/', '/ja/shop': '/'}
+# 옛 영어 주소 → 새 영어 페이지(/en/…)로 영구 이동(301). (12/19 영어판 공개)
+REDIRECTS.update({
+    '/okinawa-fun-diving-en': '/en/tour-fun', '/price-en': '/en/price', '/contact-en': '/en/booking', '/faq-en': '/en/faq',
+    '/cancellation-policy-en': '/en/refund', '/medical-check-for-scuba-en': '/en/health', '/padi-diving-certification-en': '/en/tour-padi',
+    '/padi-diver-course-en': '/en/tour-padi', '/padi-specialty-diver-en': '/en/tour-padi', '/freediving-snorkeling-en': '/en/tour-free',
+    '/en/shop': '/en/', '/en/products/padi-openwater-diver': '/en/tour-padi', '/en/products/padi-advanced-openwater-diver': '/en/tour-padi',
+    '/en/scuba/fun-diving': '/en/tour-fun', '/en/scuba/padi-courses': '/en/tour-padi', '/en/team-tour': '/en/tour-team',
+    '/en/booking/cancellation-policy': '/en/refund', '/en/booking/health-check': '/en/health',
+    '/accommodation': '/en/booking', '/accommodation-2': '/en/booking', '/accomodation': '/en/booking',
+    '/en/pages/about': '/en/about', '/en/pages/contact': '/en/booking', '/en/pages/faq': '/en/faq', '/en/pages/price': '/en/price',
+})
+# 일본어 페이지는 아직 없어 한국어 페이지로 임시 이동(302). 일본어판을 만들면 바꿉니다.
+LANG_TEMP = {'/ja': '/', '/ja/home': '/', '/okinawa-fun-diving-jp': '/tour-fun',
+             '/contact-jp': '/booking', '/faq-jp': '/faq', '/cancellation-policy-jp': '/refund',
+             '/medical-check-for-scuba-jp': '/health', '/padi-diver-course-jp': '/tour-padi', '/padi-specialty-diver-jp': '/tour-padi',
+             '/okinawa-discover-diving-jp': '/', '/ja/shop': '/'}
 # 예약 양식 바로가기(폼을 바꾸면 여기 한 줄만 수정)
-FORMS = {'/booking/form': '/booking-form', '/en/booking/form': 'https://forms.gle/7roXJ232bU7UsaBS7'}
+FORMS = {'/booking/form': '/booking-form', '/en/booking/form': '/en/booking-form'}
 
 
 MANIFEST = json.dumps({'name': '플레어다이브 오키나와', 'short_name': '플레어다이브', 'lang': 'ko', 'start_url': '/', 'display': 'standalone',

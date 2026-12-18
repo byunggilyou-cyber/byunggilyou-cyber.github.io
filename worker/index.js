@@ -20,6 +20,15 @@ const MAX_CHARS = 800; // 손님 메시지 한 개 최대 글자 수
 const MAX_TOOL_ROUNDS = 3;
 const MAX_TURNS = 30; // 한 대화에서 받을 손님 질문 수. 넘으면 카카오톡 안내만 하고 Claude를 부르지 않습니다.
 const MAX_OUTPUT = 1500; // 답변 한 개 최대 길이(토큰)
+// 영어(/en/)·일본어(/ja/) 페이지에서 온 상담: 손님 언어로 답하고 연락 수단을 바꿉니다.
+const LANG_NOTE = {
+  en: 'This visitor is on the English site. Always answer in natural, polite English, whatever language the rules above are written in. Where the rules say KakaoTalk (카카오톡/카톡), say WhatsApp instead (+81-80-2220-6583). Write page links as relative links such as [Booking](booking.html); they open the English pages. Any link that starts with / must start with /en/ instead (for example /en/booking-form?course=kerama&src=ai and /en/booking-form#lookup). Prices are in Japanese yen. Do not offer Korean bank transfer: every deposit, teams of 4 or more included, is ¥20,000 per person by card through the emailed payment link. When the booking tool reports a Korean bank transfer for a team, ignore that part. Booking form inputs (names, notes) may be in English.',
+  ja: 'この訪問者は日本語サイトにいます。上のルールが何語でも、必ず丁寧な日本語(です・ます)で答えてください。ルールに「카카오톡/카톡」とある所はLINE公式アカウント(@203zwhso)に置き換えてください。ページリンクは [ご予約](booking.html) のような相対リンクで書きます(日本語ページが開きます)。/ で始まるリンクは必ず /ja/ で始めてください(例: /ja/booking-form?course=kerama&src=ai)。料金は日本円・税込です。韓国の銀行振込は案内しません。4名以上のチームも含め、予約金は1名¥20,000をメールの決済リンクからカードでお支払いいただきます。',
+};
+const LIMIT_REPLY_L = {
+  en: 'This conversation has become too long for me to continue. Please send any further questions to the instructor on WhatsApp.',
+  ja: '会話が長くなったため、これ以上お答えできません。続きのご質問はLINEで直接インストラクターにお送りください。',
+};
 const LIMIT_REPLY = '대화가 길어져 더 이상 답변하기 어렵습니다. 이어서 궁금하신 점은 카카오톡으로 강사에게 문의해 주십시오.';
 
 const RULES = `당신은 오키나와 다이빙 가이드 "FLARE DIVE 플레어다이브" 유병길 강사의 홈페이지에 있는 AI 상담 도우미입니다.
@@ -142,17 +151,17 @@ TOOLS.push({
   },
   strict: true,
 });
-async function submitFromChat(input, env) {
+async function submitFromChat(input, env, lang = 'ko') {
   let r;
   try {
-    r = await callBooking(env, { action: 'submit', booking: { ...(input || {}), src: 'AI 상담(대화)' } });
+    r = await callBooking(env, { action: 'submit', booking: { ...(input || {}), src: 'AI 상담(대화)', lang } });
   } catch {
     r = { ok: false, error: 'upstream' };
   }
   if (r.error === 'not_ready' || r.error === 'upstream' || r.error === 'server') return '접수하지 못했습니다. 지금은 예약 양식(/booking-form?src=ai)이나 카카오톡으로 예약하시도록 안내하십시오.';
   if (!r.ok) return '접수되지 않았습니다. 이유: ' + (r.error || '알 수 없음') + ' 빠진 항목만 다시 물어 채운 뒤 손님 동의를 받고 다시 접수하십시오.';
   return `접수 완료. 예약번호 ${r.id}, 상태 ${r.status}.` +
-    (r.team ? (r.status === '입금 대기' ? ' 4인 이상 팀이라 예약금(1인 50,000원) 한국 계좌 입금 안내를 메일로 보냈습니다. 24시간 안에 입금하면 확인 후 확정됩니다.' : ' 4인 이상 팀이라 강사가 확인한 뒤 예약금(1인 50,000원) 한국 계좌 입금 안내를 메일로 보냅니다.') + ' 투어 요금은 다이빙 후 엔화로 전액 결제하고, 예약금은 투어 후 돌려 드립니다.' : r.payUrl ? ` 예약금 결제 링크를 메일로 보냈습니다. 결제 링크: ${r.payUrl} 결제하면 예약이 확정됩니다.` : ' 강사가 확인한 뒤 예약금 결제 링크를 메일로 보냅니다.') +
+    (r.team && lang === 'ko' ? (r.status === '입금 대기' ? ' 4인 이상 팀이라 예약금(1인 50,000원) 한국 계좌 입금 안내를 메일로 보냈습니다. 24시간 안에 입금하면 확인 후 확정됩니다.' : ' 4인 이상 팀이라 강사가 확인한 뒤 예약금(1인 50,000원) 한국 계좌 입금 안내를 메일로 보냅니다.') + ' 투어 요금은 다이빙 후 엔화로 전액 결제하고, 예약금은 투어 후 돌려 드립니다.' : r.payUrl ? ` 예약금 결제 링크를 메일로 보냈습니다. 결제 링크: ${r.payUrl} 결제하면 예약이 확정됩니다.` : ' 강사가 확인한 뒤 예약금 결제 링크를 메일로 보냅니다.') +
     ' 예약번호를 메모해 두시도록 안내하고, 예약 확인은 [예약 확인](/booking-form#lookup)에서 예약번호와 이메일로 할 수 있다고 알리십시오.';
 }
 const STATUS = {
@@ -305,6 +314,8 @@ async function handleHandoff(request, env) {
       if (t) summary = t.slice(0, 1200);
     } catch (e) { console.error('handoff summary failed', e && e.message); }
   }
+  const hlang = { en: 'WhatsApp·영어', ja: 'LINE·일본어' }[body.lang];
+  if (hlang) summary = `(${hlang} 손님)\n` + summary;
   let saved = false;
   try {
     const r = await callBooking(env, { action: 'handoff', handoff: { code, name, bookingId, summary, transcript } });
@@ -376,7 +387,8 @@ async function chat(request, env) {
   const messages = cleanHistory(body && body.messages);
   if (!messages) return json({ error: 'bad_request' }, 400);
   const turns = body.messages.filter((m) => m && m.role === 'user').length;
-  if (turns > MAX_TURNS) return json({ reply: LIMIT_REPLY });
+  const lang = LANG_NOTE[body.lang] ? body.lang : 'ko';
+  if (turns > MAX_TURNS) return json({ reply: LIMIT_REPLY_L[lang] || LIMIT_REPLY });
 
   // 같은 사람(IP)이 1분에 너무 많이 물으면 잠시 막습니다 (wrangler.jsonc 의 CHAT_LIMITER).
   if (env.CHAT_LIMITER) {
@@ -390,6 +402,7 @@ async function chat(request, env) {
     { type: 'text', text: RULES, cache_control: { type: 'ephemeral' } },
     { type: 'text', text: `오늘 날짜(오키나와 기준): ${todayJST()}` },
   ];
+  if (lang !== 'ko') system.push({ type: 'text', text: LANG_NOTE[lang] });
 
   try {
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
@@ -416,7 +429,7 @@ async function chat(request, env) {
       messages.push({ role: 'assistant', content: response.content });
       const results = [];
       for (const t of toolUses) {
-        const out = t.name === 'check_availability' ? await checkAvailability(t.input, env, request) : t.name === 'lookup_booking' ? await lookupBooking(t.input, env) : t.name === 'submit_booking' ? await submitFromChat(t.input, env) : '지원하지 않는 도구입니다.';
+        const out = t.name === 'check_availability' ? await checkAvailability(t.input, env, request) : t.name === 'lookup_booking' ? await lookupBooking(t.input, env) : t.name === 'submit_booking' ? await submitFromChat(t.input, env, lang) : '지원하지 않는 도구입니다.';
         results.push({ type: 'tool_result', tool_use_id: t.id, content: out });
       }
       messages.push({ role: 'user', content: results });
@@ -468,6 +481,15 @@ function route(url) {
   const m = bare.match(/^\/([a-z0-9-]+)\.html$/);
   if (m && PAGE_PATHS.has('/' + m[1])) return go('/' + m[1] + q);
   if (p !== bare && PAGE_PATHS.has(bare)) return go(bare + q);
+  // 영어·일본어 페이지(/en/about 등): .html·index·끝의 / 를 정식 주소로
+  const l = bare.match(/^\/(en|ja)(\/.*)?$/);
+  if (l) {
+    const rest = l[2] || '';
+    if (rest === '/index.html' || rest === '/index') return go('/' + l[1] + '/' + q);
+    const lm = rest.match(/^\/([a-z0-9-]+)\.html$/);
+    if (lm && PAGE_PATHS.has('/' + lm[1])) return go('/' + l[1] + '/' + lm[1] + q);
+    if (p !== bare && rest && PAGE_PATHS.has(rest)) return go(bare + q);
+  }
   return null;
 }
 
@@ -501,7 +523,13 @@ export default {
     const moved = route(url);
     if (moved) return moved;
     if (!env.ASSETS) return new Response('Not found', { status: 404 });
-    const res = await env.ASSETS.fetch(request);
+    let res = await env.ASSETS.fetch(request);
+    // 영어·일본어 주소에서 없는 페이지면 그 언어의 404 페이지
+    const lang404 = url.pathname.match(/^\/(en|ja)\//);
+    if (res.status === 404 && lang404) {
+      const r4 = await env.ASSETS.fetch(new URL('/' + lang404[1] + '/404', url));
+      if (r4.ok) res = new Response(r4.body, { status: 404, headers: r4.headers });
+    }
     const out = new Response(res.body, res);
     for (const [k, v] of Object.entries(SECURITY)) out.headers.set(k, v);
     return out;

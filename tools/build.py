@@ -168,6 +168,8 @@ css+='''
 .cond b{color:var(--mute);font-weight:500;font-size:14px}
 .inc{font-size:14px;color:#444;margin-top:8px;display:grid;grid-template-columns:40px minmax(0,1fr)}
 .inc b{color:var(--navy)}
+html:not([lang=ko]) .inc{grid-template-columns:96px minmax(0,1fr)}
+html[lang=en] .prod .sp::after{content:"More photos"}html[lang=ja] .prod .sp::after{content:"写真をもっと見る"}
 .pbox .cta-row{margin-top:16px}.pbox .cta-row .btn{width:100%}
 .pbox .links{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px;font-size:14px}
 .pbox .links a{color:var(--teal-d)}
@@ -343,6 +345,13 @@ details p a{color:var(--teal-d);font-weight:500}
 .kstr b{display:block;color:var(--navy);font-size:16px}.kstr span{font-size:14px;color:#555;line-height:1.6}
 @media(max-width:900px){.kstr{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.kstr{grid-template-columns:minmax(0,1fr)}}
+/* 언어 바꾸기, WhatsApp·LINE 버튼 (영어·일본어 페이지) */
+.lsw{display:flex;gap:2px;font-size:13px;margin-left:8px;flex:none}
+.lsw a{padding:4px 7px;border-radius:6px;color:var(--mute);text-decoration:none;min-height:0}
+.lsw a[aria-current]{color:var(--navy);font-weight:700;background:var(--pane)}
+@media(max-width:760px){.lsw{order:-1;width:100%;justify-content:flex-end;margin:0}}
+.btn.kakao.wa,.cbtn.k.wa{background:#25D366;border-color:#25D366;color:#fff}.btn.kakao.wa:hover{background:#1ebe5a}
+.btn.kakao.ln,.cbtn.k.ln{background:#06C755;border-color:#06C755;color:#fff}.btn.kakao.ln:hover{background:#05b04b}
 '''
 open(OUT+'style.css','w').write(css)
 
@@ -452,6 +461,10 @@ nf=f'''<div class="pt"><div class="wrap"><h1>페이지를 찾을 수 없습니�
 </div></section>'''
 save('404.html',page('페이지를 찾을 수 없습니다 - 플레어다이브','요청하신 페이지를 찾을 수 없습니다. 오키나와 펀다이빙, PADI 강습, 프리다이빙, 팀 투어 안내로 이동해 주십시오.',nf,''))
 print('built')
+# ---------- 영어·일본어 페이지 (tools/i18n/build_lang.py, 번역표 tools/i18n/<언어>.json)
+sys.path.insert(0,S+'i18n')
+import build_lang
+LANG_FILES=build_lang.main(list(SAVED))
 
 # ---------- 사이트맵·RSS·llms.txt·robots (worker/site-files.js 로 저장, Workers가 직접 응답)
 SKIP_MAP={'waiver-form.html','404.html'}
@@ -461,6 +474,7 @@ for f in PAGES:
         r=subprocess.run(['git','log','-1','--format=%cs','--',f],cwd=OUT,capture_output=True,text=True).stdout.strip()
         changed=subprocess.run(['git','diff','--quiet','HEAD','--',f],cwd=OUT).returncode!=0
         mods.append((f,seo.TODAY if (changed or not r) else r))
+mods+=[(SITE+build_lang.lang_path(l,f),d) for l,fs in LANG_FILES.items() for f,d in list(mods) if f in fs]
 rss_items=[(c[0],c[1],c[2],UPDATED) for c in LIVE]+[('tour-fun.html',*SAVED['tour-fun.html'],'2026-12-15'),('tour-padi.html',*SAVED['tour-padi.html'],'2026-12-15'),('faq.html',*SAVED['faq.html'],'2026-12-15')]
 U=lambda f:SITE+PAGES[f][0]
 llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가이드)

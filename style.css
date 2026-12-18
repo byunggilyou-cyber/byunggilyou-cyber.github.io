@@ -273,6 +273,8 @@ footer .cbtns a{margin:0}
 .cond b{color:var(--mute);font-weight:500;font-size:14px}
 .inc{font-size:14px;color:#444;margin-top:8px;display:grid;grid-template-columns:40px minmax(0,1fr)}
 .inc b{color:var(--navy)}
+html:not([lang=ko]) .inc{grid-template-columns:96px minmax(0,1fr)}
+html[lang=en] .prod .sp::after{content:"More photos"}html[lang=ja] .prod .sp::after{content:"写真をもっと見る"}
 .pbox .cta-row{margin-top:16px}.pbox .cta-row .btn{width:100%}
 .pbox .links{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px;font-size:14px}
 .pbox .links a{color:var(--teal-d)}
@@ -445,3 +447,10 @@ details p a{color:var(--teal-d);font-weight:500}
 .kstr b{display:block;color:var(--navy);font-size:16px}.kstr span{font-size:14px;color:#555;line-height:1.6}
 @media(max-width:900px){.kstr{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.kstr{grid-template-columns:minmax(0,1fr)}}
+/* 언어 바꾸기, WhatsApp·LINE 버튼 (영어·일본어 페이지) */
+.lsw{display:flex;gap:2px;font-size:13px;margin-left:8px;flex:none}
+.lsw a{padding:4px 7px;border-radius:6px;color:var(--mute);text-decoration:none;min-height:0}
+.lsw a[aria-current]{color:var(--navy);font-weight:700;background:var(--pane)}
+@media(max-width:760px){.lsw{order:-1;width:100%;justify-content:flex-end;margin:0}}
+.btn.kakao.wa,.cbtn.k.wa{background:#25D366;border-color:#25D366;color:#fff}.btn.kakao.wa:hover{background:#1ebe5a}
+.btn.kakao.ln,.cbtn.k.ln{background:#06C755;border-color:#06C755;color:#fff}.btn.kakao.ln:hover{background:#05b04b}
