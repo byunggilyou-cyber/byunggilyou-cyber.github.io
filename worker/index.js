@@ -439,7 +439,9 @@ async function chat(request, env) {
 
 // 모든 응답에 붙이는 보안 헤더
 const SECURITY = {
-  'strict-transport-security': 'max-age=31536000',
+  'strict-transport-security': 'max-age=31536000; includeSubDomains',
+  // 스크립트 출처는 막지 않고(GA·숙소 제휴 스크립트 보호), 플러그인·다른 사이트 안 끼워 넣기·폼 전송처만 제한합니다.
+  'content-security-policy': "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; upgrade-insecure-requests",
   'x-content-type-options': 'nosniff',
   'x-frame-options': 'SAMEORIGIN',
   'referrer-policy': 'strict-origin-when-cross-origin',
@@ -475,6 +477,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     // 정식 공개 후: workers.dev·www 등 다른 주소로 오면 flaredive.com 같은 경로로 이동
+    // http로 들어오면 https로 (예약 양식 입력이 암호화 없이 오가지 않도록)
+    if (url.protocol === 'http:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
+      return go('https://' + (SF.LIVE ? SF.HOST : url.hostname) + url.pathname + url.search);
+    }
     if (SF.LIVE && url.hostname !== SF.HOST && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
       return go('https://' + SF.HOST + url.pathname + url.search);
     }

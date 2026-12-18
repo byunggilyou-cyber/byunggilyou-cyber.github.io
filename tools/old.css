@@ -4,7 +4,7 @@
    COLOUR white ground, logo teal #54c4d0 as point colour, navy #1c244b headings, body #333
    TYPE Noto Sans KR (as on the current site) 700 titles + 400 body
    LAYOUT laptop: photo band, title and facts strip; phone: photo, title, two buttons, facts */
-:root{color-scheme:light;--bg:#fff;--ink:#333;--navy:#1c244b;--mute:#69727d;--teal:#54c4d0;--teal-d:#1f8f9c;--pane:#f2f9fa;--line:#e3ecee}
+:root{color-scheme:light;--bg:#fff;--ink:#333;--navy:#1c244b;--mute:#69727d;--teal:#54c4d0;--teal-d:#17808c;--pane:#f2f9fa;--line:#e3ecee}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px;scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
@@ -110,7 +110,7 @@ select,input[type=number],input[type=date]{width:100%;min-height:46px;font:inher
 .sched li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;padding:11px 18px;border-bottom:1px solid var(--line)}
 .sched li:last-child{border-bottom:0}
 .sched b{color:var(--teal-d);font-variant-numeric:tabular-nums;white-space:nowrap}
-.lb{position:fixed;inset:0;z-index:20;background:#0a112d;display:none;flex-direction:column;padding:16px max(4vw,12px)}
+.lb{position:fixed;inset:0;z-index:60;background:#0a112d;display:none;flex-direction:column;padding:16px max(4vw,12px)}
 .lb.on{display:flex}
 .lb .bar{display:flex;justify-content:space-between;align-items:center;color:#fff;gap:12px}
 .lb .bar h3{color:#fff}
