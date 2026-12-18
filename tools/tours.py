@@ -144,5 +144,5 @@ sub('tour-team.html','오키나와 다이빙 팀 투어 (4인 이상) · 동호�
   <h2 style="margin-top:32px">견적 요청 시 알려 주실 내용</h2>
   <ul class="note" style="padding-left:18px;display:grid;gap:4px"><li>인원과 날짜 (도착일·출국일)</li><li>참가자들의 대략적인 다이빙 경험 횟수</li><li>스쿠버·프리다이빙 구분과 원하는 지역</li><li>강사 인솔 여부</li></ul>
   <p class="note" style="margin-top:10px">장비 렌탈과 숙소는 일정이 정해진 뒤 알려 주셔도 됩니다. 숙소 위치는 투어 일정에 맞춰 추천하고 상담해 드립니다.</p>
-  <p class="note" style="margin-top:16px">팀 투어는 단체 할인이 들어가 신용카드 결제를 받지 않습니다. 엔화 현금 또는 한국 계좌 이체로 지불해 주십시오.</p>
+  <p class="note" style="margin-top:16px"><b>4인 이상 팀의 예약금과 결제</b> 예약금은 1인 50,000원을 한국 계좌로 받습니다. 투어 요금은 다이빙을 마친 뒤 엔화로 전액 결제해 주시고, 예약금은 투어가 끝나면 입금하신 한국 계좌로 그대로 돌려 드립니다. 팀 투어는 단체 할인이 들어가 신용카드 결제를 받지 않습니다.</p>
 </div></section>''')

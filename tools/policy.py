@@ -7,7 +7,7 @@ PDF=PDF_LOCAL if _os.path.exists(OUT+PDF_LOCAL) else PDF_PADI
 def ptop(h1,lead): return f'<div class="pt"><div class="wrap" style="max-width:860px"><h1>{h1}</h1><p>{lead}</p></div></div>'
 def tail(): return f'''<div class="acta" style="margin-top:28px"><p><b>궁금한 점은 카카오톡으로 문의해 주십시오.</b></p><div class="cta-row" style="margin-top:12px">{kbtn('카카오톡 문의하기')}<a class="btn sub" href="booking.html">예약 안내</a></div></div>'''
 
-rf=ptop('환불 정책','예약 전에 꼭 확인해 주십시오. 예약금은 모든 투어와 강습 공통으로 1인 ¥20,000이며, 펀다이빙, 프리다이빙, 강습, 팀 투어 모두 같은 기준을 적용합니다.')+f'''
+rf=ptop('환불 정책','예약 전에 꼭 확인해 주십시오. 예약금은 모든 투어와 강습 공통으로 1인 ¥20,000이며(4인 이상 팀은 1인 50,000원, 한국 계좌), 펀다이빙, 프리다이빙, 강습, 팀 투어 모두 같은 기준을 적용합니다.')+f'''
 <section class="band" style="padding-top:8px"><div class="wrap pol" style="max-width:860px">
   <div class="card"><h2>전액 환불</h2>
     <ul><li>투어일 8일 전까지 취소하시는 경우, 예약금을 전액 환불합니다.</li><li>기상 악화나 해상 상태 악화로 투어가 취소되는 경우, 예약금을 전액 환불합니다.</li></ul>
