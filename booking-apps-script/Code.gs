@@ -8,7 +8,7 @@
  *  3) 점검을 통과하면 예약금 Square 결제 링크(예약번호·한글 이름 포함)를 만들어 손님에게 메일로 보냅니다.
  *     확인이 필요한 예약은 유님께 사유와 [승인] 버튼이 담긴 메일을 보내고, 승인하면 그때 링크를 보냅니다.
  *  4) 10분마다 Square에서 결제 여부를 확인해, 결제되면 확정 메일(면책서류 링크 포함)을 보내고
- *     캘린더 제목의 "(가)"를 뗍니다. 72시간 안에 결제가 없으면 가예약을 정리하고 손님께 알립니다.
+ *     캘린더 제목의 "(가)"를 뗍니다. 24시간 안에 결제가 없으면 가예약을 정리하고 손님께 알립니다.
  *  5) 예약 확인: 예약번호와 이메일이 둘 다 맞을 때만 상태를 돌려주고, 나중에 입력하기로 한 렌탈 사이즈·숙소를 받습니다.
  *  6) 매일 아침: 렌탈 사이즈·숙소가 비어 있으면 접수 다음 날부터 손님께 입력 요청 메일,
  *     투어 7일 전까지도 비어 있으면 유님께 한 번 알립니다.
@@ -28,7 +28,7 @@ var CFG = {
   SITE: 'https://flaredive.padi261547.workers.dev',   // flaredive.com 이전 후 바꾸기
   WAIVER_URL: 'https://flaredive.padi261547.workers.dev/qr-waiver/',
   DEPOSIT: 20000,
-  HOLD_HOURS: 72,
+  HOLD_HOURS: 24,
   SQUARE_LOCATION: '0VH1W8D0QT1M2',
   SQUARE_API: 'https://connect.squareup.com/v2',
   SQUARE_VERSION: '2025-10-16',
@@ -63,6 +63,7 @@ function doPost(e) {
     if (req.action === 'submit') return out_(submit_(req.booking || {}));
     if (req.action === 'lookup') return out_(lookup_(req.id, req.email));
     if (req.action === 'update') return out_(update_(req.id, req.email, req.update || {}));
+    if (req.action === 'handoff') return out_(handoff_(req.handoff || {}));
     return out_({ ok: false, error: 'bad_action' });
   } catch (err) {
     MailApp.sendEmail(CFG.OWNER_EMAIL, '[예약 양식 오류] ' + String(err).slice(0, 80), String(err && err.stack || err));
@@ -80,7 +81,39 @@ function doGet(e) {
     var link = sendPayLink_(r);
     return html_(link ? '승인했습니다. 손님께 결제 링크를 보냈습니다.' : '결제 링크를 만들지 못했습니다. Square 열쇠(SQUARE_TOKEN)를 확인해 주십시오.');
   }
+  if (p.a === 'cancel' && p.id && p.t === sign_('cancel:' + p.id)) {
+    var c = findRow_(p.id);
+    if (!c) return html_('예약을 찾지 못했습니다.');
+    if (c.v['상태'] === '취소' || c.v['상태'] === '기한 만료') return html_('이미 정리된 예약입니다. 현재 상태: ' + c.v['상태']);
+    setCell_(c, '상태', '취소');
+    dropLink_(p.id);
+    var ev = getEvent_(c.v); if (ev) ev.deleteEvent();
+    return html_('예약 ' + p.id + '을(를) 취소로 바꾸고 캘린더 가예약을 지웠습니다. 손님께는 메일을 보내지 않았으니 필요하면 직접 연락해 주십시오.');
+  }
   return html_('플레어다이브 예약 접수');
+}
+
+// ===================== AI 상담 → 카카오톡 연결 =====================
+// 손님이 AI 상담 창에서 "카카오톡으로 강사에게 문의"를 누르면, 누가 무엇을 물었는지 시트와 메일로 먼저 남깁니다.
+function handoff_(h) {
+  var code = String(h.code || '').slice(0, 20), name = String(h.name || '').trim().slice(0, 40);
+  var bid = String(h.bookingId || '').trim().toUpperCase();
+  if (!/^C-\d{4}-[A-Z0-9]{4}$/.test(code) || !name) return { ok: false, error: 'bad_request' };
+  var info = '';
+  if (/^FD-\d{6}-[A-Z0-9]{4}$/.test(bid)) {
+    var r = findRow_(bid);
+    info = r ? [r.v['상태'], r.v['코스'], fmt_(r.v['시작일']), r.v['인원'] + '명', '대표자 ' + r.v['대표자'], r.v['전화']].join(' · ') : '예약번호를 찾지 못함';
+  }
+  var ss = SpreadsheetApp.openById(prop_('SHEET_ID')), sh = ss.getSheetByName('상담 연결');
+  if (!sh) { sh = ss.insertSheet('상담 연결'); sh.appendRow(['시각', '상담번호', '이름', '예약번호', '예약 정보', '문의 요약', '대화 내용']); sh.setFrozenRows(1); }
+  var summary = String(h.summary || '').slice(0, 1500), log = String(h.transcript || '').slice(0, 20000);
+  sh.appendRow([new Date(), code, name, bid, info, summary, log]);
+  MailApp.sendEmail({ to: CFG.OWNER_EMAIL, subject: '[카톡 연결] ' + code + ' ' + name + (bid ? ' / ' + bid : ''),
+    htmlBody: wrap_('<p>AI 상담 중인 손님이 카카오톡으로 강사 연결을 요청했습니다. 카카오톡 첫 메시지에 상담번호 <b>' + code + '</b>가 들어 있습니다.</p>' +
+      '<p><b>이름</b> ' + esc_(name) + (bid ? '<br><b>예약번호</b> ' + esc_(bid) + '<br><b>예약 정보</b> ' + esc_(info) : '<br>(예약번호 없음)') + '</p>' +
+      '<p><b>문의 요약</b><br>' + esc_(summary).replace(/\n/g, '<br>') + '</p>' +
+      '<details><summary>대화 전체</summary><pre style="white-space:pre-wrap;font:inherit">' + esc_(log) + '</pre></details>') });
+  return { ok: true, info: info ? true : false };
 }
 
 // ===================== 접수 =====================
@@ -163,6 +196,8 @@ function sendPayLink_(r) {
   if (!res || !res.payment_link) return '';
   var url = res.payment_link.url;
   setCell_(r, '결제 링크', url); setCell_(r, '주문 ID', res.payment_link.order_id); setCell_(r, '상태', '결제 대기');
+  // 결제 기한은 링크를 보낸 때부터 계산하고, 기한이 지나면 이 링크를 지워 결제할 수 없게 합니다.
+  PropertiesService.getScriptProperties().setProperty('link:' + v['예약번호'], JSON.stringify({ id: res.payment_link.id, at: Date.now() }));
   MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 예약금 결제 안내 ' + v['예약번호'],
     htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, 예약 내용을 확인했습니다.</p><p>예약번호 <b>' + v['예약번호'] + '</b><br>' + esc_(v['코스']) + ' · ' + fmt_(v['시작일']) + ' · ' + n + '명</p>' +
       '<p>아래 링크에서 예약금 <b>¥' + amount.toLocaleString() + '</b>(' + n + '명 × ¥20,000)을 결제하시면 예약이 확정됩니다. ' + CFG.HOLD_HOURS + '시간 안에 결제가 없으면 가예약이 취소됩니다.</p>' +
@@ -183,7 +218,8 @@ function checkPayments() {
     var order = o && o.order;
     var paid = order && (order.state === 'COMPLETED' || ((order.tenders || []).length && order.net_amount_due_money && order.net_amount_due_money.amount === 0));
     if (paid) { confirm_(r); continue; }
-    var age = (Date.now() - new Date(r.v['접수 시각']).getTime()) / 36e5;
+    var lk = linkInfo_(r.v['예약번호']);
+    var age = (Date.now() - (lk.at || new Date(r.v['접수 시각']).getTime())) / 36e5;
     if (age > CFG.HOLD_HOURS) expire_(r);
   }
 }
@@ -191,6 +227,7 @@ function checkPayments() {
 function confirm_(r) {
   var v = r.v;
   setCell_(r, '상태', '확정'); setCell_(r, '결제 시각', new Date());
+  PropertiesService.getScriptProperties().deleteProperty('link:' + v['예약번호']);
   var ev = getEvent_(v);
   if (ev) ev.setTitle(ev.getTitle().replace(/^\(가\)/, ''));
   var waiver = CFG.WAIVER_URL + '?b=' + encodeURIComponent(v['예약번호']);
@@ -201,8 +238,15 @@ function confirm_(r) {
   MailApp.sendEmail(CFG.OWNER_EMAIL, '[예약 확정] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + v['인원'] + '명 ' + fmt_(v['시작일']), '예약금 결제가 확인되어 확정 메일을 보냈습니다.');
 }
 
+function linkInfo_(id) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('link:' + id) || '{}'); } catch (x) { return {}; } }
+function dropLink_(id) {
+  var lk = linkInfo_(id);
+  if (lk.id) square_('delete', '/online-checkout/payment-links/' + lk.id);
+  PropertiesService.getScriptProperties().deleteProperty('link:' + id);
+}
 function expire_(r) {
   var v = r.v;
+  dropLink_(v['예약번호']);
   setCell_(r, '상태', '기한 만료');
   var ev = getEvent_(v); if (ev) ev.deleteEvent();
   MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 가예약 취소 안내 ' + v['예약번호'],
@@ -392,6 +436,7 @@ function ownerMail_(row, id) {
   var btn = row['점검'] === '확인 필요'
     ? '<p><a href="' + ScriptApp.getService().getUrl() + '?a=approve&id=' + id + '&t=' + sign_(id) + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">승인하고 결제 링크 보내기</a></p><p style="color:#666">손님과 먼저 상담하실 때는 승인하지 말고 메일·카카오톡으로 연락하십시오.</p>'
     : '<p>점검을 통과해 결제 링크를 손님께 바로 보냈습니다.</p>';
+  btn += '<p style="font-size:13px"><a href="' + ScriptApp.getService().getUrl() + '?a=cancel&id=' + id + '&t=' + sign_('cancel:' + id) + '" style="color:#a33">이 예약 취소하기 (가예약 일정 삭제, 손님께 메일은 안 보냄)</a></p>';
   return wrap_(btn + '<table style="border-collapse:collapse;font-size:14px">' + rows + '</table>');
 }
 

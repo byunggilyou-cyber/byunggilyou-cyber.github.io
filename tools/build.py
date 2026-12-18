@@ -40,6 +40,15 @@ css='''/* VOICE everyday travel; polite adult tone carried over from the current
 .incl ul{margin:0;padding-left:18px;font-size:15px;display:grid;gap:2px}
 @media(max-width:600px){.incl{grid-template-columns:minmax(0,1fr)}}
 .mbar{display:none}
+.mb-ai{background:var(--navy);color:#fff;border:0;font:inherit;font-weight:700;cursor:pointer}
+@media(max-width:760px){.fc-launch{display:none!important}}
+.cbox{background:var(--pane,#f2f9fa);border-top:1px solid var(--line);padding:28px 0}
+.cbox .wrap{padding-left:20px;padding-right:20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px}
+.cbox h2{font-size:20px;margin:0 0 4px}.cbox p{margin:0;font-size:14.5px;color:#555}
+.cbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.cbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink,#333);font:inherit;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer}
+.cbtn:hover{border-color:var(--teal)}.cbtn.k{background:#FEE500;border-color:#FEE500;color:#191919}.cbtn.l{background:#06C755;border-color:#06C755;color:#fff}.cbtn.ai{background:var(--navy);border-color:var(--navy);color:#fff}
+footer .cbtns a{margin:0}
 @media(max-width:760px){.mbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:50;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -2px 10px rgba(0,0,0,.06)}.mbar .btn{width:100%;justify-content:center;text-align:center}body{padding-bottom:72px}}
 .steps{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;counter-reset:st}
 .steps li{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:15px;counter-increment:st}
@@ -265,6 +274,13 @@ css+='''
 .art0 ul,.art0 ol{padding-left:20px;display:grid;gap:4px}.art0 a{color:var(--teal-d)}
 .cols2{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}@media(max-width:600px){.cols2{grid-template-columns:minmax(0,1fr)}}
 .sumbox{max-width:860px}
+.pay{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+.pay-h{margin:0 0 8px;font-size:13px;color:var(--mute,#69727d)}
+.pay-r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.pay-r>div{display:flex;flex-direction:column;gap:2px;background:var(--pane,#f2f9fa);border-radius:8px;padding:10px 12px}
+.pay-r small{font-size:12.5px;color:#555}.pay-r b{font-size:18px;color:var(--navy);font-variant-numeric:tabular-nums}.pay-r span{font-size:12px;color:var(--mute,#69727d)}
+.sum .pp{margin:2px 0 0;text-align:right;font-size:13.5px;color:#555}
+.sum .pay{display:block}.sum .pay-r{display:grid}.sum .pay-r>div{display:flex;flex-direction:column;justify-content:flex-start}
 .tl{list-style:none;padding:0;margin:12px 0;display:grid;gap:0;max-width:640px}
 .tl li{display:grid;grid-template-columns:90px minmax(0,1fr);padding:10px 0;border-bottom:1px solid var(--line)}.tl b{color:var(--teal-d)}
 .cred{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}.cred p{margin-top:8px;line-height:1.8}
@@ -338,6 +354,15 @@ AVJS='<script src="avail.js" defer></script>'
 
 LEGAL_LINK='<a href="legal.html">사업자 정보·개인정보 처리방침</a>'
 NAV=[('소개','about.html'),('다이빙 투어','tour.html'),('가격안내','price.html'),('예약하기','booking.html'),('칼럼','column.html'),('FAQ','faq.html')]
+IG_ICO='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>'
+ML_ICO='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>'
+CONTACT_BTNS=(f'<a class="cbtn k" href="{KAKAO}" target="_blank" rel="noopener">{ICON_KAKAO}카카오톡</a>'
+  f'<a class="cbtn l" href="{LINE_URL}" target="_blank" rel="noopener">LINE</a>'
+  f'<a class="cbtn" href="https://www.instagram.com/flare_dive_travel/" target="_blank" rel="noopener">{IG_ICO}Instagram</a>'
+  f'<a class="cbtn" href="mailto:{EMAIL}">{ML_ICO}이메일</a>')
+CONTACT_BOX=(f'<aside class="cbox" aria-label="직접 문의하기"><div class="wrap"><div><h2>직접 문의하기</h2>'
+  '<p>궁금한 점은 AI 상담이 24시간 바로 답합니다. 강사와 직접 이야기하시려면 카카오톡으로 연락해 주십시오.<br>예약하신 분은 예약번호를 함께 보내 주시면 바로 확인합니다. 투어 중(오전 7시~오후 3시 30분 무렵)에는 답변이 늦을 수 있습니다.</p></div>'
+  f'<div class="cbtns"><button type="button" class="cbtn ai" data-chat="">AI 상담</button>{CONTACT_BTNS}</div></div></aside>')
 def page(title,desc,body,cur,script='',ld=''):
     nav=''.join(f'<a href="{h}"'+(' class="price"' if t=='가격안내' else '')+(' aria-current="page"' if t==cur else '')+f'>{t}</a>' for t,h in NAV)
     return f'''<!DOCTYPE html>
@@ -361,12 +386,13 @@ def page(title,desc,body,cur,script='',ld=''):
 <main>
 {body}
 </main>
+{CONTACT_BOX}
 <footer class="band"><div class="wrap">
   <div><b>FLARE DIVE · 유병길</b><p style="margin-top:6px">PADI IDC Staff Instructor #261547<br>오키나와 케라마·본섬 보트 다이빙</p></div>
-  <div><b>문의</b><a href="{KAKAO}">카카오톡 채팅</a><a href="{LINE_URL}">LINE</a><a href="https://www.instagram.com/flare_dive_travel/">Instagram</a><a href="mailto:{EMAIL}">이메일</a><p class="fid">카카오톡 채널 {KAKAO_NAME}<br>LINE {LINE_ID}<br>{EMAIL}</p></div>
+  <div><b>문의</b><div class="cbtns">{CONTACT_BTNS}</div><p class="fid">카카오톡 채널 {KAKAO_NAME} · LINE {LINE_ID}</p></div>
   <div><b>더 보기</b><a href="https://blog.naver.com/flaredive">네이버 블로그</a><a href="https://www.youtube.com/channel/UCfcu0dgi0GXDbDYLTdf3WcA">YouTube</a><a href="column.html">칼럼</a><a href="faq.html">FAQ</a><a href="refund.html">환불 정책</a><a href="health.html">다이버 건강 체크리스트</a><a href="waiver-form.html">면책서류 작성</a>{LEGAL_LINK}</div>
 </div></footer>
-<div class="mbar" aria-label="빠른 메뉴"><a class="btn kakao" href="https://pf.kakao.com/_zFlZd/chat"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.48 3 2 6.58 2 11c0 2.85 1.86 5.35 4.66 6.77-.15.53-.97 3.4-1 3.63 0 0-.02.17.09.24.11.06.24.01.24.01.32-.04 3.7-2.43 4.28-2.84.56.08 1.14.12 1.73.12 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>카카오톡 문의</a><a class="btn sub" href="price.html">가격 보기</a></div>
+<div class="mbar" aria-label="빠른 메뉴"><button type="button" class="btn mb-ai" data-chat="">AI 상담 · 공석</button><a class="btn kakao" href="{KAKAO}">{ICON_KAKAO}카카오톡 문의</a></div>
 {script}
 <script src="chat.js" defer></script>
 <script src="track.js" defer></script>
