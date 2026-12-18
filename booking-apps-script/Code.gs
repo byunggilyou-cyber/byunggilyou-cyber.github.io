@@ -43,6 +43,13 @@ var COURSES = {
   free:   { n: '보트 프리다이빙 종일', cal: 'free', word: '프리', need: 'free', fixed: 0, min: 4 },
   special:{ n: '본섬 특별 투어 (상담)', cal: 'scuba', word: '펀', need: 'aow', fixed: 0, min: 2 }
 };
+// 건강 사전확인 (PADI 다이버 메디컬 질문서 10346K 기준 요약). 하나라도 해당하면 의사 소견서 필요.
+var MED = { heart: '심장·폐·호흡 질환, 천식, 흉통', bp: '고혈압·혈압약', diabetes: '당뇨(약·식이 조절)', surgery: '최근 12개월 수술, 귀·부비동 질환·수술',
+  neuro: '의식 상실·실신·간질·발작·머리 부상·편두통', mental: '정신 건강 치료·공황', back: '허리·척추·위장 질환', meds: '처방약 복용(피임약 제외)',
+  fitness: '200m 수영·1.6km 걷기가 어려움', pregnant: '임신 중', smoke: '흡연(만 45세 이상)', chol: '고콜레스테롤(만 45세 이상)', family: '50세 이전 심장 질환 가족력(만 45세 이상)' };
+var MED45 = ['smoke', 'chol', 'family'];
+var AGE = { u45: '만 45세 미만', '45': '만 45~59세', '60': '만 60세 이상' };
+var GEAR = { mask: '마스크', snorkel: '스노클', fins: '오리발', boots: '부츠', suit: '웻슈트', bcd: 'BCD', reg: '호흡기', comp: '다이브 컴퓨터', light: '수중 라이트' };
 var COLS = ['접수 시각', '예약번호', '접수 경로', '상태', '점검', '확인 사유', '코스', '시작일', '일수', '인원',
   '대표자', '이메일', '전화', '참가자', '렌탈', '숙소', '건강 확인', '요청 사항', '알게 된 경로', '예약금',
   '결제 링크', '주문 ID', '결제 시각', '캘린더 일정 ID', '추가 입력 필요', '미입력 알림', '원본'];
@@ -90,33 +97,21 @@ function submit_(b) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) errs.push('시작일');
     if (!/^\S+@\S+\.\S+$/.test(b.email || '')) errs.push('이메일');
     if (!b.name || !b.phone) errs.push('대표자 이름·전화');
-    if (people.length !== n || people.some(function (p) { return !p.name; })) errs.push('참가자 이름');
-    if (!b.agree) errs.push('환불 정책 동의');
-    if (errs.length) return { ok: false, error: '다음 항목을 확인해 주십시오: ' + errs.join(', ') };
+    if (people.length !== n) errs.push('참가자 ' + n + '명 정보');
+    var blocks = [];
+    people.forEach(function (p, i) { personCheck_(p, i, b.course, n, errs, reasons, blocks); });
+    if (!b.hotel) errs.push('숙소 (모르면 "나중에 입력")');
+    if (b.hotel === 'other' && !String(b.hotelOther || '').trim()) errs.push('숙소 이름');
+    if (!b.agree) errs.push('환불 정책·개인정보 처리방침 동의');
+    if (errs.length) return { ok: false, error: '다음 항목을 확인해 주십시오: ' + errs.join(', '), missing: errs };
+    if (blocks.length) return { ok: false, error: blocks.join(' ') };
 
     var today = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd');
     if (start <= addDays_(today, 1)) return { ok: false, error: '투어 전날과 당일 예약은 받지 않습니다. 카카오톡으로 문의해 주십시오.' };
     if (n < c.min) return { ok: false, error: c.n + '은 ' + c.min + '명부터 진행합니다.' };
 
-    // 자격 확인
-    people.forEach(function (p, i) {
-      var who = (p.name || (i + 1) + '번째 참가자');
-      if (c.need === 'scuba' && !(p.level === 'ow' || p.level === 'aow')) reasons.push(who + ': 오픈워터 이상 자격 확인 필요');
-      if (c.need === 'aow' && p.level !== 'aow') reasons.push(who + ': 어드밴스드 이상 자격 확인 필요');
-      if (c.need === 'free' && p.level !== 'free') reasons.push(who + ': 프리다이빙 라이센스 확인 필요');
-      if (b.course === 'ow' && (p.level === 'ow' || p.level === 'aow')) reasons.push(who + ': 이미 자격 보유 (코스 확인)');
-      if (c.need !== 'none' && c.need !== 'free' && p.last === '2y') reasons.push(who + ': 마지막 다이빙 2년 이상 (리프레시 상담)');
-      if (p.rent === 'unsure') reasons.push(who + ': 렌탈 여부 미정');
-      if (p.age60) reasons.push(who + ': 만 60세 이상 (의사 소견서 확인)');
-      if (p.rent === 'yes' || p.rent === 'part') {
-        var h = +p.h, w = +p.w, s = +p.s;
-        if (!h || !w || !s) reasons.push(who + ': 렌탈 사이즈 미입력');
-        else if (w > 110 || h < 140 || h > 195 || s < 220 || s > 300) reasons.push(who + ': 렌탈 사이즈 규격 확인 (' + h + 'cm, ' + w + 'kg, ' + s + 'mm)');
-      }
-    });
     if (b.hotel === 'other' && !b.selfMeet) reasons.push('픽업 범위 밖 숙소 (' + (b.hotelOther || '미기재') + ')');
     if (b.course === 'special') reasons.push('본섬 특별 투어: 지역·일정 상담 필요');
-    if (b.health) reasons.push('건강 체크리스트 해당 항목이 있는 참가자 있음');
 
     // 공석 확인 (공석 자동 계산 웹 앱 자료와 같은 기준)
     var av = availability_();
@@ -136,9 +131,9 @@ function submit_(b) {
       '점검': reasons.length ? '확인 필요' : '통과', '확인 사유': reasons.join('\n'), '코스': c.n, '시작일': start,
       '일수': days, '인원': n, '대표자': b.name, '이메일': b.email, '전화': b.phone,
       '참가자': people.map(personText_).join('\n'), '렌탈': people.map(rentText_).join('\n'),
-      '숙소': hotelText_(b), '건강 확인': b.health ? '해당 있음' : '해당 없음', '요청 사항': b.note || '',
+      '숙소': hotelText_(b), '건강 확인': people.map(medText_).join('\n'), '요청 사항': b.note || '',
       '알게 된 경로': b.ref || '', '예약금': CFG.DEPOSIT * n, '결제 링크': '', '주문 ID': '', '결제 시각': '', '캘린더 일정 ID': '',
-      '추가 입력 필요': missingText_(people, b), '미입력 알림': '', '원본': JSON.stringify({ people: people, hotel: b.hotel, hotelOther: b.hotelOther || '', selfMeet: !!b.selfMeet })
+      '추가 입력 필요': missingText_(people, b), '미입력 알림': '', '원본': JSON.stringify({ src: String(b.src || ''), people: people, hotel: b.hotel, hotelOther: b.hotelOther || '', selfMeet: !!b.selfMeet })
     };
     sh.appendRow(COLS.map(function (k) { return row[k]; }));
     var r = findRow_(id);
@@ -150,7 +145,8 @@ function submit_(b) {
     if (!reasons.length) payUrl = sendPayLink_(findRow_(id));
     else MailApp.sendEmail({ to: b.email, name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 예약 접수 ' + id,
       htmlBody: wrap_('<p>' + esc_(b.name) + '님, 예약을 접수했습니다.</p><p>예약번호 <b>' + id + '</b><br>' + esc_(c.n) + ' · ' + start + ' · ' + n + '명</p>' +
-        '<p>강사가 내용을 확인한 뒤 예약금 결제 링크를 메일로 보내 드립니다. 투어 중에는 답변이 오후 늦게 갈 수 있습니다.</p>') });
+        '<p>강사가 내용을 확인한 뒤 예약금 결제 링크를 메일로 보내 드립니다. 투어 중에는 답변이 오후 늦게 갈 수 있습니다.</p>' +
+        (people.some(needDoctor_) ? '<p><b>의사 소견서가 필요한 참가자가 있습니다.</b> 건강 질문서를 병원에 가져가 다이빙 가능 소견을 받아 투어 당일 지참해 주십시오. <a href="' + CFG.SITE + '/health">다이버 건강 체크리스트</a></p>' : '')) });
     return { ok: true, id: id, status: status, payUrl: payUrl, reasons: reasons.length ? reasons.length : 0 };
   } finally { lock.releaseLock(); }
 }
@@ -201,7 +197,7 @@ function confirm_(r) {
   MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 예약 확정 ' + v['예약번호'],
     htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, 예약금 결제를 확인했습니다. 예약이 확정되었습니다.</p><p>예약번호 <b>' + v['예약번호'] + '</b><br>' + esc_(v['코스']) + ' · ' + fmt_(v['시작일']) + ' · ' + v['인원'] + '명</p>' +
       '<p>다이빙 전에 참가자 모두 휴대폰으로 면책서류와 건강 질문서를 작성해 주십시오(5분 정도).<br><a href="' + waiver + '">면책서류 작성하기</a></p>' +
-      '<p>집합 시간과 장소, 준비물은 투어 전날 다시 안내해 드립니다. 해외에서 감압증 치료비가 고액으로 청구될 수 있으니 개인 다이빙 보험(DAN 등)에 미리 가입해 두시길 권합니다.</p>') });
+      '<p>집합 시간과 장소, 준비물은 투어 전날 다시 안내해 드립니다. 만에 하나 있을 수 있는 사고에 대비해 개인 다이빙 보험(DAN 등) 가입을 강력히 권장합니다.</p>') });
   MailApp.sendEmail(CFG.OWNER_EMAIL, '[예약 확정] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + v['인원'] + '명 ' + fmt_(v['시작일']), '예약금 결제가 확인되어 확정 메일을 보냈습니다.');
 }
 
@@ -343,7 +339,50 @@ var ORG = { padi: 'PADI', ssi: 'SSI', naui: 'NAUI', cmas: 'CMAS', etc: '기타 �
 var LV = { none: '자격 없음', ow: '오픈워터', aow: '어드밴스드 이상', free: '프리다이빙 라이센스' };
 var LOGS = { '0': '0~9회', '10': '10~29회', '30': '30~49회', '50': '50회 이상' };
 var LAST = { new: '처음', '1y': '1년 이내', '2': '1~2년 전', '2y': '2년 이상 전' };
-function personText_(p) { return [p.name, p.sex === 'm' ? '남' : p.sex === 'f' ? '여' : '', p.age60 ? '만 60세 이상' : '', ORG[p.org] || '', LV[p.level] || '', LOGS[p.logs] || '', LAST[p.last] || '', p.lastPlace ? '마지막 장소 ' + p.lastPlace : ''].filter(String).join(' / '); }
+// 참가자 한 명의 필수 항목과 점검. 양식과 AI 상담 모두 이 검사를 거칩니다.
+function personCheck_(p, i, course, n, errs, reasons, blocks) {
+  var c = COURSES[course], who = String(p.name || '').trim() || (i + 1) + '번째 참가자', pre = (i + 1) + '번째 참가자 ';
+  if (!String(p.name || '').trim()) errs.push(pre + '이름');
+  if (p.sex !== 'm' && p.sex !== 'f') errs.push(pre + '성별');
+  if (!AGE[p.age]) errs.push(pre + '나이대');
+  p.age60 = p.age === '60';
+  var med = (p.med || []).filter(function (k) { return k === 'none' || MED[k]; });
+  if (!med.length) errs.push(pre + '건강 사전확인 (해당 항목 또는 "해당 없음")');
+  if (med.indexOf('none') >= 0 && med.length > 1) errs.push(pre + '건강 사전확인 ("해당 없음"과 다른 항목을 함께 고름)');
+  if (p.age !== '45' && p.age !== '60') med = med.filter(function (k) { return MED45.indexOf(k) < 0; });
+  p.med = med;
+  var lv = { kerama: ['ow', 'aow', 'none'], ow: ['none', 'ow'], aow: ['ow', 'aow', 'none'], free: ['free', 'none'], special: ['aow', 'ow', 'none'] }[course] || [];
+  if (lv.indexOf(p.level) < 0) errs.push(pre + '자격');
+  var scuba = course !== 'ow' && course !== 'free';
+  if (scuba && !p.logs) errs.push(pre + '다이빙 횟수');
+  if (scuba && !p.last) errs.push(pre + '마지막 다이빙');
+  if (course !== 'free') {
+    if (p.rent !== 'no' && p.rent !== 'later') {
+      var g = (p.gear || []).filter(function (k) { return GEAR[k]; });
+      if (!g.length) errs.push(pre + '장비 렌탈 (필요한 장비 또는 "필요 없음")');
+      p.gear = g; p.rent = g.length === Object.keys(GEAR).length ? 'yes' : 'part';
+      p.items = g.map(function (k) { return GEAR[k]; }).join(', ');
+    }
+    if (p.rent === 'later' && n < 2) errs.push(pre + '렌탈 사이즈 (1명 예약은 지금 입력)');
+    if (p.rent === 'yes' || p.rent === 'part') {
+      var h = +p.h, w = +p.w, s = +p.s;
+      if (!h || !w || !s) errs.push(pre + '키·몸무게·신발 사이즈');
+      else if (w > 110 || h < 140 || h > 195 || s < 220 || s > 300) reasons.push(who + ': 렌탈 사이즈 규격 확인 (' + h + 'cm, ' + w + 'kg, ' + s + 'mm)');
+    }
+  }
+  if (med.indexOf('pregnant') >= 0) blocks.push(who + ': 임신 중에는 다이빙할 수 없습니다.');
+  if (course === 'kerama' && p.level === 'none') blocks.push(who + ': 케라마 펀다이빙은 오픈워터 이상 자격이 필요합니다.');
+  if (course === 'aow' && p.level === 'none') blocks.push(who + ': 어드밴스드 과정은 오픈워터 자격이 필요합니다.');
+  if (course === 'free' && p.level !== 'free') blocks.push(who + ': 프리다이빙 투어는 라이센스가 있는 분만 참가할 수 있습니다.');
+  if (c && c.need === 'aow' && p.level !== 'aow') reasons.push(who + ': 어드밴스드 이상 자격 확인 필요');
+  if (course === 'ow' && (p.level === 'ow' || p.level === 'aow')) reasons.push(who + ': 이미 자격 보유 (코스 확인)');
+  if (scuba && p.last === '2y') reasons.push(who + ': 마지막 다이빙 2년 이상 (리프레시 상담)');
+  if (needDoctor_(p)) reasons.push(who + ': 의사 소견서 필요 (' + docWhy_(p) + ')');
+}
+function needDoctor_(p) { return p.age === '60' || (p.med || []).some(function (k) { return k !== 'none' && k !== 'pregnant'; }); }
+function docWhy_(p) { var m = (p.med || []).filter(function (k) { return k !== 'none'; }).map(function (k) { return MED[k]; }); if (p.age === '60') m.unshift('만 60세 이상'); return m.join(', '); }
+function medText_(p) { return p.name + ': ' + (AGE[p.age] || '') + ' / ' + (needDoctor_(p) ? '소견서 필요 - ' + docWhy_(p) : '해당 없음'); }
+function personText_(p) { return [p.name, p.sex === 'm' ? '남' : p.sex === 'f' ? '여' : '', AGE[p.age] || (p.age60 ? '만 60세 이상' : ''), ORG[p.org] || '', LV[p.level] || '', LOGS[p.logs] || '', LAST[p.last] || '', p.lastPlace ? '마지막 장소 ' + p.lastPlace : ''].filter(String).join(' / '); }
 function rentText_(p) { return p.name + ': ' + (p.rent === 'yes' ? '풀렌탈 ' + p.h + 'cm ' + p.w + 'kg ' + p.s + 'mm' : p.rent === 'part' ? '일부(' + (p.items || '') + ') ' + p.h + 'cm ' + p.w + 'kg ' + p.s + 'mm' : p.rent === 'no' ? '필요 없음' : p.rent === 'later' ? '나중에 입력' : '미정(상담)'); }
 function hotelText_(b) { return b.hotel === 'other' ? '그 밖의 숙소: ' + (b.hotelOther || '') + (b.selfMeet ? ' (자가집합 동의)' : '') : b.hotel === 'later' ? '미정' : (b.hotel || ''); }
 
