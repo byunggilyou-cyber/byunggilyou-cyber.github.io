@@ -19,6 +19,7 @@
     if (a) {
       var h = a.getAttribute('href') || '';
       if (h.indexOf('pf.kakao.com') >= 0) send('click_kakao_inquiry', { position: where(a) });
+      else if (h.indexOf('agoda.com') >= 0) send('click_hotel_affiliate', { hotel: (a.closest('li') && a.closest('li').firstChild.textContent) || '' });
       else if (h.indexOf('line.me') >= 0) send('click_line_inquiry', { position: where(a) });
       else if (h.indexOf('10346K') >= 0 || h.indexOf('padi-diver-medical') >= 0) send('download_medical_pdf');
       else if (h.indexOf('/waiver-form') === 0 || h.indexOf('/qr-waiver') === 0) send('click_waiver_form');
