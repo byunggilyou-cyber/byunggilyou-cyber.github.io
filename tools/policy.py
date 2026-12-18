@@ -101,7 +101,7 @@ LEGAL={
 }
 ASK='요청하시면 지체 없이 알려 드립니다. 이메일이나 카카오톡으로 문의해 주십시오.'
 lrows=[('판매업자',LEGAL['name']),('운영 책임자',LEGAL['owner']),('소재지',LEGAL['address'] or ASK),('전화번호',LEGAL['phone'] or ASK),
- ('이메일',f'<a href="mailto:{EMAIL}">{EMAIL}</a>'),('문의',f'카카오톡 채널 {KAKAO_NAME}, LINE {LINE_ID}'),
+ ('이메일',f'<a href="mailto:{EMAIL}">{EMAIL}</a>'),('문의',f'<a href="{KAKAO}" target="_blank" rel="noopener">카카오톡 채널 {KAKAO_NAME}</a>, <a href="{LINE_URL}" target="_blank" rel="noopener">LINE {LINE_ID}</a>'),
  ('판매 가격','각 투어 페이지와 <a href="price.html">가격안내</a>에 표시한 금액 (1인 기준, 엔화)'+((' '+LEGAL['tax']) if LEGAL['tax'] else '')),
  ('요금 외 비용','장비 렌탈(선택), 식사·음료, 렌터카로 직접 오시는 경우 일부 항구의 주차료'),
  ('결제 방법과 시기','예약금 1인 ¥20,000: 예약 양식 확인 후 메일로 보내 드리는 Square 결제 링크로 카드 결제. 잔금: 다이빙을 마친 뒤 신용카드 또는 엔화 현금(카드 수수료 없음). 팀 투어는 엔화 현금 또는 한국 계좌 이체만 가능'),

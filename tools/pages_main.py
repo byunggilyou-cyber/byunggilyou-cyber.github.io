@@ -172,7 +172,7 @@ padi=''.join(f'<tr><td><b style="color:var(--navy)">{a}</b></td><td class="n">{b
 def _ex(title,rows,total,n,note=''):
     dep=20000*n
     r=''.join(f'<tr><td>{a}</td><td class="n">¥{v:,}</td></tr>' for a,v in rows)
-    return f'<div class="card ex"><h3>{title}</h3><table><tbody>{r}<tr class="tot"><td>총액</td><td class="n">¥{total:,}</td></tr><tr><td>예약금 ({n}명 × ¥20,000)</td><td class="n">¥{dep:,}</td></tr><tr><td>다이빙 후 잔금</td><td class="n">¥{total-dep:,}</td></tr></tbody></table>'+(f'<p class="note">{note}</p>' if note else '')+'</div>'
+    return f'<div class="card ex"><h3>{title}</h3><table><tbody>{r}<tr class="tot"><td>총액</td><td class="n">¥{total:,}</td></tr></tbody></table><div class="pay"><p class="pay-h">총액은 두 번에 나누어 냅니다</p><div class="pay-r"><div><small>① 예약할 때 (카드 결제 링크)</small><b>¥{dep:,}</b><span>예약금 {n}명 × ¥20,000</span></div><div><small>② 다이빙 후 (카드·엔화 현금)</small><b>¥{total-dep:,}</b><span>잔금</span></div></div></div>'+(f'<p class="note">{note}</p>' if note else '')+'</div>'
 EXAMPLES=(_ex('혼자 케라마 1일 (렌탈 없음)',[('케라마 펀다이빙 1일',25000),('싱글차지',5000)],30000,1,'같은 날 다른 예약자가 합류하면 싱글차지를 받지 않아 총액 ¥25,000입니다.')
  +_ex('2명 케라마 1일 + 풀렌탈',[('케라마 펀다이빙 1일 × 2명',50000),('풀렌탈 × 2명',10000)],60000,2,'1인당 ¥30,000입니다.')
  +_ex('2명 케라마 2일 연속 + 풀렌탈',[('케라마 펀다이빙 2일 × 2명',100000),('풀렌탈 1일차 × 2명',10000),('풀렌탈 2일차 × 2명 (할인가 ¥3,500)',7000)],117000,2,'1인당 ¥58,500입니다.'))
@@ -249,7 +249,9 @@ save('price.html',page('오키나와 다이빙 가격 · 케라마 25,000엔, �
 # ---------- booking
 HOTELS=[('호텔 아베스트 나하 코쿠사이도오리','https://maps.app.goo.gl/fv5Pz4wspKC5cGJx9'),('알몬트 호텔 나하 겐초마에','https://maps.app.goo.gl/gPDKEZthrLavDnVVA'),('호텔 그레이스리 나하','https://maps.app.goo.gl/4jNj14BUwER7gUhV8'),('호텔 콜렉티브','https://maps.app.goo.gl/xiFQZgSc6AHDCKHQ8'),('HOTEL LANTANA Naha Kokusai Street','https://maps.app.goo.gl/kyNPUSa92k4MefGU8'),('호텔 JAL시티 나하','https://maps.app.goo.gl/qGm2rxyKvRrPsPQG7'),('호텔 아트 스테이 나하','https://maps.app.goo.gl/BX1RFiaJvR8bbqNC7'),('JR 규슈 호텔 블라섬 나하','https://maps.app.goo.gl/FZGes7kuFwzHBTd88'),('STRATA Naha','https://maps.app.goo.gl/g8JfAhFstn5wJv4d7'),('마이플레이스 게스트하우스','')]
 hotels=''.join(f'<li><a href="{u}" target="_blank" rel="noopener">{n}</a></li>' if u else f'<li>{n}</li>' for n,u in HOTELS)
-bk=f'''<div class="pt"><div class="wrap"><h1>예약하기</h1><p>플레어다이브 예약은 공석 확인, 예약 양식 작성, 예약금(1인 ¥20,000) 결제, 예약 확정의 4단계로 진행합니다. 투어 전날과 당일 예약은 받지 않습니다.</p></div></div>
+bk=f'''<div class="pt"><div class="wrap"><h1>예약하기</h1><p>플레어다이브 예약은 공석 확인, 예약 양식 작성, 예약금(1인 ¥20,000) 결제, 예약 확정의 4단계로 진행합니다. 투어 전날과 당일 예약은 받지 않습니다.</p>
+<div class="cta-row" style="margin-top:14px"><a class="btn" href="booking-form.html">예약 양식 작성하기</a><button type="button" class="btn sub" data-chat="대화로 예약하고 싶습니다.">AI 상담으로 예약하기</button></div>
+<p class="note" style="margin-top:10px">구체적인 일정 조율이나 단체 상담은 <a href="{KAKAO}" style="color:var(--teal-d)">카카오톡</a>으로 바로 문의해 주십시오.</p></div></div>
 <section class="band plan" id="avail"><div class="wrap">
   <div class="head"><h2>공석 달력</h2><p>날짜를 누르면 그날 가능한 프로그램이 나옵니다. 하루 한 팀만 안내하므로, 다른 투어가 있는 날은 마감으로 표시됩니다.</p></div>
   {avail('all')}
@@ -257,8 +259,8 @@ bk=f'''<div class="pt"><div class="wrap"><h1>예약하기</h1><p>플레어다이
 <section class="band"><div class="wrap">
   <h2>예약 흐름</h2>
   <ol class="steps">
-    <li><b>공석 확인</b><br><span class="c" style="font-size:14px;color:#555">위 <a href="#avail" style="color:var(--teal-d)">공석 달력</a>을 보고 <a href="{KAKAO}" style="color:var(--teal-d)">카카오톡</a>으로 날짜, 인원, 코스를 알려 주십시오.</span></li>
-    <li><b>예약 양식 작성</b><br><span style="font-size:14px;color:#555">레벨, 마지막 다이빙 시기, 렌탈 사이즈 등. 작성 전에 <a href="health.html" style="color:var(--teal-d)">건강 체크리스트</a>를 확인해 주십시오.</span></li>
+    <li><b>공석 확인</b><br><span class="c" style="font-size:14px;color:#555">위 <a href="#avail" style="color:var(--teal-d)">공석 달력</a>이나 AI 상담으로 원하는 날짜를 확인합니다.</span></li>
+    <li><b>예약 양식 작성</b><br><span style="font-size:14px;color:#555"><a href="booking-form.html" style="color:var(--teal-d)">예약 양식</a>이나 AI 상담 대화로 접수합니다. 레벨, 건강 사전확인, 렌탈 사이즈 등. 작성 전에 <a href="health.html" style="color:var(--teal-d)">건강 체크리스트</a>를 확인해 주십시오.</span></li>
     <li><b>예약금 결제</b><br><span style="font-size:14px;color:#555">인원 × ¥20,000 결제 링크(Square)를 메일로 보내 드립니다.</span></li>
     <li><b>예약 확정</b><br><span style="font-size:14px;color:#555">결제 확인 후 확정 메일과 안내문을 보내 드립니다. 만에 하나 있을 수 있는 사고에 대비해 개인 다이빙 보험(DAN 등) 가입을 강력히 권장합니다.</span></li>
   </ol>
@@ -336,6 +338,7 @@ const d0=new Date();d0.setDate(d0.getDate()+14);$('c-date').value=d0.toISOString
 let text='';
 const calc=()=>{
   const c=C.find(x=>x.id===$('c-course').value);
+  function payBox(dep,bal,n){return `<div class="pay"><p class="pay-h">총액은 두 번에 나누어 냅니다</p><div class="pay-r"><div><small>① 예약할 때 (카드 결제 링크)</small><b>${yen(dep)}</b><span>예약금 ${n}명 × ¥20,000</span></div><div><small>② 다이빙 후 (카드·엔화 현금)</small><b>${yen(bal)}</b><span>잔금 = 총액 − 예약금</span></div></div></div>`;}
   const n=num('c-n',1,12),days=c.fix?c.fix:num('c-days',1,10);
   $('c-daysrow').style.display=c.fix?'none':'';
   $('c-rentrow').style.display=c.rent===false?'':'none';
@@ -354,8 +357,8 @@ const calc=()=>{
   if(rb)L.push([`기본 렌탈 × ${rb}명 (2일차부터 ¥3,000)`,rb*dayRent(4000,3000)]);
   let h=L.map(([a,v])=>`<div><span>${a}</span><span class="n">${yen(v)}</span></div>`).join('');
   h+=`<div class="tot"><span>예상 총액</span><span class="n">${yen(tot)}</span></div>`;
-  h+=`<div><span>지금 결제할 예약금 (${n}명 × ¥20,000)</span><span class="n">${yen(dep)}</span></div>`;
-  h+=`<div><span>다이빙 후 정산할 잔금</span><span class="n">${yen(bal)}</span></div>`;
+  if(n>1)h+=`<p class="pp">1인당 ${yen(Math.round(tot/n))}</p>`;
+  h+=payBox(dep,bal,n);
   if(n<c.min)h+=`<p class="warn">${c.min}명부터 진행하는 코스입니다. 다른 예약자와의 합류 여부는 문의해 주십시오.</p>`;
   if(c.rent===true)h+=`<p class="note">강습 요금에 장비 렌탈이 포함되어 있습니다.</p>`;
   if(c.rent===null)h+=`<p class="note">프리다이빙 장비 렌탈은 사전에 문의해 주십시오.</p>`;

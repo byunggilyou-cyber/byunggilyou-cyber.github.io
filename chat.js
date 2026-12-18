@@ -7,7 +7,7 @@
   var KAKAO = 'https://pf.kakao.com/_zFlZd/chat';
   var STORE = 'flare-chat-v1';
   var MAX_KEEP = 30;
-  var HELLO = '플레어다이브 AI 상담입니다. 24시간 공석 확인, 요금 계산, 예약 방법, 픽업과 준비물을 안내합니다. 예약 확정은 강사가 카카오톡으로 직접 안내합니다.';
+  var HELLO = '플레어다이브 AI 상담입니다. 24시간 공석 확인, 요금, 준비물을 안내하고 대화로 예약도 받습니다. 강사와 직접 이야기하시려면 아래 카카오톡 버튼을 눌러 주십시오. 상담 내용이 강사에게 함께 전달됩니다.';
   var CHIPS = ['케라마 투어 요금', '초보도 참가할 수 있나요?', '픽업은 어디서 하나요?', '이번 달 공석'];
   var ERR = {
     not_configured: 'AI 상담을 준비하고 있습니다. 카카오톡으로 강사에게 문의해 주십시오.',
@@ -42,6 +42,10 @@
     '.fc-ft{padding:8px 12px 12px;background:#fff}',
     '.fc-kakao{display:flex;width:100%;align-items:center;justify-content:center;gap:6px;min-height:42px;border:0;border-radius:6px;background:#FEE500;color:#191919;font:inherit;font-weight:700;font-size:14.5px;cursor:pointer}.fc-kakao:hover{background:#f2da00}',
     '.fc-note{margin:6px 0 0;font-size:12px;color:var(--mute,#69727d);line-height:1.5}',
+    '.fc-ho{align-self:stretch;background:#fff;border:1px solid var(--teal,#54c4d0);border-radius:12px;padding:12px 13px;display:flex;flex-direction:column;gap:8px;font-size:14px}',
+    '.fc-ho b{font-size:15px;color:var(--navy,#1c244b)}.fc-ho label{font-size:13px;color:#555}.fc-ho input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid #cfd8dc;border-radius:8px}',
+    '.fc-ho pre{margin:0;white-space:pre-wrap;font:inherit;font-size:13.5px;background:#f6f8f9;border-radius:8px;padding:8px 10px;max-height:160px;overflow:auto}',
+    '.fc-ho .row{display:flex;gap:8px}.fc-ho .row button{flex:1}.fc-ho .cx{background:#fff;border:1px solid #cfd8dc;border-radius:6px;font:inherit;cursor:pointer;min-height:40px}',
     '.fc-toast{position:absolute;left:12px;right:12px;bottom:118px;padding:10px 12px;border-radius:8px;background:rgba(28,36,75,.94);color:#fff;font-size:13.5px;text-align:center}',
     '@media(max-width:760px){.fc-launch{right:12px;bottom:calc(78px + env(safe-area-inset-bottom));height:44px;padding:0 14px 0 10px;font-size:13.5px;gap:6px}.fc-launch svg{width:20px;height:20px}',
     '.fc-panel{inset:0;width:auto;height:auto;border:0;border-radius:0;padding-bottom:env(safe-area-inset-bottom)}.fc-open{overflow:hidden}}',
@@ -154,16 +158,50 @@
     panel.appendChild(t);
     setTimeout(function () { t.remove(); }, 3500);
   }
-  // 카카오톡 문의: 지금까지 물어본 내용을 복사해 두고 카카오톡 채팅을 엽니다.
+  // 카카오톡 문의: 이름(필수)과 예약번호를 받아 상담번호를 만들고, 상담 요약을 강사에게 먼저 보낸 뒤
+  // 손님이 카카오톡 첫 메시지에 붙여 넣을 문구(상담번호·이름·예약번호·요약)를 복사해 카카오톡을 엽니다.
+  var INFO = 'flare-chat-who';
+  function who() { try { return JSON.parse(localStorage.getItem(INFO) || '{}'); } catch (e) { return {}; } }
+  function openKakao(text) {
+    var go = function () { var w = window.open(KAKAO, '_blank'); if (w) w.opener = null; else location.href = KAKAO; };
+    if (text && navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { toast('복사했습니다. 카카오톡 채팅창에 붙여 넣어 보내 주십시오.'); go(); }, go);
+    else go();
+  }
   function toKakao() {
-    var qs = history.filter(function (m) { return m.role === 'user'; }).slice(-6).map(function (m) { return '- ' + m.content; });
-    var win = window.open(KAKAO, '_blank');
-    if (win) win.opener = null;
-    if (!qs.length) { if (!win) location.href = KAKAO; return; }
-    var text = '[홈페이지 AI 상담에서 물어본 내용]\n' + qs.join('\n');
-    var done = function () { toast('물어본 내용을 복사했습니다. 카카오톡 채팅에 붙여 넣어 주십시오.'); if (!win) setTimeout(function () { location.href = KAKAO; }, 1200); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { if (!win) location.href = KAKAO; });
-    else if (!win) location.href = KAKAO;
+    var old = log.querySelector('.fc-ho'); if (old) old.remove();
+    var w = who(), found = '';
+    history.forEach(function (m) { var x = m.content.match(/FD-\d{6}-[A-Z0-9]{4}/i); if (x) found = x[0].toUpperCase(); });
+    var card = document.createElement('div');
+    card.className = 'fc-ho';
+    card.innerHTML = '<b>강사에게 카카오톡으로 연결</b><span>누구신지 바로 알 수 있도록 이름과 예약번호를 함께 보내 드립니다.</span>' +
+      '<label>이름 (필수)<input class="ho-n" maxlength="40" autocomplete="name"></label>' +
+      '<label>예약번호 (예약하신 분만)<input class="ho-b" maxlength="20" placeholder="FD-000000-XXXX"></label>' +
+      '<div class="row"><button type="button" class="fc-kakao ho-go">' + KICO + '연결하기</button><button type="button" class="cx ho-x">닫기</button></div>';
+    log.appendChild(card);
+    log.scrollTop = log.scrollHeight;
+    var n = card.querySelector('.ho-n'), b = card.querySelector('.ho-b');
+    n.value = w.name || ''; b.value = found || w.bid || '';
+    n.focus();
+    card.querySelector('.ho-x').onclick = function () { card.remove(); };
+    card.querySelector('.ho-go').onclick = function () {
+      var name = n.value.trim(), bid = b.value.trim().toUpperCase();
+      if (!name) { n.focus(); toast('이름을 적어 주십시오.'); return; }
+      try { localStorage.setItem(INFO, JSON.stringify({ name: name, bid: bid })); } catch (e) {}
+      var btn = this; btn.disabled = true; btn.textContent = '상담 내용 정리 중…';
+      var local = history.filter(function (m) { return m.role === 'user'; }).slice(-4).map(function (m) { return '- ' + m.content; }).join('\n');
+      fetch('/api/handoff', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name, bookingId: bid, messages: history.slice(-16) }) })
+        .then(function (r) { return r.json(); }).catch(function () { return {}; })
+        .then(function (j) {
+          var text = '[홈페이지 AI 상담 연결' + (j && j.code ? ' ' + j.code : '') + ']\n이름: ' + name + (bid ? '\n예약번호: ' + bid : '') +
+            ((j && j.summary) || local ? '\n문의 내용:\n' + ((j && j.summary) || local) : '') + '\n\n';
+          card.innerHTML = '<b>카카오톡에 보낼 내용</b><span>아래 버튼을 누르면 이 내용이 복사되고 카카오톡이 열립니다. 채팅창에 붙여 넣고 궁금한 점을 이어서 적어 주십시오.</span>' +
+            '<pre></pre><div class="row"><button type="button" class="fc-kakao ho-k">' + KICO + '복사하고 카카오톡 열기</button><button type="button" class="cx ho-x">닫기</button></div>';
+          card.querySelector('pre').textContent = text;
+          card.querySelector('.ho-x').onclick = function () { card.remove(); };
+          card.querySelector('.ho-k').onclick = function () { openKakao(text); };
+          log.scrollTop = log.scrollHeight;
+        });
+    };
   }
 
   function open() {
@@ -187,11 +225,11 @@
     root.innerHTML =
       '<button type="button" class="fc-launch" aria-haspopup="dialog">' + ICON + 'AI 상담 · 공석 확인<span class="dot" aria-hidden="true"></span></button>' +
       '<section class="fc-panel" role="dialog" aria-modal="false" aria-label="AI 상담">' +
-        '<div class="fc-hd"><div><b>AI 상담</b><small>가격·공석·준비물을 안내합니다. 예약 확정은 강사가 직접 합니다.</small></div><button type="button" class="fc-x" aria-label="닫기">×</button></div>' +
+        '<div class="fc-hd"><div><b>AI 상담</b><small>가격·공석·준비물 안내, 대화로 예약 접수까지 도와드립니다.</small></div><button type="button" class="fc-x" aria-label="닫기">×</button></div>' +
         '<div class="fc-log" aria-live="polite"></div>' +
         '<form class="fc-form"><textarea class="fc-in" rows="1" maxlength="800" placeholder="질문을 입력해 주십시오" aria-label="질문 입력"></textarea><button type="submit" class="fc-send">보내기</button></form>' +
         '<div class="fc-ft"><button type="button" class="fc-kakao">' + KICO + '카카오톡으로 강사에게 문의</button>' +
-        '<p class="fc-note">AI가 작성한 답변이라 틀릴 수 있습니다. 대화 내용은 답변을 위해 AI 서비스(Anthropic)로 전송되니 이름·연락처 등 개인정보는 입력하지 마십시오.</p></div>' +
+        '<p class="fc-note">AI가 작성한 답변이라 틀릴 수 있습니다. 대화 내용은 답변을 위해 AI 서비스(Anthropic)로 전송됩니다. 개인정보는 대화로 예약하실 때와 강사 연결 때만 적어 주십시오.</p></div>' +
       '</section>';
     document.body.appendChild(root);
     launch = root.querySelector('.fc-launch');
