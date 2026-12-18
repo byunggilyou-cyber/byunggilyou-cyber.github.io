@@ -46,10 +46,10 @@ var COURSES = {
   special:{ n: '본섬 특별 투어 (상담)', cal: 'scuba', word: '펀', need: 'aow', fixed: 0, min: 2 }
 };
 // 건강 사전확인 (PADI 다이버 메디컬 질문서 10346K 기준 요약). 하나라도 해당하면 의사 소견서 필요.
-var MED = { heart: '심장·폐·호흡 질환, 천식, 흉통', bp: '고혈압·혈압약', diabetes: '당뇨(약·식이 조절)', surgery: '최근 12개월 수술, 귀·부비동 질환·수술',
-  neuro: '의식 상실·실신·간질·발작·머리 부상·편두통', mental: '정신 건강 치료·공황', back: '허리·척추·위장 질환', meds: '처방약 복용(피임약 제외)',
-  fitness: '200m 수영·1.6km 걷기가 어려움', pregnant: '임신 중', smoke: '흡연(만 45세 이상)', chol: '고콜레스테롤(만 45세 이상)', family: '50세 이전 심장 질환 가족력(만 45세 이상)' };
-var MED45 = ['smoke', 'chol', 'family'];
+var MED = { heart: '심장·폐·호흡 질환, 천식, 흉통', diabetes: '당뇨(약·식이 조절)', surgery: '최근 12개월 수술, 눈·귀·부비동 질환이나 수술',
+  neuro: '의식 상실·실신·간질·발작·머리 부상·편두통', mental: '정신 건강·중독 치료, 공황, 학습·발달 장애', back: '허리·척추 질환, 탈장, 궤양, 위장 질환(역류·장염·탈수 등)', meds: '처방약 복용(피임약 제외)',
+  fitness: '200m 수영·1.6km 걷기가 어렵거나, 최근 12개월 건강 문제로 운동을 못 함', pregnant: '임신 중', smoke: '흡연(만 45세 이상)', chol: '고콜레스테롤(만 45세 이상)', bp: '고혈압(만 45세 이상)', family: '50세 이전 심장 질환 가족력(만 45세 이상)' };
+var MED45 = ['smoke', 'chol', 'bp', 'family'];
 var AGE = { u45: '만 45세 미만', '45': '만 45~59세', '60': '만 60세 이상' };
 var GEAR = { mask: '마스크', snorkel: '스노클', fins: '오리발', boots: '부츠', suit: '웻슈트', bcd: 'BCD', reg: '호흡기', comp: '다이브 컴퓨터', light: '수중 라이트' };
 var COLS = ['접수 시각', '예약번호', '접수 경로', '상태', '점검', '확인 사유', '코스', '시작일', '일수', '인원',
@@ -196,7 +196,9 @@ function submit_(b) {
 }
 
 // ===================== 결제 링크 =====================
-function depText_(n) { return n >= CFG.TEAM_MIN ? '₩' + (CFG.KRW_DEPOSIT * n).toLocaleString() + ' (한국 계좌, 투어 후 반환)' : CFG.DEPOSIT * n; }
+function num_(n) { return String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+function depText_(n) { return n >= CFG.TEAM_MIN ? '₩' + num_(CFG.KRW_DEPOSIT * n) + ' (한국 계좌, 투어 후 반환)' : CFG.DEPOSIT * n; }
 // 팀(4인 이상): Square 대신 한국 계좌 원화 예약금 안내. 계좌는 스크립트 속성 KRW_ACCOUNT(유님이 직접 입력)에서 읽습니다.
 function sendBankInfo_(r) {
   var v = r.v, n = +v['인원'], krw = CFG.KRW_DEPOSIT * n, acct = prop_('KRW_ACCOUNT');
@@ -211,14 +213,14 @@ function sendBankInfo_(r) {
   PropertiesService.getScriptProperties().setProperty('link:' + v['예약번호'], JSON.stringify({ at: Date.now(), bank: true }));
   MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 팀 예약금 입금 안내 ' + v['예약번호'],
     htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, 예약 내용을 확인했습니다.</p><p>예약번호 <b>' + v['예약번호'] + '</b><br>' + esc_(v['코스']) + ' · ' + fmt_(v['시작일']) + ' · ' + n + '명</p>' +
-      '<p>4인 이상 팀은 예약금을 한국 계좌로 받습니다. 아래 계좌로 <b>' + krw.toLocaleString() + '원</b>(' + n + '명 × 50,000원)을 ' + CFG.HOLD_HOURS + '시간 안에 입금해 주십시오. 입금이 확인되면 예약이 확정됩니다.</p>' +
+      '<p>4인 이상 팀은 예약금을 한국 계좌로 받습니다. 아래 계좌로 <b>' + num_(krw) + '원</b>(' + n + '명 × 50,000원)을 ' + CFG.HOLD_HOURS + '시간 안에 입금해 주십시오. 입금이 확인되면 예약이 확정됩니다.</p>' +
       '<p style="background:#f4f7f8;padding:12px 14px;border-radius:8px">' + esc_(acct).replace(/\n/g, '<br>') + '<br>입금자명: <b>' + esc_(payer) + '</b></p>' +
       '<p>투어 요금은 다이빙을 마친 뒤 엔화로 전액 결제해 주십시오. 예약금은 투어가 끝나면 입금하신 한국 계좌로 그대로 돌려 드립니다. 다른 계좌로 받으시려면 알려 주십시오.</p>' +
       '<p style="color:#666;font-size:13px">' + CFG.HOLD_HOURS + '시간 안에 입금이 확인되지 않으면 가예약이 취소됩니다. 취소와 환불 기준은 홈페이지 환불 정책을 따릅니다.</p>') });
-  MailApp.sendEmail({ to: CFG.OWNER_EMAIL, subject: '[입금 대기] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + n + '명 ' + krw.toLocaleString() + '원',
-    htmlBody: wrap_('<p>팀 예약금 입금 안내를 보냈습니다. 입금자명 <b>' + esc_(payer) + '</b>, 금액 <b>' + krw.toLocaleString() + '원</b>.</p>' +
+  MailApp.sendEmail({ to: CFG.OWNER_EMAIL, subject: '[입금 대기] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + n + '명 ' + num_(krw) + '원',
+    htmlBody: wrap_('<p>팀 예약금 입금 안내를 보냈습니다. 입금자명 <b>' + esc_(payer) + '</b>, 금액 <b>' + num_(krw) + '원</b>.</p>' +
       '<p>은행 앱에서 입금을 확인하신 뒤 아래 버튼을 눌러 주십시오. 손님께 확정 메일과 면책서류 링크가 갑니다.</p>' +
-      '<p><a href="' + ScriptApp.getService().getUrl() + '?a=paid&id=' + v['예약번호'] + '&t=' + sign_('paid:' + v['예약번호']) + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">입금 확인, 예약 확정하기</a></p>') });
+      '<p><a href="' + actUrl_() + '?a=paid&id=' + v['예약번호'] + '&t=' + sign_('paid:' + v['예약번호']) + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">입금 확인, 예약 확정하기</a></p>') });
   return '';
 }
 function sendPayLink_(r) {
@@ -237,7 +239,7 @@ function sendPayLink_(r) {
   PropertiesService.getScriptProperties().setProperty('link:' + v['예약번호'], JSON.stringify({ id: res.payment_link.id, at: Date.now() }));
   MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 예약금 결제 안내 ' + v['예약번호'],
     htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, 예약 내용을 확인했습니다.</p><p>예약번호 <b>' + v['예약번호'] + '</b><br>' + esc_(v['코스']) + ' · ' + fmt_(v['시작일']) + ' · ' + n + '명</p>' +
-      '<p>아래 링크에서 예약금 <b>¥' + amount.toLocaleString() + '</b>(' + n + '명 × ¥20,000)을 결제하시면 예약이 확정됩니다. ' + CFG.HOLD_HOURS + '시간 안에 결제가 없으면 가예약이 취소됩니다.</p>' +
+      '<p>아래 링크에서 예약금 <b>¥' + num_(amount) + '</b>(' + n + '명 × ¥20,000)을 결제하시면 예약이 확정됩니다. ' + CFG.HOLD_HOURS + '시간 안에 결제가 없으면 가예약이 취소됩니다.</p>' +
       '<p><a href="' + url + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">예약금 결제하기</a></p>' +
       '<p style="color:#666;font-size:13px">카드 명의가 예약자와 달라도 괜찮습니다. 예약번호로 확인합니다. 환불 규정은 홈페이지 환불 정책을 따릅니다.</p>') });
   return url;
@@ -277,7 +279,7 @@ function confirm_(r) {
     htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, ' + (+v['인원'] >= CFG.TEAM_MIN ? '예약금 입금' : '예약금 결제') + '를 확인했습니다. 예약이 확정되었습니다.</p>' + (+v['인원'] >= CFG.TEAM_MIN ? '<p>투어 요금은 다이빙을 마친 뒤 엔화로 전액 결제해 주시고, 예약금은 투어가 끝나면 입금하신 한국 계좌로 돌려 드립니다.</p>' : '') + '<p>예약번호 <b>' + v['예약번호'] + '</b><br>' + esc_(v['코스']) + ' · ' + fmt_(v['시작일']) + ' · ' + v['인원'] + '명</p>' +
       '<p>다이빙 전에 참가자 모두 휴대폰으로 면책서류와 건강 질문서를 작성해 주십시오(5분 정도).<br><a href="' + waiver + '">면책서류 작성하기</a></p>' +
       '<p>집합 시간과 장소, 준비물은 투어 전날 다시 안내해 드립니다. 만에 하나 있을 수 있는 사고에 대비해 개인 다이빙 보험(DAN 등) 가입을 강력히 권장합니다.</p>') });
-  MailApp.sendEmail(CFG.OWNER_EMAIL, '[예약 확정] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + v['인원'] + '명 ' + fmt_(v['시작일']), '예약금이 확인되어 확정 메일을 보냈습니다.' + (+v['인원'] >= CFG.TEAM_MIN ? ' 투어 후 예약금 ' + (CFG.KRW_DEPOSIT * v['인원']).toLocaleString() + '원을 손님 계좌로 돌려 드려야 합니다.' : ''));
+  MailApp.sendEmail(CFG.OWNER_EMAIL, '[예약 확정] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + v['인원'] + '명 ' + fmt_(v['시작일']), '예약금이 확인되어 확정 메일을 보냈습니다.' + (+v['인원'] >= CFG.TEAM_MIN ? ' 투어 후 예약금 ' + num_(CFG.KRW_DEPOSIT * v['인원']) + '원을 손님 계좌로 돌려 드려야 합니다.' : ''));
 }
 
 function linkInfo_(id) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('link:' + id) || '{}'); } catch (x) { return {}; } }
@@ -303,7 +305,7 @@ function lookup_(id, email) {
   if (!r || String(r.v['이메일']).trim().toLowerCase() !== email) return { ok: false, error: 'not_found' };
   var v = r.v;
   return { ok: true, id: id, status: v['상태'], course: v['코스'], date: fmt_(v['시작일']), days: v['일수'], n: v['인원'],
-    deposit: v['예약금'], depositText: typeof v['예약금'] === 'number' ? '¥' + v['예약금'].toLocaleString() : String(v['예약금']), team: +v['인원'] >= CFG.TEAM_MIN, payUrl: v['상태'] === '결제 대기' ? v['결제 링크'] : '', missing: missingOf_(v) };
+    deposit: v['예약금'], depositText: typeof v['예약금'] === 'number' ? '¥' + num_(v['예약금']) : String(v['예약금']), team: +v['인원'] >= CFG.TEAM_MIN, payUrl: v['상태'] === '결제 대기' ? v['결제 링크'] : '', missing: missingOf_(v) };
 }
 // 나중에 입력하기로 한 항목 (예약 확인 화면에서 채울 칸)
 function missingOf_(v) {
@@ -465,8 +467,8 @@ function personCheck_(p, i, course, n, errs, reasons, blocks) {
   if (scuba && p.last === '2y') reasons.push(who + ': 마지막 다이빙 2년 이상 (리프레시 상담)');
   if (needDoctor_(p)) reasons.push(who + ': 의사 소견서 필요 (' + docWhy_(p) + ')');
 }
-function needDoctor_(p) { return p.age === '60' || (p.med || []).some(function (k) { return k !== 'none' && k !== 'pregnant'; }); }
-function docWhy_(p) { var m = (p.med || []).filter(function (k) { return k !== 'none'; }).map(function (k) { return MED[k]; }); if (p.age === '60') m.unshift('만 60세 이상'); return m.join(', '); }
+function needDoctor_(p) { return (p.med || []).some(function (k) { return k !== 'none' && k !== 'pregnant'; }); }
+function docWhy_(p) { var m = (p.med || []).filter(function (k) { return k !== 'none'; }).map(function (k) { return MED[k]; }); return m.join(', '); }
 function medText_(p) { return p.name + ': ' + (AGE[p.age] || '') + ' / ' + (needDoctor_(p) ? '소견서 필요 - ' + docWhy_(p) : '해당 없음'); }
 function personText_(p) { return [p.name, p.sex === 'm' ? '남' : p.sex === 'f' ? '여' : '', AGE[p.age] || (p.age60 ? '만 60세 이상' : ''), ORG[p.org] || '', LV[p.level] || '', LOGS[p.logs] || '', LAST[p.last] || '', p.lastPlace ? '마지막 장소 ' + p.lastPlace : ''].filter(String).join(' / '); }
 function rentText_(p) { return p.name + ': ' + (p.rent === 'yes' ? '풀렌탈 ' + p.h + 'cm ' + p.w + 'kg ' + p.s + 'mm' : p.rent === 'part' ? '일부(' + (p.items || '') + ') ' + p.h + 'cm ' + p.w + 'kg ' + p.s + 'mm' : p.rent === 'no' ? '필요 없음' : p.rent === 'later' ? '나중에 입력' : '미정(상담)'); }
@@ -476,9 +478,9 @@ function ownerMail_(row, id) {
   var rows = COLS.filter(function (k) { return ['결제 링크', '주문 ID', '결제 시각', '캘린더 일정 ID', '미입력 알림', '원본'].indexOf(k) < 0; })
     .map(function (k) { return '<tr><th align="left" style="padding:4px 8px;background:#f4f7f8">' + k + '</th><td style="padding:4px 8px;white-space:pre-wrap">' + esc_(String(row[k] == null ? '' : row[k])) + '</td></tr>'; }).join('');
   var btn = row['점검'] === '확인 필요'
-    ? '<p><a href="' + ScriptApp.getService().getUrl() + '?a=approve&id=' + id + '&t=' + sign_(id) + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">승인하고 결제 링크 보내기</a></p><p style="color:#666">손님과 먼저 상담하실 때는 승인하지 말고 메일·카카오톡으로 연락하십시오.</p>'
+    ? '<p><a href="' + actUrl_() + '?a=approve&id=' + id + '&t=' + sign_(id) + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">' + (+row['인원'] >= CFG.TEAM_MIN ? '승인하고 계좌 입금 안내 보내기' : '승인하고 결제 링크 보내기') + '</a></p><p style="color:#666">손님과 먼저 상담하실 때는 승인하지 말고 메일·카카오톡으로 연락하십시오.</p>'
     : (+row['인원'] >= CFG.TEAM_MIN ? '<p>점검을 통과해 한국 계좌 입금 안내를 손님께 바로 보냈습니다. 입금 확인 버튼은 [입금 대기] 메일에 있습니다.</p>' : '<p>점검을 통과해 결제 링크를 손님께 바로 보냈습니다.</p>');
-  btn += '<p style="font-size:13px"><a href="' + ScriptApp.getService().getUrl() + '?a=cancel&id=' + id + '&t=' + sign_('cancel:' + id) + '" style="color:#a33">이 예약 취소하기 (가예약 일정 삭제, 손님께 메일은 안 보냄)</a></p>';
+  btn += '<p style="font-size:13px"><a href="' + actUrl_() + '?a=cancel&id=' + id + '&t=' + sign_('cancel:' + id) + '" style="color:#a33">이 예약 취소하기 (가예약 일정 삭제, 손님께 메일은 안 보냄)</a></p>';
   return wrap_(btn + '<table style="border-collapse:collapse;font-size:14px">' + rows + '</table>');
 }
 
@@ -506,7 +508,10 @@ function setup() {
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
 function sign_(id) { return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(id, prop_('APPROVE_SECRET'))).slice(0, 32); }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-function html_(t) { return HtmlService.createHtmlOutput('<meta name="viewport" content="width=device-width"><p style="font:16px sans-serif;padding:24px">' + esc_(t) + '</p>'); }
+// 메일 버튼은 홈페이지 서버(/act)를 거쳐 이 스크립트를 부릅니다. 구글 계정이 여러 개 로그인된 브라우저에서
+// 스크립트 주소를 직접 열면 "페이지를 찾을 수 없음"이 뜨는 문제를 피하기 위해서입니다.
+function actUrl_() { return CFG.SITE + '/act'; }
+function html_(t) { return ContentService.createTextOutput(String(t)); }
 function esc_(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function wrap_(h) { return '<div style="font:15px/1.7 sans-serif;color:#222;max-width:560px">' + h + '<p style="color:#888;font-size:12px">플레어다이브 · 문의 <a href="' + CFG.KAKAO + '">카카오톡</a></p></div>'; }
 function fmt_(d) { return d instanceof Date ? Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd') : String(d); }

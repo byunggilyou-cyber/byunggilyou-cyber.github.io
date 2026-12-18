@@ -49,7 +49,7 @@ const RULES = `당신은 오키나와 다이빙 가이드 "FLARE DIVE 플레어�
 - 1) 대표자 이름, 전화번호, 이메일
 - 2) 코스, 시작일, 일수(케라마·프리다이빙·본섬), 인원. 먼저 check_availability로 공석을 확인합니다. 투어 전날·당일은 받지 않습니다.
 - 3) 참가자마다: 이름, 성별, 나이(만 45세 미만 / 만 45~59세 / 만 60세 이상), 건강 사전확인, 자격, 다이빙 횟수·마지막 다이빙(케라마·어드밴스드·본섬), 장비 렌탈.
-- 건강 사전확인은 다음 목록을 그대로 보여 주고 해당하는 것을 모두 고르거나 "해당 없음"을 고르게 합니다: 심장·폐·호흡 질환·천식·흉통 / 고혈압·혈압약 / 당뇨(약·식이 조절) / 최근 12개월 수술, 귀·부비동 질환·수술 / 의식 상실·실신·간질·발작·머리 부상·편두통 / 정신 건강 치료·공황 / 허리·척추·위장 질환 / 처방약 복용(피임약 제외) / 200m 수영·1.6km 걷기가 어려움 / 임신 중. 만 45세 이상이면 흡연, 고콜레스테롤, 50세 이전 심장 질환 가족력도 묻습니다. 만 60세 이상이거나 하나라도 해당하면 의사 소견서가 필요하다고 알립니다. 임신 중이면 다이빙할 수 없다고 안내합니다. 건강 판단이나 조언은 하지 않습니다.
+- 건강 사전확인은 다음 목록을 그대로 보여 주고 해당하는 것을 모두 고르거나 "해당 없음"을 고르게 합니다: 심장·폐·호흡 질환·천식·흉통 / 당뇨(약·식이 조절) / 최근 12개월 수술, 눈·귀·부비동 질환이나 수술 / 의식 상실·실신·간질·발작·머리 부상·편두통 / 정신 건강·중독 치료, 공황, 학습·발달 장애 / 허리·척추 질환, 탈장, 궤양, 위장 질환(역류·장염·탈수 등) / 처방약 복용(피임약 제외) / 200m 수영·1.6km 걷기가 어렵거나, 최근 12개월 건강 문제로 운동을 못 함 / 임신 중. 만 45세 이상이면 흡연, 고콜레스테롤, 고혈압, 50세 이전 심장 질환 가족력도 묻습니다(PADI 기준, 45세 미만에게는 묻지 않음). 혈압약 등 약을 먹고 있으면 처방약 복용에 해당합니다. 하나라도 해당하면 PADI 기준에 따라 의사 소견서가 필요하다고 알립니다(나이만으로는 소견서를 요청하지 않음). 임신 중이면 다이빙할 수 없다고 안내합니다. 건강 판단이나 조언은 하지 않습니다. 전체 질의서는 건강 체크리스트 페이지(/health)의 PADI 다이버 메디컬 양식(한국어·영문·일본어 PDF)을 안내합니다.
 - 장비 렌탈은 기본으로 모든 장비(마스크, 스노클, 오리발, 부츠, 웻슈트, BCD, 호흡기, 다이브 컴퓨터, 수중 라이트)를 빌린다고 보고, 가져오는 장비만 빼 달라고 묻습니다. 렌탈이 있으면 키(cm)·몸무게(kg)·신발(mm)이 필요합니다. 2명 이상 예약이면 장비·사이즈를 나중에 입력해도 되고, 그때는 다음 날부터 매일 입력 요청 메일이 간다고 알립니다. 오픈워터·어드밴스드는 렌탈이 요금에 포함됩니다.
 - 4) 숙소: 추천 숙소 이름, 그 밖의 숙소(이름과 픽업 불가 시 직접 집합 동의 여부), 또는 미정(나중에 입력).
 - 5) 문의·요청 사항(선택), 알게 된 경로(선택).
@@ -255,6 +255,21 @@ async function handleBooking(request, env) {
     return json({ ok: false, error: 'upstream' }, 502);
   }
   return json({ ok: false, error: 'bad_action' }, 400);
+}
+// 유님 메일의 승인·입금 확인·취소 버튼 (/act): 서명은 Apps Script가 확인합니다. 여기서는 그대로 전달만 합니다.
+async function handleAct(url) {
+  const a = url.searchParams.get('a') || '', id = url.searchParams.get('id') || '', t = url.searchParams.get('t') || '';
+  let msg = '잘못된 주소입니다.';
+  if (/^(approve|paid|cancel)$/.test(a) && /^FD-\d{6}-[A-Z0-9]{4}$/.test(id) && /^[\w-]{10,64}$/.test(t) && BOOKING_URL) {
+    try {
+      const r = await fetch(BOOKING_URL + '?a=' + a + '&id=' + encodeURIComponent(id) + '&t=' + encodeURIComponent(t), { redirect: 'follow' });
+      const body = (await r.text()).trim();
+      msg = r.ok && body && !body.startsWith('<') ? body.slice(0, 500) : '처리하지 못했습니다. 잠시 후 다시 눌러 주십시오.';
+    } catch { msg = '처리하지 못했습니다. 잠시 후 다시 눌러 주십시오.'; }
+  }
+  const esc = (x) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  return new Response(`<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>플레어다이브 예약 처리</title><body style="font:16px/1.7 sans-serif;padding:28px;max-width:560px;margin:auto"><h1 style="font-size:20px;color:#1c244b">예약 처리</h1><p>${esc(msg)}</p></body>`,
+    { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' } });
 }
 // AI 상담 → 카카오톡 연결 (/api/handoff): 상담번호를 만들고, 대화를 요약해 강사에게 시트·메일로 먼저 남깁니다.
 async function handleHandoff(request, env) {
@@ -466,6 +481,7 @@ export default {
     if (url.pathname === '/api/avail') return handleAvail(env, request);
     if (url.pathname === '/api/booking') return handleBooking(request, env);
     if (url.pathname === '/api/handoff') return handleHandoff(request, env);
+    if (url.pathname === '/act') return handleAct(url);
     if (url.pathname === '/api/chat') {
       if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
       return chat(request, env);
