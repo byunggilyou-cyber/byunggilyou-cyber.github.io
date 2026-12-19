@@ -421,12 +421,23 @@
         dl.append(dt, dd);
       }
       box.append(dl);
-      if (b['원본']) {
+      // 손님이 입력한 그대로의 내용 (참가자별로 한국어 표)
+      const raw = Array.isArray(j.raw) ? j.raw : [];
+      if (raw.length) {
         const det = document.createElement('details');
-        const sm = document.createElement('summary'); sm.textContent = '원본 입력 전체 보기';
-        const pre = document.createElement('pre');
-        try { pre.textContent = JSON.stringify(JSON.parse(b['원본']), null, 2); } catch { pre.textContent = String(b['원본']); }
-        det.append(sm, pre); box.append(det);
+        const sm = document.createElement('summary'); sm.textContent = '손님 입력 원본 전체 보기';
+        det.append(sm);
+        for (const sec of raw) {
+          const st = document.createElement('h4'); st.textContent = sec.title;
+          const sdl = document.createElement('dl');
+          for (const [k, v] of sec.rows || []) {
+            const dt = document.createElement('dt'); dt.textContent = k;
+            const dd = document.createElement('dd'); dd.textContent = v;
+            sdl.append(dt, dd);
+          }
+          det.append(st, sdl);
+        }
+        box.append(det);
       }
       if (j.sheetUrl && /^https:\/\/docs\.google\.com\//.test(j.sheetUrl)) {
         const a = document.createElement('a'); a.className = 'open'; a.href = j.sheetUrl; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '시트에서 보기 ↗';

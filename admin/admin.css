@@ -92,7 +92,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .badge.wait { background: #fff4d6; color: #8a6200; }
 .badge.check { background: #fde4e1; color: #a5281b; }
 .badge.ok { background: #dff5e6; color: #1d7a3d; }
-.bk dl { display: grid; grid-template-columns: 76px 1fr; gap: 6px 10px; margin: 0; font-size: 14px; }
+.bk dl { display: grid; grid-template-columns: 92px 1fr; gap: 6px 10px; margin: 0; font-size: 14px; }
 .bk dt { color: var(--quiet); }
 .bk dd { margin: 0; white-space: pre-wrap; word-break: break-word; }
 .bk .open { display: inline-block; margin-top: 12px; font-size: 14px; }
@@ -129,4 +129,5 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .save:disabled, .small:disabled { opacity: .6; }
 .bk details { margin-top: 12px; font-size: 13.5px; }
 .bk summary { color: var(--main-dark); cursor: pointer; }
-.bk pre { white-space: pre-wrap; word-break: break-word; background: var(--soft); border-radius: 8px; padding: 10px; font-size: 12.5px; max-height: 50vh; overflow: auto; }
+
+.bk details h4 { font-size: 13.5px; margin: 12px 0 6px; color: var(--main-dark); }

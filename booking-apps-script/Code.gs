@@ -431,7 +431,7 @@ function admin_(req) {
       o[k] = v === undefined || v === null ? '' : v;
     });
     var ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
-    return { ok: true, booking: o, sheetUrl: ss.getUrl() + '#gid=' + sheet_().getSheetId() + '&range=A' + r.row };
+    return { ok: true, booking: o, raw: rawView_(r.v['원본']), sheetUrl: ss.getUrl() + '#gid=' + sheet_().getSheetId() + '&range=A' + r.row };
   }
   if (req.op === 'note') return noteSave_(req.note || {});
   if (req.op === 'paycheck') {
@@ -444,6 +444,29 @@ function admin_(req) {
     } finally { lock.releaseLock(); }
   }
   return { ok: false, error: 'bad_action' };
+}
+
+// 시트의 '원본'(손님이 입력한 그대로의 자료)을 앱에서 읽기 쉬운 한국어 표로 바꿉니다.
+function rawView_(raw) {
+  var o; try { o = JSON.parse(raw || '{}'); } catch (x) { return raw ? [{ title: '원본', rows: [['내용', String(raw)]] }] : []; }
+  var out = [], SEX = { m: '남', f: '여' }, RENT = { yes: '풀렌탈', part: '일부 렌탈', no: '필요 없음', later: '나중에 입력', ask: '미정(상담)' };
+  var known = ['name', 'sex', 'age', 'age60', 'org', 'level', 'logs', 'last', 'lastPlace', 'rent', 'gear', 'items', 'h', 'w', 's', 'med'];
+  (o.people || []).forEach(function (p, i) {
+    var med = (p.med || []).map(function (k) { return k === 'none' ? '해당 없음' : (MED[k] || k); });
+    var rows = [['이름', p.name], ['성별', SEX[p.sex] || p.sex], ['나이', AGE[p.age] || (p.age60 ? '만 60세 이상' : p.age)],
+      ['자격 단체', ORG[p.org] || p.org], ['자격', LV[p.level] || p.level], ['다이빙 횟수', LOGS[p.logs] || p.logs],
+      ['마지막 다이빙', LAST[p.last] || p.last], ['마지막 장소', p.lastPlace], ['렌탈', RENT[p.rent] || p.rent],
+      ['렌탈 장비', p.items || (p.gear || []).map(function (k) { return GEAR[k] || k; }).join(', ')],
+      ['키', p.h ? p.h + 'cm' : ''], ['몸무게', p.w ? p.w + 'kg' : ''], ['발 크기', p.s ? p.s + 'mm' : ''],
+      ['건강 사전확인', med.join(', ')]];
+    Object.keys(p).forEach(function (k) { if (known.indexOf(k) < 0) rows.push([k, typeof p[k] === 'object' ? JSON.stringify(p[k]) : p[k]]); });
+    out.push({ title: '참가자 ' + (i + 1), rows: rows });
+  });
+  var etc = [['숙소', hotelText_(o)], ['접수 경로', o.src === 'ai' ? 'AI 상담' : o.src]];
+  Object.keys(o).forEach(function (k) { if (['people', 'hotel', 'hotelOther', 'selfMeet', 'src'].indexOf(k) < 0) etc.push([k, typeof o[k] === 'object' ? JSON.stringify(o[k]) : o[k]]); });
+  out.push({ title: '그 밖의 입력', rows: etc });
+  out.forEach(function (sec) { sec.rows = sec.rows.filter(function (r) { return r[1] !== undefined && r[1] !== null && String(r[1]) !== ''; }).map(function (r) { return [r[0], String(r[1])]; }); });
+  return out;
 }
 
 // '관리 기록'·'손님' 탭이 없으면 만듭니다. 열이 모자라면 오른쪽에 붙입니다.
