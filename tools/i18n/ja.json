@@ -923,7 +923,10 @@
   "카카오톡 채널 FLARE Dive n Travel · LINE @203zwhso": "LINE @203zwhso · 電話 +81-80-2220-6583",
   "<b>더 보기</b> <a href=\"https://blog.naver.com/flaredive\">네이버 블로그</a><a href=\"https://www.youtube.com/channel/UCfcu0dgi0GXDbDYLTdf3WcA\">YouTube</a><a href=\"/column\">칼럼</a><a href=\"/faq\">FAQ</a><a href=\"/refund\">환불 정책</a><a href=\"/health\">다이버 건강 체크리스트</a><a href=\"/waiver-form\">면책서류 작성</a><a href=\"/legal\">사업자 정보·개인정보 처리방침</a>": "<b>その他</b> <a href=\"https://www.youtube.com/channel/UCfcu0dgi0GXDbDYLTdf3WcA\">YouTube</a><a href=\"/faq\">よくある質問</a><a href=\"/refund\">キャンセルポリシー</a><a href=\"/health\">ダイバー健康チェックリスト</a><a href=\"/waiver-form\">免責同意書</a><a href=\"/legal\">特定商取引法に基づく表記・プライバシーポリシー</a>",
   "빠른 메뉴": "クイックメニュー",
-  "AI 상담 · 공석": "AIチャット · 空き状況"
+  "AI 상담 · 공석": "AIチャット · 空き状況",
+  "요금 계산기": "料金計算",
+  "코스, 인원, 일수, 렌탈을 고르면 총액과 예약금을 바로 계산합니다.": "コース・人数・日数・レンタルを選ぶと、合計と予約金をすぐに計算できます。",
+  "<a class=\"btn\" href=\"/booking#plan\">요금 계산하기</a>": "<a class=\"btn\" href=\"/booking#plan\">料金を計算する</a>"
  },
  "code": {
   ";\n  $('c-sum').innerHTML=h;\n  const hotel=$('c-hotel').value.trim();\n  text=['[플레어다이브 예약 문의]',": [

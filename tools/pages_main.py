@@ -190,11 +190,10 @@ pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이
     <li>프라이빗 가이드를 원하시면 그룹당 ¥10,000이 추가됩니다.</li>
   </ul>
 </div></section>
-<section class="band plan" id="examples"><div class="wrap">
-  <h2>총액 예시</h2>
-  <p class="note">자주 받는 예약 3가지를 계산해 두었습니다. 예약금(1인 ¥20,000)은 총액에 포함되며, 나머지 잔금은 다이빙을 마친 뒤 정산합니다.</p>
-  <div class="exg">{EXAMPLES}</div>
-  <p class="note">다른 조합은 <a href="booking.html#plan" style="color:var(--teal-d)">예상 요금 계산</a>에서 바로 계산하실 수 있습니다.</p>
+<section class="band" id="calc"><div class="wrap">
+  <h2>요금 계산기</h2>
+  <p class="note">코스, 인원, 일수, 렌탈을 고르면 총액과 예약금을 바로 계산합니다.</p>
+  <p style="margin-top:12px"><a class="btn" href="booking.html#plan">요금 계산하기</a></p>
 </div></section>
 <section class="band plan" id="padi"><div class="wrap">
   <h2>PADI 강습</h2>

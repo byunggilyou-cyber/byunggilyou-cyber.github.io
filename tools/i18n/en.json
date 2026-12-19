@@ -936,7 +936,10 @@
   "예약금 입금": "The deposit transfer",
   "예약금 결제": "The deposit payment",
   "입금": "transfer",
-  "결제": "payment"
+  "결제": "payment",
+  "요금 계산기": "Price calculator",
+  "코스, 인원, 일수, 렌탈을 고르면 총액과 예약금을 바로 계산합니다.": "Choose the course, group size, days and rental to see the total and deposit right away.",
+  "<a class=\"btn\" href=\"/booking#plan\">요금 계산하기</a>": "<a class=\"btn\" href=\"/booking#plan\">Calculate your price</a>"
  },
  "code": {
   ";\n  $('c-sum').innerHTML=h;\n  const hotel=$('c-hotel').value.trim();\n  text=['[플레어다이브 예약 문의]',": [
