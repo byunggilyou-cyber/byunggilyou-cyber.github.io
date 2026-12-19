@@ -62,7 +62,7 @@ const RULES = `당신은 오키나와 다이빙 가이드 "FLARE DIVE 플레어�
 - 장비 렌탈은 기본으로 모든 장비(마스크, 스노클, 오리발, 부츠, 웻슈트, BCD, 호흡기, 다이브 컴퓨터, 수중 라이트)를 빌린다고 보고, 가져오는 장비만 빼 달라고 묻습니다. 렌탈이 있으면 키(cm)·몸무게(kg)·신발(mm)이 필요합니다. 2명 이상 예약이면 장비·사이즈를 나중에 입력해도 되고, 그때는 다음 날부터 매일 입력 요청 메일이 간다고 알립니다. 오픈워터·어드밴스드는 렌탈이 요금에 포함됩니다.
 - 4) 숙소: 추천 숙소 이름, 그 밖의 숙소(이름과 픽업 불가 시 직접 집합 동의 여부), 또는 미정(나중에 입력).
 - 5) 문의·요청 사항(선택), 알게 된 경로(선택).
-- 6) [환불 정책](refund.html)과 [개인정보 처리방침](legal.html)을 안내하고 동의를 받습니다.
+- 6) [환불 정책](refund.html)과 [개인정보 처리방침](legal.html)을 안내하고 동의를 받습니다. PADI 오픈워터·어드밴스드는 반드시 이렇게 알리고 확인을 받습니다: "PADI 강습은 예약금 대신 1인 ¥20,000의 교재 대금(PADI eLearning)을 받습니다. 결제가 확인되면 교재를 등록해 드리며, 교재 특성상 등록한 뒤에는 환불되지 않습니다. 등록한 교재는 다른 PADI 샵이나 강사와 강습할 때도 그대로 쓸 수 있습니다." 손님이 확인하면 padiAgree=true.
 - 7) 받은 내용을 짧게 요약해 보여 주고 "이대로 접수할까요?"라고 묻습니다. 손님이 분명히 "네"라고 답한 뒤에만 submit_booking을 한 번 호출합니다. 같은 예약을 두 번 접수하지 않습니다.
 - 결과로 예약번호와 다음 단계를 안내합니다. 도구가 빠진 항목을 알려 주면 그 항목만 다시 묻습니다.
 
@@ -146,8 +146,9 @@ TOOLS.push({
       note: { type: 'string' },
       ref: { type: 'string' },
       agree: { type: 'boolean', description: '환불 정책·개인정보 처리방침 동의' },
+      padiAgree: { type: 'boolean', description: 'PADI 오픈워터·어드밴스드: 교재 대금(1인 ¥20,000)은 교재 등록 후 환불되지 않는다는 안내를 손님이 확인함. 다른 코스는 false' },
     },
-    required: ['course', 'date', 'days', 'n', 'name', 'phone', 'email', 'people', 'hotel', 'hotelOther', 'selfMeet', 'note', 'ref', 'agree'],
+    required: ['course', 'date', 'days', 'n', 'name', 'phone', 'email', 'people', 'hotel', 'hotelOther', 'selfMeet', 'note', 'ref', 'agree', 'padiAgree'],
     additionalProperties: false,
   },
   strict: true,
@@ -333,7 +334,7 @@ async function lookupBooking(input, env) {
   }
   if (r.error === 'not_ready') return '예약 확인 기능을 준비 중입니다. 카카오톡으로 강사에게 문의하시도록 안내하십시오.';
   if (!r.ok) return '예약번호와 이메일이 일치하는 예약을 찾지 못했습니다. 둘 다 정확한지 다시 확인해 달라고 안내하십시오. 예약 내용은 일치할 때만 볼 수 있습니다.';
-  return `예약 ${r.id}: ${r.course}, ${r.date} 시작, ${r.n}명, 상태 ${r.status}, 예약금 ${r.depositText || '¥' + Number(r.deposit).toLocaleString('ja-JP')}` +
+  return `예약 ${r.id}: ${r.course}, ${r.date} 시작, ${r.n}명, 상태 ${r.status}, ${r.padi ? '교재 대금(등록 후 환불 불가)' : '예약금'} ${r.depositText || '¥' + Number(r.deposit).toLocaleString('ja-JP')}` +
     (r.payUrl ? `\n결제 링크: ${r.payUrl}` : '');
 }
 async function checkAvailability(input, env, request) {

@@ -94,6 +94,7 @@
   <label class="f" for="bf-note">ご質問・ご要望(任意)</label><textarea id="bf-note" rows="3" maxlength="500" placeholder="例: 写真がほしい、耳抜きが苦手、日程の相談"></textarea>
   <label class="f" for="bf-ref">FLARE DIVEを何で知りましたか?(任意)</label><select id="bf-ref"><option value="">回答しない</option><option>Google検索</option><option>NAVER検索</option><option>ブログ</option><option>Instagram</option><option>友人の紹介</option><option>AI検索・チャットボット</option><option>リピーター</option></select>
   <label style="display:flex;gap:8px;font-size:14.5px;margin:12px 0 6px"><input type="checkbox" id="bf-agree"> <span><a href="/ja/refund" target="_blank">キャンセルポリシー</a>と<a href="/ja/legal" target="_blank">プライバシーポリシー</a>に同意します *</span></label>
+  <div id="bf-padiw" hidden style="background:#fff6e0;border-radius:8px;padding:10px 12px;margin:8px 0 6px;font-size:14.5px"><p style="margin:0 0 6px">PADI講習では予約金の代わりにお一人様¥20,000の<b>教材費</b>(PADI eLearning)をいただきます。お支払い確認後に教材を登録し、デジタル教材の性質上、<b>登録後は返金できません。</b>登録した教材は他のPADIショップ・インストラクターでの講習にもそのままお使いいただけます。</p><label style="display:flex;gap:8px"><input type="checkbox" id="bf-padi"> <span>教材費は教材登録後に返金できないことを確認しました *</span></label></div>
 </fieldset>
 <p class="hint" id="bf-brkn" style="margin:10px 0 0"></p>
 <div class="sum"><div style="display:block;flex:1 1 200px;min-width:0"><small id="bf-sumt">料金の目安</small><b id="bf-total">–</b><small id="bf-brk"></small><small id="bf-dep"></small></div><button class="go" type="submit" id="bf-go">予約を送信する</button></div>
@@ -210,7 +211,8 @@ const check=()=>{const c=course(),n=+$('bf-n').value,days=c.fix||+$('bf-days').v
   $('bf-brk').textContent=[`ツアー ${yen(base)}`,sc?`シングルチャージ ${yen(sc)}`:'',rent?`レンタル ${yen(rent)}`:'',c.fix?'レンタル込み':''].filter(Boolean).join(' + ');
   $('bf-brkn').textContent=[sc?(c.fix?'お一人で受講の場合、シングルチャージ（1コース¥10,000）がかかります。':'お一人で参加の場合、シングルチャージ（1日¥5,000）がかかります。同じ日に他のお客様が合流した場合はかかりません。'):'',rent?`レンタルは${rn}名分のフルレンタルで計算しています。お持ちの器材があれば安くなります。`:''].filter(Boolean).join(' ');}
  $('bf-sumt').textContent=c.id==='special'?'料金':'お見積り合計';
- $('bf-dep').textContent=`予約金 ${yen(20000*n)}（${n}名 × ¥20,000）`;
+ const P=c.id==='ow'||c.id==='aow';$('bf-padiw').hidden=!P;
+ $('bf-dep').textContent=`${P?'教材費（登録後は返金不可）':'予約金'} ${yen(20000*n)}（${n}名 × ¥20,000）`;
  return {blocks,warns};};
 document.querySelectorAll('input[name=course]').forEach(r=>r.addEventListener('change',()=>{save();people();}));
 $('bf-n').addEventListener('change',people);
@@ -225,22 +227,22 @@ $('bf').addEventListener('submit',async e=>{e.preventDefault();save();const c=co
  [['bf-date',!$('bf-date').value],['bf-name',!$('bf-name').value.trim()],['bf-phone',err.some(x=>x.startsWith('電話番号'))],['bf-email',err.some(x=>x.startsWith('メールアドレス'))],['bf-hotel',!$('bf-hotel').value]].forEach(([k,b])=>{if($(k))$(k).classList.toggle('bad',b);});
  for(let i=0;i<n;i++)err.push(...need(i,c,n));
  if($('bf-hotel').value==='other'&&!$('bf-hotelt').value.trim())err.push('宿泊先の名前');
- if(!$('bf-hotel').value)err.push('宿泊先');if(!$('bf-agree').checked)err.push('キャンセル規定への同意');
+ if(!$('bf-hotel').value)err.push('宿泊先');if(!$('bf-agree').checked)err.push('キャンセル規定への同意');const P=c.id==='ow'||c.id==='aow';if(P&&!$('bf-padi').checked)err.push('教材費の返金不可の確認');
  const box=$('bf-err');
  if(blocks.length||err.length){box.innerHTML=(err.length?`次の項目をご確認ください: ${err.join(', ')}<br>`:'')+blocks.join('<br>');box.hidden=false;const fb=document.querySelector('.bf .bad');(fb||box).scrollIntoView({block:'center',behavior:'smooth'});return;}
  box.hidden=true;$('bf-go').disabled=true;$('bf-go').textContent='送信中…';
  const h=$('bf-hotel').value;
  const booking={course:c.id,date:$('bf-date').value,days:c.fix||+$('bf-days').value,n,name:$('bf-name').value.trim(),phone:$('bf-phone').value.trim(),email:$('bf-email').value.trim(),
   people:Array.from({length:n},(_,i)=>read(i)),hotel:h==='other'||h==='later'?h:h,hotelOther:$('bf-hotelt').value.trim(),selfMeet:$('bf-self').checked,
-  note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,src:SRC,lang:'ja'};
+  note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,padiAgree:P&&$('bf-padi').checked,src:SRC};
  let r;try{r=await fetch('/api/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'submit',booking})}).then(x=>x.json());}catch(x){r={ok:false,error:'network'};}
  $('bf-go').disabled=false;$('bf-go').textContent='予約を送信する';
  if(!r.ok){box.innerHTML=r.error==='not_ready'?'オンライン予約を準備中です。現在は<a href="https://page.line.me/203zwhso">LINE</a>で日程・人数・コースをお知らせください。':r.error==='busy'?'少し時間をおいてもう一度お試しください。':(r.error&&r.error.length>12?esc(r.error):'予約を送信できませんでした。少し時間をおいてもう一度お試しいただくか、LINEでご連絡ください。');box.hidden=false;return;}
  window.fdTrack&&fdTrack('booking_submit',{course:c.id,status:r.status,src:SRC});
  $('bf').hidden=true;const d=$('bf-done');d.hidden=false;
 try{sessionStorage.removeItem(SK);}catch(x){}
- const NEXT=`<div style="margin-top:16px;text-align:left;font-size:14.5px;line-height:1.7"><b>このあとの流れ</b><ol style="padding-left:20px;margin:6px 0 0"><li>${r.team?'予約金のお振込み':'予約金のお支払い'}は、案内メールを受け取ってから24時間以内にお願いします。過ぎると仮予約は自動でキャンセルされます。</li><li>${r.team?'お振込み':'お支払い'}が確認できましたら、確定メールと準備のご案内をお送りします。</li><li>送迎：那覇・国際通り周辺の宿泊先は、朝7時ごろ宿の前でお迎えします。その他の宿泊先からは集合港へ直接お越しください。正確な時間と場所は確定メールでご案内します。</li><li>ツアー前に<a href="/ja/health">健康チェックリスト</a>を読み、<a href="/ja/waiver-form">同意書</a>をご記入ください。</li></ol></div>`;
- d.innerHTML=`<p>ご予約を受け付けました。予約番号をお控えください。</p><p class="id">${esc(r.id)}</p>`+(r.team?`<p style="margin-top:12px">${r.status==='입금 대기'?'お支払いのご案内をメールでお送りしました。24時間以内にお支払いが確認できればご予約確定です。':'インストラクターがご予約を確認したあと、お支払いのご案内をメールでお送りします。'} ツアー料金はダイビング後に円でお支払いください。</p>`:r.payUrl?`<p style="margin-top:12px">確認が済み、予約金の決済リンクをメールでもお送りしました。お支払い後にご予約が確定します。</p><p style="margin-top:12px"><a class="btn" style="background:var(--navy);color:#fff" href="${esc(r.payUrl)}" rel="noopener">予約金を支払う</a></p>`:`<p style="margin-top:12px">インストラクターが内容を確認してから、予約金の決済リンクをメールでお送りします。ツアー中は午後遅くのご返信になる場合があります。</p>`)+NEXT;
+ const NEXT=`<div style="margin-top:16px;text-align:left;font-size:14.5px;line-height:1.7"><b>このあとの流れ</b><ol style="padding-left:20px;margin:6px 0 0"><li>${r.team?'予約金のお振込み':P?'教材費のお支払い':'予約金のお支払い'}は、案内メールを受け取ってから24時間以内にお願いします。過ぎると仮予約は自動でキャンセルされます。</li><li>${r.team?'お振込み':'お支払い'}が確認できましたら、確定メールと準備のご案内をお送りします。</li><li>送迎：那覇・国際通り周辺の宿泊先は、朝7時ごろ宿の前でお迎えします。その他の宿泊先からは集合港へ直接お越しください。正確な時間と場所は確定メールでご案内します。</li><li>ツアー前に<a href="/ja/health">健康チェックリスト</a>を読み、<a href="/ja/waiver-form">同意書</a>をご記入ください。</li></ol></div>`;
+ d.innerHTML=`<p>ご予約を受け付けました。予約番号をお控えください。</p><p class="id">${esc(r.id)}</p>`+(r.team?`<p style="margin-top:12px">${r.status==='입금 대기'?'お支払いのご案内をメールでお送りしました。24時間以内にお支払いが確認できればご予約確定です。':'インストラクターがご予約を確認したあと、お支払いのご案内をメールでお送りします。'} ツアー料金はダイビング後に円でお支払いください。</p>`:r.payUrl?`<p style="margin-top:12px">確認が済み、${P?'教材費':'予約金'}の決済リンクをメールでもお送りしました。お支払い後にご予約が確定します。</p><p style="margin-top:12px"><a class="btn" style="background:var(--navy);color:#fff" href="${esc(r.payUrl)}" rel="noopener">${P?'教材費':'予約金'}を支払う</a></p>`:`<p style="margin-top:12px">インストラクターが内容を確認してから、${P?'教材費':'予約金'}の決済リンクをメールでお送りします。ツアー中は午後遅くのご返信になる場合があります。</p>`)+NEXT;
  d.scrollIntoView({block:'start',behavior:'smooth'});});
 if(/^FD-/.test(q.get('id')||'')){$('lk-id').value=q.get('id');setTimeout(()=>$('lookup').scrollIntoView(),300);}
 const HOP='<option value="">宿泊先を選んでください</option>'+"<option>ホテルアベスト那覇国際通り</option><option>アルモントホテル那覇県庁前</option><option>ホテルグレイスリー那覇</option><option>ホテルコレクティブ</option><option>HOTEL LANTANA Naha Kokusai Street</option><option>ホテルJALシティ那覇</option><option>ホテルアートステイ那覇</option><option>JR九州ホテル ブラッサム那覇</option><option>STRATA Naha</option><option>マイプレイス ゲストハウス</option>"+'<option value="other">その他の宿泊先</option>';

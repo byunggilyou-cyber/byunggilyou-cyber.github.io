@@ -58,6 +58,7 @@ bf_body=f'''<div class="pt"><div class="wrap"><h1>예약 양식</h1><p>대부분
   <label class="f" for="bf-note">문의 및 요청 사항 (선택)</label><textarea id="bf-note" rows="3" maxlength="500" placeholder="예: 사진 촬영 희망, 귀가 잘 안 뚫림, 일정 문의"></textarea>
   <label class="f" for="bf-ref">플레어다이브를 알게 된 경로 (선택)</label><select id="bf-ref"><option value="">선택 안 함</option><option>구글 검색</option><option>네이버 검색</option><option>블로그</option><option>인스타그램</option><option>지인 추천</option><option>AI 검색·챗봇</option><option>재방문</option></select>
   <label style="display:flex;gap:8px;font-size:14.5px;margin:12px 0 6px"><input type="checkbox" id="bf-agree"> <span><a href="refund.html" target="_blank">환불 정책</a>과 <a href="legal.html" target="_blank">개인정보 처리방침</a>에 동의합니다 *</span></label>
+  <div id="bf-padiw" hidden style="background:#fff6e0;border-radius:8px;padding:10px 12px;margin:8px 0 6px;font-size:14.5px"><p style="margin:0 0 6px">PADI 강습은 예약금 대신 1인 ¥20,000의 <b>교재 대금</b>(PADI eLearning)을 받습니다. 결제가 확인되면 교재를 등록해 드리며, 교재 특성상 <b>등록한 뒤에는 환불되지 않습니다.</b> 등록한 교재는 다른 PADI 샵이나 강사와 강습할 때도 그대로 사용할 수 있습니다.</p><label style="display:flex;gap:8px"><input type="checkbox" id="bf-padi"> <span>교재 대금은 교재 등록 후 환불되지 않는다는 것을 확인했습니다 *</span></label></div>
 </fieldset>
 <p class="hint" id="bf-brkn" style="margin:10px 0 0"></p>
 <div class="sum"><div style="display:block;flex:1 1 200px;min-width:0"><small id="bf-sumt">예상 요금</small><b id="bf-total">–</b><small id="bf-brk"></small><small id="bf-dep"></small></div><button class="go" type="submit" id="bf-go">예약 접수하기</button></div>
@@ -171,7 +172,8 @@ const check=()=>{const c=course(),n=+$('bf-n').value,days=c.fix||+$('bf-days').v
   $('bf-brk').textContent=[`투어 ${yen(base)}`,sc?`싱글차지 ${yen(sc)}`:'',rent?`렌탈 ${yen(rent)}`:'',c.fix?'렌탈 포함':''].filter(Boolean).join(' + ');
   $('bf-brkn').textContent=[sc?(c.fix?'1명이 수강하면 싱글차지(코스당 ¥10,000)가 붙습니다.':'1명이 참가하면 싱글차지(하루 ¥5,000)가 붙습니다. 같은 날 다른 손님이 합류하면 받지 않습니다.'):'',rent?`렌탈은 ${rn}명 풀렌탈 기준입니다. 가져오시는 장비가 있으면 줄어듭니다.`:''].filter(Boolean).join(' ');}
  $('bf-sumt').textContent=c.id==='special'?'요금':'예상 총액';
- $('bf-dep').textContent=`예약금 ${yen(20000*n)} (${n}명 × ¥20,000)`;
+ const P=c.id==='ow'||c.id==='aow';$('bf-padiw').hidden=!P;
+ $('bf-dep').textContent=`${P?'교재 대금 (등록 후 환불 불가)':'예약금'} ${yen(20000*n)} (${n}명 × ¥20,000)`;
  return {blocks,warns};};
 document.querySelectorAll('input[name=course]').forEach(r=>r.addEventListener('change',()=>{save();people();}));
 $('bf-n').addEventListener('change',people);
@@ -186,22 +188,22 @@ $('bf').addEventListener('submit',async e=>{e.preventDefault();save();const c=co
  [['bf-date',!$('bf-date').value],['bf-name',!$('bf-name').value.trim()],['bf-phone',err.some(x=>x.startsWith('전화번호'))],['bf-email',err.some(x=>x.startsWith('이메일'))],['bf-hotel',!$('bf-hotel').value]].forEach(([k,b])=>{if($(k))$(k).classList.toggle('bad',b);});
  for(let i=0;i<n;i++)err.push(...need(i,c,n));
  if($('bf-hotel').value==='other'&&!$('bf-hotelt').value.trim())err.push('숙소 이름');
- if(!$('bf-hotel').value)err.push('숙소');if(!$('bf-agree').checked)err.push('환불 정책 동의');
+ if(!$('bf-hotel').value)err.push('숙소');if(!$('bf-agree').checked)err.push('환불 정책 동의');const P=c.id==='ow'||c.id==='aow';if(P&&!$('bf-padi').checked)err.push('교재 대금 환불 불가 확인');
  const box=$('bf-err');
  if(blocks.length||err.length){box.innerHTML=(err.length?`다음 항목을 확인해 주십시오: ${err.join(', ')}<br>`:'')+blocks.join('<br>');box.hidden=false;const fb=document.querySelector('.bf .bad');(fb||box).scrollIntoView({block:'center',behavior:'smooth'});return;}
  box.hidden=true;$('bf-go').disabled=true;$('bf-go').textContent='접수 중…';
  const h=$('bf-hotel').value;
  const booking={course:c.id,date:$('bf-date').value,days:c.fix||+$('bf-days').value,n,name:$('bf-name').value.trim(),phone:$('bf-phone').value.trim(),email:$('bf-email').value.trim(),
   people:Array.from({length:n},(_,i)=>read(i)),hotel:h==='other'||h==='later'?h:h,hotelOther:$('bf-hotelt').value.trim(),selfMeet:$('bf-self').checked,
-  note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,src:SRC};
+  note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,padiAgree:P&&$('bf-padi').checked,src:SRC};
  let r;try{r=await fetch('/api/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'submit',booking})}).then(x=>x.json());}catch(x){r={ok:false,error:'network'};}
  $('bf-go').disabled=false;$('bf-go').textContent='예약 접수하기';
  if(!r.ok){box.innerHTML=r.error==='not_ready'?'온라인 예약 접수를 준비하고 있습니다. 지금은 <a href="'''+KAKAO+'''">카카오톡</a>으로 날짜·인원·코스를 알려 주십시오.':r.error==='busy'?'잠시 후 다시 시도해 주십시오.':(r.error&&r.error.length>12?esc(r.error):'접수하지 못했습니다. 잠시 후 다시 시도하시거나 카카오톡으로 문의해 주십시오.');box.hidden=false;return;}
  window.fdTrack&&fdTrack('booking_submit',{course:c.id,status:r.status,src:SRC});
  $('bf').hidden=true;const d=$('bf-done');d.hidden=false;
 try{sessionStorage.removeItem(SK);}catch(x){}
- const NEXT=`<div style="margin-top:16px;text-align:left;font-size:14.5px;line-height:1.7"><b>다음 단계</b><ol style="padding-left:20px;margin:6px 0 0"><li>${r.team?'예약금 입금':'예약금 결제'}는 안내 메일을 받은 때부터 24시간 안에 해 주십시오. 지나면 가예약이 자동으로 취소됩니다.</li><li>${r.team?'입금':'결제'}이 확인되면 확정 메일과 준비 안내를 보내 드립니다.</li><li>픽업: 나하 국제거리 주변 숙소는 오전 7시 무렵 숙소 앞에서 만납니다. 그 밖의 숙소는 집합 항구로 직접 오십니다. 정확한 시간과 장소는 확정 메일에서 안내합니다.</li><li>투어 전에 <a href="health.html">건강 체크리스트</a>와 <a href="waiver-form">면책서류 작성</a>을 확인해 주십시오.</li></ol></div>`;
- d.innerHTML=`<p>예약을 접수했습니다. 예약번호를 메모해 두십시오.</p><p class="id">${esc(r.id)}</p>`+(r.team?`<p style="margin-top:12px">4인 이상 팀은 예약금(1인 50,000원)을 한국 계좌로 받습니다. ${r.status==='입금 대기'?'입금 안내를 메일로 보냈습니다. 24시간 안에 입금해 주시면 확인 후 예약이 확정됩니다.':'강사가 내용을 확인한 뒤 입금 안내를 메일로 보내 드립니다.'} 투어 요금은 다이빙 후 엔화로 결제하시고, 예약금은 투어가 끝나면 돌려 드립니다.</p>`:r.payUrl?`<p style="margin-top:12px">점검을 통과해 예약금 결제 링크를 메일로도 보냈습니다. 결제하시면 예약이 확정됩니다.</p><p style="margin-top:12px"><a class="btn" style="background:var(--navy);color:#fff" href="${esc(r.payUrl)}" rel="noopener">예약금 결제하기</a></p>`:`<p style="margin-top:12px">강사가 내용을 확인한 뒤 예약금 결제 링크를 메일로 보내 드립니다. 투어 중에는 답변이 오후 늦게 갈 수 있습니다.</p>`)+NEXT;
+ const NEXT=`<div style="margin-top:16px;text-align:left;font-size:14.5px;line-height:1.7"><b>다음 단계</b><ol style="padding-left:20px;margin:6px 0 0"><li>${r.team?'예약금 입금':P?'교재 대금 결제':'예약금 결제'}는 안내 메일을 받은 때부터 24시간 안에 해 주십시오. 지나면 가예약이 자동으로 취소됩니다.</li><li>${r.team?'입금':'결제'}이 확인되면 확정 메일과 준비 안내를 보내 드립니다.</li><li>픽업: 나하 국제거리 주변 숙소는 오전 7시 무렵 숙소 앞에서 만납니다. 그 밖의 숙소는 집합 항구로 직접 오십니다. 정확한 시간과 장소는 확정 메일에서 안내합니다.</li><li>투어 전에 <a href="health.html">건강 체크리스트</a>와 <a href="waiver-form">면책서류 작성</a>을 확인해 주십시오.</li></ol></div>`;
+ d.innerHTML=`<p>예약을 접수했습니다. 예약번호를 메모해 두십시오.</p><p class="id">${esc(r.id)}</p>`+(r.team?`<p style="margin-top:12px">4인 이상 팀은 예약금(1인 50,000원)을 한국 계좌로 받습니다. ${r.status==='입금 대기'?'입금 안내를 메일로 보냈습니다. 24시간 안에 입금해 주시면 확인 후 예약이 확정됩니다.':'강사가 내용을 확인한 뒤 입금 안내를 메일로 보내 드립니다.'} 투어 요금은 다이빙 후 엔화로 결제하시고, 예약금은 투어가 끝나면 돌려 드립니다.</p>`:r.payUrl?`<p style="margin-top:12px">점검을 통과해 ${P?'교재 대금':'예약금'} 결제 링크를 메일로도 보냈습니다. 결제하시면 예약이 확정됩니다.</p><p style="margin-top:12px"><a class="btn" style="background:var(--navy);color:#fff" href="${esc(r.payUrl)}" rel="noopener">${P?'교재 대금':'예약금'} 결제하기</a></p>`:`<p style="margin-top:12px">강사가 내용을 확인한 뒤 ${P?'교재 대금':'예약금'} 결제 링크를 메일로 보내 드립니다. 투어 중에는 답변이 오후 늦게 갈 수 있습니다.</p>`)+NEXT;
  d.scrollIntoView({block:'start',behavior:'smooth'});});
 if(/^FD-/.test(q.get('id')||'')){$('lk-id').value=q.get('id');setTimeout(()=>$('lookup').scrollIntoView(),300);}
 const HOP='<option value="">숙소를 골라 주십시오</option>'+'''+json.dumps(''.join(f'<option>{h}</option>' for h in BF_HOTELS),ensure_ascii=False)+'''+'<option value="other">그 밖의 숙소</option>';
