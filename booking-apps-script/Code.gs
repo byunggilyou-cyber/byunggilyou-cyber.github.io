@@ -457,10 +457,11 @@ function dailyReminders() {
 //  - 관리 기록: 일정 한 건(= 방문 한 번)마다 한 줄. 예약금 방식·결제 링크·연락 메신저·메모.
 //  - 손님: 나중에 손님 데이터베이스로 쓸 탭. 관리 기록의 '손님 ID'로 방문 기록을 묶습니다(방문 횟수·지난 투어·대화 메모·사진 폴더).
 var NOTE_SHEET = '관리 기록';
-var NOTE_COLS = ['일정 ID', '예약번호', '손님 ID', '날짜', '제목', '예약금 방식', '예약금', '결제 링크', '결제 확인', '연락 메신저', '메신저 아이디', '메모', '수정 시각', '주문 ID'];
+var NOTE_COLS = ['일정 ID', '예약번호', '손님 ID', '날짜', '제목', '예약금 방식', '예약금', '결제 링크', '결제 확인', '연락 메신저', '메신저 아이디', '메모', '수정 시각', '주문 ID', '라이센스 확인'];
 var GUEST_SHEET = '손님';
 var GUEST_COLS = ['손님 ID', '이름', '영문 이름', '연락처', '이메일', '연락 메신저', '메신저 아이디', '국적·언어', '레벨·자격', '첫 방문', '메모', '사진 폴더', '만든 시각'];
 var PAY_WAYS = ['Square', '현금', '계좌 이체(엔)', '한국 계좌(원)', '기타', '없음'];
+var LICENSE_WAYS = ['미확인', '메일로 받음', '카카오톡으로 받음', '현장에서 확인 예정', '현장에서 확인함', '해당 없음(오픈워터)'];
 var MESSENGERS = ['카카오톡', '이메일', '왓츠앱', '인스타그램 DM', '라인', '전화', '기타'];
 
 function admin_(req) {
@@ -709,6 +710,7 @@ function noteSave_(n) {
   var clip = function (x, m) { return String(x == null ? '' : x).slice(0, m); };
   var way = PAY_WAYS.indexOf(n.payWay) >= 0 ? n.payWay : '';
   var msg = MESSENGERS.indexOf(n.messenger) >= 0 ? n.messenger : '';
+  var lic = LICENSE_WAYS.indexOf(n.license) >= 0 ? n.license : '';
   var link = clip(n.payLink, 500).trim();
   if (link && !/^https:\/\/[\w.-]+\//.test(link)) return { ok: false, error: 'bad_link' };
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -719,7 +721,7 @@ function noteSave_(n) {
     var linkChanged = (v['결제 링크'] || '') !== link;
     var row = { '일정 ID': eid, '예약번호': clip(n.bookingId, 20), '손님 ID': v['손님 ID'] || '', '날짜': clip(n.date, 10), '제목': clip(n.title, 200),
       '예약금 방식': way, '예약금': clip(n.amount, 40), '결제 링크': link, '결제 확인': linkChanged ? '' : (v['결제 확인'] || ''),
-      '연락 메신저': msg, '메신저 아이디': clip(n.messengerId, 200), '메모': clip(n.memo, 5000), '수정 시각': new Date(),
+      '연락 메신저': msg, '메신저 아이디': clip(n.messengerId, 200), '메모': clip(n.memo, 5000), '라이센스 확인': lic, '수정 시각': new Date(),
       '주문 ID': linkChanged ? '' : (v['주문 ID'] || '') };
     var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
     var arr = head.map(function (h) { return row.hasOwnProperty(h) ? row[h] : (cur ? cur.v[h] : ''); });
