@@ -19,7 +19,7 @@ import seo
 WA = 'https://wa.me/818022206583'
 LANGS = {
     'en': {'locale': 'en_US', 'contact': WA, 'contact_cls': 'wa', 'site_name': 'FLARE DIVE Okinawa'},
-    # 'ja': {'locale': 'ja_JP', 'contact': seo.LINE_URL, 'contact_cls': 'ln', 'site_name': 'FLARE DIVE 沖縄'},
+    'ja': {'locale': 'ja_JP', 'contact': seo.LINE_URL, 'contact_cls': 'ln', 'site_name': 'FLARE DIVE 沖縄'},
 }
 SKIP = {'column.html', 'column-kerama.html'}
 LABEL = {'ko': '한국어', 'en': 'English', 'ja': '日本語'}

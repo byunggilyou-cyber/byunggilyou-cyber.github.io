@@ -239,7 +239,7 @@ REDIRECTS = {
     '/scuba/fun-diving': '/tour-fun', '/scuba/padi-courses': '/tour-padi', '/team-tour': '/tour-team',
 }
 # 앞부분이 같으면 이동 (긴 것부터 검사)
-PREFIX = [('/en/products/', '/en/tour-fun'), ('/en/collections/', '/en/tour-fun'), ('/ja/products/', '/tour-fun'), ('/ja/collections/', '/tour-fun'),
+PREFIX = [('/en/products/', '/en/tour-fun'), ('/en/collections/', '/en/tour-fun'), ('/ja/products/', '/ja/tour-fun'), ('/ja/collections/', '/ja/tour-fun'),
           ('/products/', '/tour-fun'), ('/collections/', '/tour-fun'), ('/category/', '/'), ('/wp-admin', '/'), ('/wp-json', '/'),
           ('/m_okinawa-', '/'), ('/wp-content/uploads/', '/')]
 # 옛 영어 주소 → 새 영어 페이지(/en/…)로 영구 이동(301). (12/19 영어판 공개)
@@ -253,13 +253,15 @@ REDIRECTS.update({
     '/accommodation': '/en/booking', '/accommodation-2': '/en/booking', '/accomodation': '/en/booking',
     '/en/pages/about': '/en/about', '/en/pages/contact': '/en/booking', '/en/pages/faq': '/en/faq', '/en/pages/price': '/en/price',
 })
-# 일본어 페이지는 아직 없어 한국어 페이지로 임시 이동(302). 일본어판을 만들면 바꿉니다.
-LANG_TEMP = {'/ja': '/', '/ja/home': '/', '/okinawa-fun-diving-jp': '/tour-fun',
-             '/contact-jp': '/booking', '/faq-jp': '/faq', '/cancellation-policy-jp': '/refund',
-             '/medical-check-for-scuba-jp': '/health', '/padi-diver-course-jp': '/tour-padi', '/padi-specialty-diver-jp': '/tour-padi',
-             '/okinawa-discover-diving-jp': '/', '/ja/shop': '/'}
+# 옛 일본어 주소 → 새 일본어 페이지(/ja/…)로 영구 이동(301). (12/19 일본어판)
+REDIRECTS.update({
+    '/ja/home': '/ja/', '/ja/shop': '/ja/', '/okinawa-fun-diving-jp': '/ja/tour-fun', '/contact-jp': '/ja/booking', '/faq-jp': '/ja/faq',
+    '/cancellation-policy-jp': '/ja/refund', '/medical-check-for-scuba-jp': '/ja/health', '/padi-diver-course-jp': '/ja/tour-padi',
+    '/padi-specialty-diver-jp': '/ja/tour-padi', '/okinawa-discover-diving-jp': '/ja/',
+})
+LANG_TEMP = {}
 # 예약 양식 바로가기(폼을 바꾸면 여기 한 줄만 수정)
-FORMS = {'/booking/form': '/booking-form', '/en/booking/form': '/en/booking-form'}
+FORMS = {'/booking/form': '/booking-form', '/en/booking/form': '/en/booking-form', '/ja/booking/form': '/ja/booking-form'}
 
 
 MANIFEST = json.dumps({'name': '플레어다이브 오키나와', 'short_name': '플레어다이브', 'lang': 'ko', 'start_url': '/', 'display': 'browser',
