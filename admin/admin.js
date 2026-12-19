@@ -20,6 +20,7 @@
   const BANANA = '5';
   const STATS = [['all', '전체'], ['ok', '확정만'], ['tent', '가예약만']];
   const PAY_WAYS = ['Square', '현금', '계좌 이체(엔)', '한국 계좌(원)', '기타', '없음'];
+  const LICENSE_WAYS = ['미확인', '메일로 받음', '카카오톡으로 받음', '현장에서 확인 예정', '현장에서 확인함', '해당 없음(오픈워터)'];
   const MESSENGERS = ['카카오톡', '이메일', '왓츠앱', '인스타그램 DM', '라인', '전화', '기타'];
 
   const pad = (n) => String(n).padStart(2, '0');
@@ -404,6 +405,7 @@
     const payRow = document.createElement('div'); payRow.className = 'payrow'; payRow.append(payState, check);
     const msg = select(MESSENGERS, n['연락 메신저']);
     const mid = input(n['메신저 아이디'], '아이디·번호·주소');
+    const lic = select(LICENSE_WAYS, n['라이센스 확인']);
     const memo = document.createElement('textarea'); memo.rows = 4; memo.value = n['메모'] || ''; memo.placeholder = '손님에 대해 적어 둘 것 (요청, 대화 내용, 특이 사항 등)';
     const save = document.createElement('button'); save.type = 'button'; save.className = 'save'; save.textContent = '저장';
     const linkF = field('Square 결제 링크', link);
@@ -414,14 +416,14 @@
       payState.className = 'paystate' + (/^결제 완료/.test(n['결제 확인'] || '') ? ' paid' : '');
     };
     way.addEventListener('change', showPay); link.addEventListener('input', showPay);
-    el.append(h, field('예약금 방식', way), field('예약금', amountRow), linkF, payRow, field('연락 메신저', msg), field('메신저 아이디', mid), field('메모', memo), save);
+    el.append(h, field('예약금 방식', way), field('예약금', amountRow), linkF, payRow, field('연락 메신저', msg), field('메신저 아이디', mid), field('라이센스 확인', lic), field('메모', memo), save);
     showPay();
     const apply = (note) => { ev.note = note; Object.assign(n, note); showPay(); render(); };
     save.addEventListener('click', async () => {
       save.disabled = true; save.textContent = '저장 중…';
       try {
         const j = await api('note', { method: 'POST', body: JSON.stringify({ eventId: ev.id, bookingId: bookingId || '', date: ev.days[0], title: ev.title,
-          payWay: way.value, amount: amountVal(), payLink: link.value.trim(), messenger: msg.value, messengerId: mid.value, memo: memo.value }) });
+          payWay: way.value, amount: amountVal(), payLink: link.value.trim(), messenger: msg.value, messengerId: mid.value, license: lic.value, memo: memo.value }) });
         apply(j.note || {});
         toast('저장했습니다.');
       } catch (err) {
@@ -440,6 +442,7 @@
       if (!way.value) way.value = +b['인원'] >= 4 ? '한국 계좌(원)' : b['결제 링크'] ? 'Square' : '';
       if (!amount.value && b['예약금']) { const m = splitMoney(b['예약금']); unit.value = m.unit; if (m.num) amount.value = Number(m.num).toLocaleString('ko-KR'); }
       if (!link.value && b['결제 링크']) link.value = b['결제 링크'];
+      if (!lic.value) lic.value = /오픈워터|open ?water/i.test(b['코스'] || '') && !/어드밴스/.test(b['코스'] || '') ? '해당 없음(오픈워터)' : '미확인';
       if (!msg.value && b['이메일']) { msg.value = '이메일'; mid.value = b['이메일']; }
       showPay();
     };
