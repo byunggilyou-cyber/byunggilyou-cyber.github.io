@@ -510,7 +510,23 @@ async function handleAdmin(request, env, url) {
   }
   if (!(await adminSigned(request, env))) return json({ error: 'login' }, 401);
   let payload;
-  if (op === 'note' || op === 'paycheck') {
+  if (op === 'edit') {
+    // 앱에서 예약 내용(대표자·참가자·렌탈 등) 고치기: 시트와 캘린더를 함께 바꿉니다.
+    if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
+    if (!hostAllowed(request)) return json({ error: 'forbidden' }, 403);
+    const text = await request.text();
+    if (text.length > 30000) return json({ error: 'bad_request' }, 400);
+    let b;
+    try { b = JSON.parse(text); } catch { return json({ error: 'bad_request' }, 400); }
+    const id = String((b && b.id) || '').toUpperCase();
+    if (!/^FD-\d{6}-[A-Z0-9]{4}$/.test(id)) return json({ error: 'bad_request' }, 400);
+    const KEYS = ['대표자', '전화', '이메일', '숙소', '요청 사항', '시작일', '일수'];
+    const fields = {};
+    for (const k of KEYS) if (b.fields && Object.prototype.hasOwnProperty.call(b.fields, k)) fields[k] = String(b.fields[k] ?? '').slice(0, 2000);
+    const edit = { id, fields };
+    if (Array.isArray(b.people)) edit.people = b.people.slice(0, 12).map((x) => (x && typeof x === 'object' ? x : {}));
+    payload = { op: 'edit', edit };
+  } else if (op === 'note' || op === 'paycheck') {
     // 앱에서 적는 '우리 기록' 저장과 Square 결제 확인 (같은 사이트에서 온 요청만)
     if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
     if (!hostAllowed(request)) return json({ error: 'forbidden' }, 403);
