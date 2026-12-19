@@ -23,7 +23,7 @@ EMAIL = 'padi261547@gmail.com'
 GA4_ID = 'G-LNM2TRGQQ9'  # 기존 flaredive.com과 같은 속성
 # Travelpayouts 사이트 확인 코드(Drive). 계정 소유 확인용으로 모든 페이지에 있어야 합니다. 자동 광고 기능은 Travelpayouts 계정 화면에서 끕니다.
 # 비워 두면 넣지 않습니다. 파트너 번호 619730.
-TP_DRIVE = 'https://tp-em.com/NjE5NzMw.js?t=619730'
+TP_DRIVE = ''  # 12/19 유님: 투어 사진을 누르면 Klook 제휴 페이지로 넘어가는 Drive 자동 광고를 원치 않아 뺌. 다시 넣을 때는 계정에서 자동 광고를 끈 뒤 'https://tp-em.com/NjE5NzMw.js?t=619730'
 OG_IMAGE = '/img/og.jpg'  # 1200×630 JPG (카카오톡·페이스북 미리보기)
 SAME_AS = ['https://www.instagram.com/flare_dive_travel/', 'https://www.youtube.com/channel/UCfcu0dgi0GXDbDYLTdf3WcA',
            'https://blog.naver.com/flaredive', 'https://pf.kakao.com/_zFlZd', LINE_URL]
@@ -91,7 +91,7 @@ BUSINESS = {
     "name": "플레어다이브 FLARE DIVE", "alternateName": ["FLARE Dive&Travel", "플레어다이브 오키나와"],
     "description": "오키나와 케라마 제도 보트 펀다이빙과 PADI 라이센스 강습. 한국인 강사 유병길과 함께하는 팀이 안내하며 나하 국제거리 주변 숙소 픽업·드롭을 제공합니다.",
     "url": SITE + "/", "logo": SITE + "/img/logo.jpg", "image": SITE + OG_IMAGE, "email": EMAIL,
-    "priceRange": "¥20,000~¥87,000", "currenciesAccepted": "JPY", "paymentAccepted": "Cash, Credit Card",
+    "priceRange": "¥23,000~¥78,000", "currenciesAccepted": "JPY", "paymentAccepted": "Cash, Credit Card",
     "knowsLanguage": ["ko", "ja"],
     "areaServed": [{"@type": "City", "name": "Naha"}, {"@type": "Place", "name": "Kerama Islands"}, {"@type": "AdministrativeArea", "name": "Okinawa"}],
     "founder": {"@id": SITE + "/about#yoo"}, "employee": {"@id": SITE + "/about#yoo"},
