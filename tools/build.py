@@ -221,7 +221,7 @@ header nav a[aria-current]{font-weight:700;box-shadow:inset 0 -2px 0 var(--navy)
 .av-day .t{font-size:11px}
 .av-day.s-open{background:#e3f5f7;color:var(--teal-d)}
 .av-day.s-ask{background:#fff4cc;color:#7a5c00}
-.av-day.s-closed{background:#f1f1f1;color:#a3a3a3}
+.av-day.s-closed{background:#f1f1f1;color:#6b6b6b}
 .av-day.s-closed .d{text-decoration:line-through}
 .av-day.off{background:transparent;color:#ccc;cursor:default}
 .av-day[aria-pressed=true]{outline:2px solid var(--navy);outline-offset:1px}
@@ -331,7 +331,7 @@ details p a{color:var(--teal-d);font-weight:500}
 @media(max-width:600px){.hero .hmedia img{height:clamp(460px,78svh,640px)}.hero .cta{gap:8px}.hero .tlink{padding:9px 14px;font-size:14px}}
 /* AI 상담 띠 */
 .aib{background:var(--navy);color:#fff;padding:22px 0}
-.aib .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px 28px;flex-wrap:wrap}
+.aib .wrap{padding-left:20px;padding-right:20px;display:flex;align-items:center;justify-content:space-between;gap:16px 28px;flex-wrap:wrap}
 .aib-t{flex:1 1 380px}.aib h2{font-size:clamp(19px,2vw,23px);color:#fff;margin:6px 0 4px}.aib p{font-size:14.5px;color:rgba(255,255,255,.85);margin:0}
 .aib-badge{display:inline-block;font-size:12.5px;font-weight:700;color:var(--navy);background:var(--teal);border-radius:999px;padding:2px 10px}
 .aib-c{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
@@ -343,6 +343,16 @@ details p a{color:var(--teal-d);font-weight:500}
 .kstr b{display:block;color:var(--navy);font-size:16px}.kstr span{font-size:14px;color:#555;line-height:1.6}
 @media(max-width:900px){.kstr{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.kstr{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+.w4,.kstr{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.w4 li,.kstr li{background:none;border:0;border-radius:0;padding:0 0 0 20px;position:relative}
+.w4 li::before,.kstr li::before{content:"✓";position:absolute;left:0;top:0;color:var(--teal-d);font-weight:700}
+.w4 b,.kstr b{font-size:14px;font-weight:600;margin:0;line-height:1.5}
+.w4 span,.kstr span{display:none}
+.why4{padding-top:16px;padding-bottom:16px}.kstr{margin-bottom:18px}
+main .btn.kakao:not(#c-send),main .btn[data-chat]:not(.aib-go){display:none}
+main .cta-row:not(:has(> :not(.kakao):not([data-chat]))){display:none}
+}
 '''
 open(OUT+'style.css','w').write(css)
 
@@ -465,7 +475,7 @@ rss_items=[(c[0],c[1],c[2],c[6]) for c in LIVE]+[('tour-fun.html',*SAVED['tour-f
 U=lambda f:SITE+PAGES[f][0]
 llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가이드)
 
-> 오키나와 나하를 거점으로 한국인 강사 유병길과 함께하는 팀이 안내하는 스쿠버다이빙·프리다이빙 투어와 PADI 강습입니다. 대표 코스는 케라마 제도 보트 펀다이빙 3회 1인 25,000엔(나하 국제거리 주변 숙소 픽업·드롭 포함)입니다. 모든 금액은 1인 기준 엔화(JPY)입니다.
+> 오키나와 나하를 거점으로 한국인 강사 유병길과 함께하는 팀이 안내하는 스쿠버다이빙·프리다이빙 투어와 PADI 강습입니다. 대표 코스는 케라마 제도 보트 펀다이빙 3회 1인 25,000엔(나하 국제거리 주변 숙소 픽업·드롭 포함)입니다. 손님 개인의 다이빙 보험은 요금에 포함되지 않으며, 개인 다이빙 보험(DAN 등) 가입을 강력히 권장합니다. 모든 금액은 1인 기준 엔화(JPY)입니다.
 
 ## 강사
 - 유병길 (YOU BYUNGGIL), PADI IDC Staff Instructor #261547, 일본 국가자격 잠수사(潜水士)
@@ -475,15 +485,18 @@ llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가�
 
 ## 펀다이빙 (모두 보트 다이빙)
 - 케라마 제도 보트 3회: 1인 25,000엔, 오픈워터 이상, 2명 기준. 1명이면 싱글차지 5,000엔(하루당, 같은 날 합류자가 생기면 없음). 프라이빗 가이드 그룹당 하루 10,000엔
-- 싱글차지: 1인 참가 시 5,000엔 (같은 날 합류자가 생기면 받지 않음)
-- 프라이빗 가이드: 그룹당 10,000엔 추가
 - 포함: 탱크·웨이트, 승선료, 나하 국제거리 주변 숙소 픽업·드롭, 수중 사진 촬영
 - 별도: 장비 렌탈, 식사·음료
 - 국제거리 주변이 아닌 숙소는 픽업 없이 나하 미에구스쿠(三重城) 항구로 직접 집합
 - 케라마 보트에 응급 산소 탑재, 감압증 의심 시 재압 치료 병원(남부도쿠슈카이 병원 등)으로 연계
 - 요금에 손님 개인의 다이빙 보험은 포함되지 않음. 만에 하나의 사고에 대비해 개인 다이빙 보험(DAN 등) 가입을 강력히 권장
 - 하루 일정(대략): 07:00 나하 숙소 픽업, 08:00 출항, 보트에서 3회 다이빙과 점심, 14:30 귀항, 15:30 숙소 드롭
-- 본섬 지역(만자, 나키진·모토부, 에몬즈, 헤도): 2일 이상 다이빙 손님과 재방문 손님께 따로 안내(요금 비공개). 에몬즈·헤도는 어드밴스드 50로그 이상 또는 해당 스페셜티와 전날 체크 다이빙 필요
+- 본섬 특별 투어 지역(2일 이상 다이빙 손님과 재방문 손님 전용, 모두 보트 2회, 1인 요금):
+  - 만자 23,000엔 (어드밴스드 이상·수중 라이트, 2명부터)
+  - 나키진·모토부 25,000엔 (오픈워터 이상, 2명부터)
+  - 에몬즈(난파선) 28,000엔 (어드밴스드 50로그 이상 또는 딥 다이빙 스페셜티, 전날 체크 다이빙, 4명부터)
+  - 헤도 33,000엔 (어드밴스드 50로그 이상 또는 드리프트·DSMB 스페셜티, 전날 체크 다이빙, 4명부터)
+- 오랜만에 다이빙하시는 분(블랭크 다이버): 리프레시 프로그램 +5,000엔, 펀다이빙과 함께 진행
 - 체험다이빙(무자격자 대상)과 고래 투어는 진행하지 않습니다
 
 ## PADI 강습 (한국어 진행)
@@ -494,6 +507,8 @@ llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가�
 
 ## 프리다이빙
 - 보트 종일: 1인 23,000엔, 프리다이빙 라이센스 보유자, 4명부터, 나하 지역 항구 자가집합
+- 4명이 모인 일행만 접수. 인원이 모자랄 때 다른 손님과 맞추는 상담은 받지 않음
+- 스쿠버다이빙과 프리다이빙은 같은 날 함께 진행하지 않음. 둘 다 하려면 서로 다른 날짜로 예약
 
 ## 장비 렌탈
 - 풀렌탈 5,000엔(2일차부터 3,500엔), 기본 렌탈 4,000엔(2일차부터 3,000엔), 도수 마스크 1,000엔

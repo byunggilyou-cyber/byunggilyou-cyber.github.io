@@ -140,6 +140,7 @@ function submit_(b) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) errs.push('시작일');
     if (!/^\S+@\S+\.\S+$/.test(b.email || '')) errs.push('이메일');
     if (!b.name || !b.phone) errs.push('대표자 이름·전화');
+    else { var ph = String(b.phone).replace(/[^0-9]/g, ''); if (ph.length < 9 || ph.length > 15 || /^(\d)\1+$/.test(ph.slice(-8))) errs.push('전화번호 형식'); }
     if (people.length !== n) errs.push('참가자 ' + n + '명 정보');
     var blocks = [];
     people.forEach(function (p, i) { personCheck_(p, i, b.course, n, errs, reasons, blocks); });
@@ -189,7 +190,8 @@ function submit_(b) {
     if (n >= CFG.TEAM_MIN && !reasons.length) status = findRow_(id).v['상태'];
     else MailApp.sendEmail({ to: b.email, name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 예약 접수 ' + id,
       htmlBody: wrap_('<p>' + esc_(b.name) + '님, 예약을 접수했습니다.</p><p>예약번호 <b>' + id + '</b><br>' + esc_(c.n) + ' · ' + start + ' · ' + n + '명</p>' +
-        '<p>강사가 내용을 확인한 뒤 ' + (n >= CFG.TEAM_MIN ? '예약금 입금 안내를' : '예약금 결제 링크를') + ' 메일로 보내 드립니다. 투어 중에는 답변이 오후 늦게 갈 수 있습니다.</p>' +
+        (payUrl ? '<p>예약금 결제 안내 메일을 따로 보내 드렸습니다. 그 메일을 받은 때부터 24시간 안에 결제하시면 예약이 확정되며, 결제가 없으면 가예약은 자동으로 취소됩니다.</p>'
+          : '<p>강사가 내용을 확인한 뒤 ' + (n >= CFG.TEAM_MIN ? '예약금 입금 안내를' : '예약금 결제 링크를') + ' 메일로 보내 드립니다. 투어 중에는 답변이 오후 늦게 갈 수 있습니다. 안내 메일을 받은 때부터 24시간 안에 ' + (n >= CFG.TEAM_MIN ? '입금' : '결제') + '하시면 예약이 확정됩니다.</p>') +
         (people.some(needDoctor_) ? '<p><b>의사 소견서가 필요한 참가자가 있습니다.</b> 건강 질문서를 병원에 가져가 다이빙 가능 소견을 받아 투어 당일 지참해 주십시오. <a href="' + CFG.SITE + '/health">다이버 건강 체크리스트</a></p>' : '')) });
     return { ok: true, id: id, status: status, payUrl: payUrl, team: n >= CFG.TEAM_MIN, depositText: depText_(n), reasons: reasons.length ? reasons.length : 0 };
   } finally { lock.releaseLock(); }
