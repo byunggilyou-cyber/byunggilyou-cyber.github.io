@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Okinawa Diving Booking Form · 2 Minutes - FLARE DIVE</title>
+<title>Okinawa Diving Booking Form · Book Online - FLARE DIVE</title>
 <meta name="description" content="FLARE DIVE booking form. Choose your course, dates, group size and participant details to get a booking number right away. After we check it, we email you a deposit payment link.">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://flaredive.com/en/booking-form">
@@ -11,7 +11,7 @@
 <meta name="naver-site-verification" content="4b4caf548dabca5539f4f2819e4627597373be57">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="FLARE DIVE Okinawa">
-<meta property="og:title" content="Okinawa Diving Booking Form · 2 Minutes - FLARE DIVE">
+<meta property="og:title" content="Okinawa Diving Booking Form · Book Online - FLARE DIVE">
 <meta property="og:description" content="FLARE DIVE booking form. Choose your course, dates, group size and participant details to get a booking number right away. After we check it, we email you a deposit payment link.">
 <meta property="og:url" content="https://flaredive.com/en/booking-form">
 <meta property="og:locale" content="en_US">
@@ -43,6 +43,7 @@
 .bf{max-width:760px}.bf fieldset{border:1px solid var(--line);border-radius:12px;padding:18px 18px 8px;margin:0 0 18px;background:#fff}
 .bf legend{font-weight:700;color:var(--navy);padding:0 6px;font-size:17px}
 .bf label.f{display:block;font-weight:500;margin:10px 0 4px;font-size:15px}.bf .req::after{content:" *";color:#c0392b}
+.bf .bad{border-color:#c0392b!important;box-shadow:0 0 0 2px rgba(192,57,43,.15)}
 .bf input[type=text],.bf input[type=email],.bf input[type=tel],.bf input[type=date],.bf input[type=number],.bf select,.bf textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #cfd8dc;border-radius:8px;background:#fff}
 .bf .row2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.bf .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}.chips label{position:relative}
@@ -54,7 +55,8 @@
 .pp-card{border:1px dashed #cfd8dc;border-radius:10px;padding:12px 14px;margin:10px 0}.pp-card h4{margin:0 0 4px;font-size:15px;color:var(--navy)}
 .bf .msg{font-size:14px;margin:6px 0 4px;padding:8px 12px;border-radius:8px}.bf .msg.ok{background:#e9f7ef;color:#1e6b3a}.bf .msg.warn{background:#fff6e0;color:#7a5200}.bf .msg.bad{background:#fdecea;color:#8e2b20}
 .bf .sum{position:sticky;bottom:0;background:#fff;border-top:2px solid var(--navy);padding:12px 4px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;z-index:5}
-.bf .sum b{font-size:20px;color:var(--navy)}.bf .sum small{display:block;color:#666;font-size:13px}
+@media(max-width:760px){.bf .sum{bottom:calc(66px + env(safe-area-inset-bottom))}}
+.bf .sum b{display:block;font-size:20px;color:var(--navy)}.bf .sum small{display:block;color:#666;font-size:13px}
 .bf button.go{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:10px;padding:14px 24px;background:var(--navy);color:#fff;cursor:pointer}.bf button.go[disabled]{opacity:.5;cursor:wait}
 .bf .medbox{background:#f7fafb;border-radius:8px;padding:8px 10px;margin:4px 0}.bf .medbox .chips span{font-size:13.5px;padding:6px 11px;border-radius:8px}.chips input[type=checkbox]:checked+span{background:var(--teal-d,#2a8f9a);border-color:var(--teal-d,#2a8f9a);color:#fff}
 .bf .hint{font-size:13.5px;color:#666;margin:2px 0 6px}
@@ -83,7 +85,7 @@
 </fieldset>
 <fieldset><legend>3. Participants</legend><p class="hint">For each participant, choose the health pre-check, certification and equipment. Fields marked * are required.</p><div id="bf-people"></div></fieldset>
 <fieldset><legend class="req">4. Hotel</legend>
-  <select id="bf-hotel"><option value="">Choose your hotel</option><option>Hotel Abest Naha Kokusai-dori</option><option>Almont Hotel Naha Kenchomae</option><option>Hotel Gracery Naha</option><option>Hotel Collective</option><option>HOTEL LANTANA Naha Kokusai Street</option><option>Hotel JAL City Naha</option><option>Hotel Art Stay Naha</option><option>JR Kyushu Hotel Blossom Naha</option><option>STRATA Naha</option><option>My Place Guesthouse</option><option value="other">Other hotel around Kokusai Street / hotel in another area</option><option value="later">Not decided yet (enter later)</option></select>
+  <select id="bf-hotel" aria-label="Hotel"><option value="">Choose your hotel</option><option>Hotel Abest Naha Kokusai-dori</option><option>Almont Hotel Naha Kenchomae</option><option>Hotel Gracery Naha</option><option>Hotel Collective</option><option>HOTEL LANTANA Naha Kokusai Street</option><option>Hotel JAL City Naha</option><option>Hotel Art Stay Naha</option><option>JR Kyushu Hotel Blossom Naha</option><option>STRATA Naha</option><option>My Place Guesthouse</option><option value="other">Other hotel around Kokusai Street / hotel in another area</option><option value="later">Not decided yet (enter later)</option></select>
   <div id="bf-hotelo" hidden><label class="f" for="bf-hotelt">Hotel name</label><input type="text" id="bf-hotelt" maxlength="80">
     <label style="display:flex;gap:8px;margin:8px 0;font-size:14.5px"><input type="checkbox" id="bf-self"> If my hotel is not around Kokusai Street, I will come directly to the meeting point without pick-up (Kerama: Mie-gusuku Port, Naha)</label></div>
   <p class="hint">Pick-up is only available for hotels around Kokusai Street in Naha. If you have not decided, we will email you daily from the day after you book to ask for it.</p>
@@ -93,7 +95,9 @@
   <label class="f" for="bf-ref">How did you hear about FLARE DIVE? (optional)</label><select id="bf-ref"><option value="">Prefer not to say</option><option>Google search</option><option>Naver search</option><option>Blog</option><option>Instagram</option><option>Recommended by a friend</option><option>AI search or chatbot</option><option>Returning guest</option></select>
   <label style="display:flex;gap:8px;font-size:14.5px;margin:12px 0 6px"><input type="checkbox" id="bf-agree"> <span>I agree to the <a href="/en/refund" target="_blank">refund policy</a> and the <a href="/en/legal" target="_blank">privacy policy</a> *</span></label>
 </fieldset>
-<div class="sum"><div><small id="bf-sumt">Estimated price</small><b id="bf-total">–</b><small id="bf-dep"></small></div><button class="go" type="submit" id="bf-go">Submit booking</button></div>
+<p class="hint" id="bf-brkn" style="margin:10px 0 0"></p>
+<div class="sum"><div style="display:block;flex:1 1 200px;min-width:0"><small id="bf-sumt">Estimated price</small><b id="bf-total">–</b><small id="bf-brk"></small><small id="bf-dep"></small></div><button class="go" type="submit" id="bf-go">Submit booking</button></div>
+<div class="vh" aria-hidden="true"><label>Leave this empty<input type="text" id="bf-hp" tabindex="-1" autocomplete="off"></label></div>
 <div id="bf-err" class="msg bad" hidden role="alert"></div>
 </form>
 <div id="bf-done" class="bf-done" hidden aria-live="polite"></div>
@@ -127,6 +131,9 @@ if(q.get('n'))$('bf-n').value=Math.min(8,Math.max(1,+q.get('n')||1));
 const SRC=({ai:'AI chat',cal:'Availability calendar',calc:'Price estimator'})[q.get('src')]||'Direct';
 const course=()=>C.find(c=>c.id===(document.querySelector('input[name=course]:checked')||{}).value)||C[0];
 const keep={};
+const SK='fd-bf',FK=['bf-date','bf-days','bf-n','bf-name','bf-phone','bf-email','bf-hotel','bf-hotelt','bf-note','bf-ref'];
+try{const sv=JSON.parse(sessionStorage.getItem(SK)||'null');if(sv&&!q.get('course')&&!q.get('date')){pick('course',sv.course);FK.forEach(k=>{if($(k)&&sv.f&&sv.f[k]!=null)$(k).value=sv.f[k];});if($('bf-self'))$('bf-self').checked=!!sv.self;Object.assign(keep,sv.keep||{});}}catch(x){}
+const persist=()=>{try{save();const f={};FK.forEach(k=>{if($(k))f[k]=$(k).value;});sessionStorage.setItem(SK,JSON.stringify({course:course().id,f,self:!!($('bf-self')&&$('bf-self').checked),keep}));}catch(x){}};
 const MED=[['heart','Heart, lung or breathing conditions, asthma, chest pain'],['diabetes','Diabetes (medication or diet control)'],['surgery','Surgery in the past 12 months; eye, ear or sinus conditions or surgery'],['neuro','Loss of consciousness, fainting, epilepsy, seizures, head injury, migraines'],['mental','Mental health or addiction treatment, panic attacks, learning or developmental disability'],['back','Back or spine problems, hernia, ulcers, digestive conditions (reflux, colitis, dehydration, etc.)'],['meds','Taking prescription medication (except contraceptives)'],['fitness','Difficulty swimming 200 m or walking 1.6 km, or unable to exercise due to health problems in the past 12 months'],['pregnant','Pregnant']];
 const MED45=[['smoke','Smoking'],['chol','High cholesterol'],['bp','High blood pressure'],['family','Family history of heart disease before age 50']];
 const GEAR=[['mask','Mask'],['snorkel','Snorkel'],['fins','Fins'],['boots','Boots'],['suit','Wetsuit'],['bcd','BCD'],['reg','Regulator'],['comp','Dive computer'],['light','Underwater light']];
@@ -187,7 +194,7 @@ const check=()=>{const c=course(),n=+$('bf-n').value,days=c.fix||+$('bf-days').v
  let blocks=[],warns=[];
  document.querySelectorAll('.pp-card').forEach(el=>{const i=+el.dataset.i,w=pwarn(i);el.querySelector('.pw').innerHTML=w.map(([k,t])=>`<p class="msg ${k=='bad'?'bad':'warn'}">${t}</p>`).join('');w.forEach(([k,t])=>(k==='bad'?blocks:warns).push(t));
   const md=val('mode',i),gw=el.querySelector('.gearw'),lt=el.querySelector('.lt'),ag=val('age',i),m45=el.querySelector('.m45');if(gw)gw.hidden=md!=='rent';if(lt)lt.hidden=md!=='later';if(m45)m45.hidden=!(ag==='45'||ag==='60');});
- if(n<c.min)blocks.push(`${c.n} runs from ${c.min} people.`);
+ if(n<c.min)blocks.push(c.id==='free'?'Freediving is for groups of 4 only. We do not match smaller groups with other guests.':`${c.n} runs from ${c.min} people.`);
  const date=$('bf-date').value;let am='';
  if(date){if(date<$('bf-date').min)blocks.push('We do not accept bookings for the next day or the same day.');
   else if(Object.keys(av).length){const st=[];for(let k=0;k<days;k++){const x=av[add(date,k)],key=c.id==='free'?'free':c.fix?(k?'course':'courseStart'):'fun';st.push(x?x[key]:'ask');}
@@ -196,25 +203,31 @@ const check=()=>{const c=course(),n=+$('bf-n').value,days=c.fix||+$('bf-days').v
    else am='<p class="msg ok">The chosen dates are available.</p>';}}
  $('bf-avail').innerHTML=am;
  const h=$('bf-hotel').value;$('bf-hotelo').hidden=h!=='other';
- if(c.id==='special'){$('bf-total').textContent='Quoted after consultation';}
- else{let t=c.p*n*(c.fix?1:days);if(n===1&&c.single)t+=c.single*(c.fix?1:days);$('bf-total').textContent=yen(t);}
- $('bf-sumt').textContent=c.id==='special'?'Price':'Estimated price (rental extra)';
+ if(c.id==='special'){$('bf-total').textContent='Quoted after consultation';$('bf-brk').textContent='';$('bf-brkn').textContent='';}
+ else{const base=c.p*n*(c.fix?1:days),sc=n===1&&c.single?c.single*(c.fix?1:days):0;let rent=0,rn=0;
+  if(!c.fix&&c.id!=='free')for(let i=0;i<n;i++){const md=val('mode',i);if(md==='rent'||md==='later'){rn++;rent+=5000+3500*(days-1);}}
+  $('bf-total').textContent=yen(base+sc+rent);
+  $('bf-brk').textContent=[`Tour ${yen(base)}`,sc?`Single charge ${yen(sc)}`:'',rent?`Rental ${yen(rent)}`:'',c.fix?'rental included':''].filter(Boolean).join(' + ');
+  $('bf-brkn').textContent=[sc?(c.fix?'A single student pays a single charge (¥10,000 per course).':'A single guest pays a single charge (¥5,000 per day). It is waived if another guest joins that day.'):'',rent?`Rental is priced as a full set for ${rn}. It is less if you bring some of your own gear.`:''].filter(Boolean).join(' ');}
+ $('bf-sumt').textContent=c.id==='special'?'Price':'Estimated total';
  $('bf-dep').textContent=`Deposit ${yen(20000*n)} (${n} × ¥20,000)`;
  return {blocks,warns};};
 document.querySelectorAll('input[name=course]').forEach(r=>r.addEventListener('change',()=>{save();people();}));
 $('bf-n').addEventListener('change',people);
-$('bf').addEventListener('input',e=>{if(e.target.id==='bf-name'&&$('p-name0')&&(!$('p-name0').value||$('p-name0').dataset.auto)){$('p-name0').value=e.target.value;$('p-name0').dataset.auto=1;}check();});
+$('bf').addEventListener('input',e=>{if(e.target.id==='bf-name'&&$('p-name0')&&(!$('p-name0').value||$('p-name0').dataset.auto)){$('p-name0').value=e.target.value;$('p-name0').dataset.auto=1;}check();persist();});
 $('bf').addEventListener('change',e=>{const t=e.target;if(t.name&&t.name.startsWith('med')&&t.checked){const i=t.name.slice(3);document.querySelectorAll(`input[name="med${i}"]`).forEach(x=>{if(t.value==='none'?x.value!=='none':x.value==='none')x.checked=false;});}
- if(t.name&&t.name.startsWith('age'))save();check();});
+ if(t.name&&t.name.startsWith('age'))save();check();persist();});
 people();
 $('bf').addEventListener('submit',async e=>{e.preventDefault();save();const c=course(),n=+$('bf-n').value,{blocks}=check(),err=[];
- if(!$('bf-date').value)err.push('Start date');if(!$('bf-name').value.trim())err.push('Lead guest name');if(!/[0-9]{6,}/.test($('bf-phone').value.replace(/[^0-9]/g,'')))err.push('Phone');
- if(!/^\S+@\S+\.\S+$/.test($('bf-email').value))err.push('Email');
+ if(!$('bf-date').value)err.push('Start date');if(!$('bf-name').value.trim())err.push('Lead guest name');const ph=$('bf-phone').value.replace(/[^0-9]/g,'');if(ph.length<9||ph.length>15||/^(\d)\1+$/.test(ph.slice(-8)))err.push('Phone number (at least 9 digits, a number we can reach)');
+ const em=$('bf-email').value.trim();if(!em)err.push('Email');else if(!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(em))err.push('Email address format (e.g. name@example.com)');
+ if($('bf-hp')&&$('bf-hp').value)return;
+ [['bf-date',!$('bf-date').value],['bf-name',!$('bf-name').value.trim()],['bf-phone',err.some(x=>x.startsWith('Phone'))],['bf-email',err.some(x=>x.startsWith('Email'))],['bf-hotel',!$('bf-hotel').value]].forEach(([k,b])=>{if($(k))$(k).classList.toggle('bad',b);});
  for(let i=0;i<n;i++)err.push(...need(i,c,n));
  if($('bf-hotel').value==='other'&&!$('bf-hotelt').value.trim())err.push('Hotel name');
  if(!$('bf-hotel').value)err.push('Hotel');if(!$('bf-agree').checked)err.push('Agreement to the refund policy');
  const box=$('bf-err');
- if(blocks.length||err.length){box.innerHTML=(err.length?`Please check: ${err.join(', ')}<br>`:'')+blocks.join('<br>');box.hidden=false;box.scrollIntoView({block:'center',behavior:'smooth'});return;}
+ if(blocks.length||err.length){box.innerHTML=(err.length?`Please check: ${err.join(', ')}<br>`:'')+blocks.join('<br>');box.hidden=false;const fb=document.querySelector('.bf .bad');(fb||box).scrollIntoView({block:'center',behavior:'smooth'});return;}
  box.hidden=true;$('bf-go').disabled=true;$('bf-go').textContent='Submitting…';
  const h=$('bf-hotel').value;
  const booking={course:c.id,date:$('bf-date').value,days:c.fix||+$('bf-days').value,n,name:$('bf-name').value.trim(),phone:$('bf-phone').value.trim(),email:$('bf-email').value.trim(),
@@ -225,7 +238,9 @@ $('bf').addEventListener('submit',async e=>{e.preventDefault();save();const c=co
  if(!r.ok){box.innerHTML=r.error==='not_ready'?'Online booking is being prepared. For now, please send your dates, group size and course on <a href="https://wa.me/818022206583">WhatsApp</a>.':r.error==='busy'?'Please try again in a moment.':(r.error&&r.error.length>12?esc(r.error):'We could not submit your booking. Please try again in a moment or contact us on WhatsApp.');box.hidden=false;return;}
  window.fdTrack&&fdTrack('booking_submit',{course:c.id,status:r.status,src:SRC});
  $('bf').hidden=true;const d=$('bf-done');d.hidden=false;
- d.innerHTML=`<p>Your booking has been received. Please note your booking number.</p><p class="id">${esc(r.id)}</p>`+(r.team?`<p style="margin-top:12px">For teams of 4 or more, we email the deposit details separately. ${r.status==='입금 대기'?'We have emailed you the payment details. Once we receive payment within 24 hours, your booking will be confirmed.':'After the instructor checks your booking, we will email you the payment details.'} The tour fee is paid in yen after diving.</p>`:r.payUrl?`<p style="margin-top:12px">Your booking passed our checks, and we have also emailed you the deposit payment link. Your booking is confirmed once you pay.</p><p style="margin-top:12px"><a class="btn" style="background:var(--navy);color:#fff" href="${esc(r.payUrl)}" rel="noopener">Pay the deposit</a></p>`:`<p style="margin-top:12px">After the instructor checks your booking, we will email you the deposit payment link. During tours, this may be late in the afternoon.</p>`);
+try{sessionStorage.removeItem(SK);}catch(x){}
+ const NEXT=`<div style="margin-top:16px;text-align:left;font-size:14.5px;line-height:1.7"><b>Next steps</b><ol style="padding-left:20px;margin:6px 0 0"><li>${r.team?'The deposit transfer':'The deposit payment'} is due within 24 hours of receiving our email. After that, the provisional booking is cancelled automatically.</li><li>Once we receive it, we send a confirmation email and a guide to prepare.</li><li>Pick-up: for hotels around Kokusai Street in Naha, we meet in front of your hotel at about 7:00 a.m. From other hotels, please come directly to the meeting port. We send the exact time and place in the confirmation email.</li><li>Before the tour, please read the <a href="/en/health">health checklist</a> and fill in the <a href="/en/waiver-form">release forms</a>.</li></ol></div>`;
+ d.innerHTML=`<p>Your booking has been received. Please note your booking number.</p><p class="id">${esc(r.id)}</p>`+(r.team?`<p style="margin-top:12px">For teams of 4 or more, we email the deposit details separately. ${r.status==='입금 대기'?'We have emailed you the payment details. Once we receive payment within 24 hours, your booking will be confirmed.':'After the instructor checks your booking, we will email you the payment details.'} The tour fee is paid in yen after diving.</p>`:r.payUrl?`<p style="margin-top:12px">Your booking passed our checks, and we have also emailed you the deposit payment link. Your booking is confirmed once you pay.</p><p style="margin-top:12px"><a class="btn" style="background:var(--navy);color:#fff" href="${esc(r.payUrl)}" rel="noopener">Pay the deposit</a></p>`:`<p style="margin-top:12px">After the instructor checks your booking, we will email you the deposit payment link. During tours, this may be late in the afternoon.</p>`)+NEXT;
  d.scrollIntoView({block:'start',behavior:'smooth'});});
 if(/^FD-/.test(q.get('id')||'')){$('lk-id').value=q.get('id');setTimeout(()=>$('lookup').scrollIntoView(),300);}
 const HOP='<option value="">Choose your hotel</option>'+"<option>Hotel Abest Naha Kokusai-dori</option><option>Almont Hotel Naha Kenchomae</option><option>Hotel Gracery Naha</option><option>Hotel Collective</option><option>HOTEL LANTANA Naha Kokusai Street</option><option>Hotel JAL City Naha</option><option>Hotel Art Stay Naha</option><option>JR Kyushu Hotel Blossom Naha</option><option>STRATA Naha</option><option>My Place Guesthouse</option>"+'<option value="other">Other hotel</option>';

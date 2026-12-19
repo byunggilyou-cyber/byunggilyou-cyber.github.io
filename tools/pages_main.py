@@ -207,7 +207,7 @@ pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이
   <div class="scroll" style="margin-top:16px"><table class="ptab"><thead><tr><th>코스</th><th class="n">인원</th><th class="y">1인 요금</th></tr></thead><tbody>
     <tr class="hl"><td><b style="color:var(--navy)">보트 프리다이빙 (종일)</b><span class="m">4명부터</span></td><td class="n">4명부터</td><td class="y">¥23,000</td></tr>
   </tbody></table></div>
-  <p class="note">프리다이빙 라이센스 보유자 대상이며 나하 지역 항구에 직접 집합합니다. 반일 코스는 별도로 문의해 주십시오. <a href="tour-free.html" style="color:var(--teal-d)">프리다이빙 안내</a></p>
+  <p class="note">프리다이빙 라이센스 보유자 대상이며 나하 지역 항구에 직접 집합합니다. 4명이 모인 일행만 접수하며, 인원이 모자랄 때 다른 손님과 맞춰 드리는 상담은 받지 않습니다. 스쿠버다이빙과 프리다이빙은 같은 날 함께 진행하지 않으니, 둘 다 하시려면 서로 다른 날짜로 예약해 주십시오. 반일 코스는 별도로 문의해 주십시오. <a href="tour-free.html" style="color:var(--teal-d)">프리다이빙 안내</a></p>
 </div></section>
 <section class="band plan" id="rental"><div class="wrap bsum">
   <div>
@@ -222,6 +222,7 @@ pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이
       <li>웻슈트는 몸무게 110kg까지 맞는 사이즈가 있으며, 그 이상은 개인 슈트를 준비해 주십시오. 두께는 수온 26℃ 이상인 여름 3mm, 그 외 시기 5mm입니다.</li>
       <li>렌탈 추가·변경은 투어 전날 정오(12:00)까지 알려 주십시오. 당일에는 픽업 후 바로 항구로 갑니다.</li>
       <li>렌탈 장비는 정기적으로 점검하고 수리합니다. 예약 양식에 키, 몸무게, 신발 사이즈를 적어 주시면 맞춰 준비합니다.</li>
+      <li>오랜만에 다이빙하시는 분은 리프레시 프로그램(+¥5,000)을 펀다이빙과 함께 진행할 수 있습니다.</li>
     </ul>
   </div>
   <div>
@@ -299,7 +300,7 @@ bk=f'''<div class="pt"><div class="wrap"><h1>예약하기</h1><p>플레어다이
   <ol class="steps">
     <li><b>공석 확인</b><br><span class="c" style="font-size:14px;color:#555">위 <a href="#avail" style="color:var(--teal-d)">공석 달력</a>이나 AI 상담으로 원하는 날짜를 확인합니다.</span></li>
     <li><b>예약 양식 작성</b><br><span style="font-size:14px;color:#555"><a href="booking-form.html" style="color:var(--teal-d)">예약 양식</a>이나 AI 상담 대화로 접수합니다. 레벨, 건강 사전확인, 렌탈 사이즈 등. 작성 전에 <a href="health.html" style="color:var(--teal-d)">건강 체크리스트</a>를 확인해 주십시오.</span></li>
-    <li><b>예약금 결제</b><br><span style="font-size:14px;color:#555">인원 × ¥20,000 결제 링크(Square)를 메일로 보내 드립니다.</span></li>
+    <li><b>예약금 결제</b><br><span style="font-size:14px;color:#555">인원 × ¥20,000 결제 링크(Square)를 메일로 보내 드립니다. 링크를 받은 때부터 24시간 안에 결제해 주십시오. 결제가 없으면 가예약은 자동으로 취소됩니다.</span></li>
     <li><b>예약 확정</b><br><span style="font-size:14px;color:#555">결제 확인 후 확정 메일과 안내문을 보내 드립니다. 만에 하나 있을 수 있는 사고에 대비해 개인 다이빙 보험(DAN 등) 가입을 강력히 권장합니다.</span></li>
   </ol>
   <div class="chk3">
@@ -411,8 +412,8 @@ const calc=()=>{
 ['c-course','c-n','c-days','c-rf','c-rb','c-priv','c-date','c-hotel'].forEach(id=>$(id).addEventListener('input',calc));
 const copy=()=>navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(text).then(()=>true,()=>false):Promise.resolve(false);
 const sel=()=>{$('c-text').focus();$('c-text').select();};
-$('c-copy').addEventListener('click',()=>copy().then(ok=>{window.fdTrack&&fdTrack('copy_inquiry_template',{type:'calculator'});if(!ok)sel();$('c-toast').hidden=!ok;}));
-$('c-send').addEventListener('click',()=>copy().then(ok=>{window.fdTrack&&fdTrack('copy_inquiry_template',{type:'calculator_send'});$('c-toast').hidden=!ok;if(!ok)sel();setTimeout(()=>{location.href=K;},ok?900:2500);}));
+$('c-copy').addEventListener('click',()=>copy().then(ok=>{$('c-toast').textContent='문의 내용이 복사되었습니다. 카카오톡이나 LINE 채팅창에 붙여 넣어 주십시오.';window.fdTrack&&fdTrack('copy_inquiry_template',{type:'calculator'});if(!ok)sel();$('c-toast').hidden=!ok;}));
+$('c-send').addEventListener('click',()=>copy().then(ok=>{$('c-toast').textContent='문의 내용이 복사되었습니다. 열리는 카카오톡 채팅창에 붙여 넣어 주십시오.';window.fdTrack&&fdTrack('copy_inquiry_template',{type:'calculator_send'});$('c-toast').hidden=!ok;if(!ok)sel();setTimeout(()=>{location.href=K;},ok?900:2500);}));
 calc();
 }
 </script>'''+COPYJS+ASKJS
@@ -483,5 +484,5 @@ fq=f'''<div class="pt"><div class="wrap" style="max-width:860px"><h1>자주 묻�
   {''.join(f'<div class="faqg" id="g{i}"><h2>{g}</h2>{"".join(faq_item(q,a,l) for q,a,l in items)}</div>' for i,(g,items) in enumerate(FAQ,1))}
   <div class="cta-row">{KB()}<a class="btn sub" href="booking.html">예약 안내</a></div>
 </div></section>'''
-save('faq.html',page('오키나와 다이빙 자주 묻는 질문 31가지 - 플레어다이브','라이센스 없이 참가, 나하 픽업, 예약금 20,000엔, 잔금 결제, 기상 악화 환불, 비행기 탑승, 겨울 다이빙 등 오키나와 다이빙 예약 전에 자주 묻는 질문과 답.',fq,'FAQ'),
+save('faq.html',page(f'오키나와 다이빙 자주 묻는 질문 {len(ALLQ)}가지 - 플레어다이브','라이센스 없이 참가, 나하 픽업, 예약금 20,000엔, 잔금 결제, 기상 악화 환불, 비행기 탑승, 겨울 다이빙 등 오키나와 다이빙 예약 전에 자주 묻는 질문과 답.',fq,'FAQ'),
  ld=[faq_ld([x for g,items in FAQ for x in items])])

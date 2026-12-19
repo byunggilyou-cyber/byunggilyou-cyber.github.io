@@ -104,7 +104,7 @@
     var foot = el('div', 'av-foot',
       '<ul class="av-legend"><li><i class="s-open"></i>Available</li><li><i class="s-ask"></i>Ask us</li><li><i class="s-closed"></i>Full</li></ul>' +
       '<p class="av-warn">Actual availability may differ from the calendar.</p>' +
-      '<p>For team tours of 4 or more, ask us about any date on WhatsApp (except days off).<br>Bookings are confirmed after we check.<br>' + fmtUpdated(data.updated) + '</p>');
+      '<p>For team tours of 4 or more, ask us about any date on WhatsApp (except days off).<br>Bookings are confirmed once the deposit is paid.<br>' + fmtUpdated(data.updated) + '</p>');
     root.appendChild(foot);
 
     function shift(n) {
