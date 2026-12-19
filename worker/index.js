@@ -449,6 +449,8 @@ const SECURITY = {
 };
 const PAGE_PATHS = new Set(['/about', '/tour', '/tour-fun', '/tour-padi', '/tour-free', '/tour-team', '/price', '/booking', '/refund', '/health', '/faq', '/column', '/column-kerama', '/legal', '/waiver-form', '/booking-form']);
 
+const isPage = (x) => PAGE_PATHS.has(x) || /^\/column-[a-z0-9-]+$/.test(x);  // 칼럼은 매일 늘어나므로 이름 규칙으로 인정
+
 function go(to, status = 301) {
   return new Response(null, { status, headers: { location: to, 'cache-control': status === 301 ? 'public, max-age=86400' : 'no-store', ...SECURITY } });
 }
@@ -468,8 +470,8 @@ function route(url) {
   for (const [pre, to] of SF.PREFIX) if (p.startsWith(pre)) return go(to);
   if (bare === '/index.html' || bare === '/index') return go('/' + q);
   const m = bare.match(/^\/([a-z0-9-]+)\.html$/);
-  if (m && PAGE_PATHS.has('/' + m[1])) return go('/' + m[1] + q);
-  if (p !== bare && PAGE_PATHS.has(bare)) return go(bare + q);
+  if (m && isPage('/' + m[1])) return go('/' + m[1] + q);
+  if (p !== bare && isPage(bare)) return go(bare + q);
   return null;
 }
 
