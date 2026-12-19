@@ -526,6 +526,15 @@ async function handleAdmin(request, env, url) {
     const edit = { id, fields };
     if (Array.isArray(b.people)) edit.people = b.people.slice(0, 12).map((x) => (x && typeof x === 'object' ? x : {}));
     payload = { op: 'edit', edit };
+  } else if (op === 'mail') {
+    // 앱에서 손님 확정 메일 보내기·다시 보내기
+    if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
+    if (!hostAllowed(request)) return json({ error: 'forbidden' }, 403);
+    let b;
+    try { b = await request.json(); } catch { return json({ error: 'bad_request' }, 400); }
+    const id = String((b && b.id) || '').toUpperCase();
+    if (!/^FD-\d{6}-[A-Z0-9]{4}$/.test(id)) return json({ error: 'bad_request' }, 400);
+    payload = { op: 'mail', id };
   } else if (op === 'confirm') {
     // 앱에서 결제를 직접 확인하고 확정으로 바꾸기
     if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
