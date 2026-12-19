@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#54C4D0">
+<title>FLARE 예약 관리</title>
+<link rel="manifest" href="/admin/manifest.webmanifest">
+<link rel="icon" href="/img/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<!-- 로그인 -->
+<section id="login" class="login" hidden>
+  <img src="/img/icons/icon-192.png" alt="" width="72" height="72">
+  <h1>FLARE 예약 관리</h1>
+  <form id="loginForm">
+    <label for="pw">비밀번호</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <button type="submit">로그인</button>
+    <p id="loginMsg" class="msg" role="alert"></p>
+  </form>
+</section>
+
+<!-- 앱 -->
+<div id="app" hidden>
+  <header class="bar">
+    <button id="menuBtn" class="icon" aria-label="캘린더 선택">☰</button>
+    <h1 id="title">-</h1>
+    <button id="prevBtn" class="icon" aria-label="이전 달">‹</button>
+    <button id="todayBtn" class="pill">오늘</button>
+    <button id="nextBtn" class="icon" aria-label="다음 달">›</button>
+    <button id="viewBtn" class="pill" aria-label="보기 바꾸기">목록</button>
+  </header>
+  <div id="loading" class="loading" hidden></div>
+  <main>
+    <section id="monthView">
+      <div class="dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+      <div id="grid" class="grid"></div>
+      <div id="dayList" class="daylist"></div>
+    </section>
+    <section id="listView" class="agenda" hidden></section>
+  </main>
+  <button id="reloadBtn" class="fab" aria-label="새로고침">⟳</button>
+</div>
+
+<!-- 캘린더 선택 -->
+<div id="drawer" class="drawer" hidden>
+  <div class="drawer-panel" role="dialog" aria-label="캘린더 선택">
+    <div class="drawer-head"><b>캘린더</b><button id="drawerClose" class="icon" aria-label="닫기">✕</button></div>
+    <div id="calList"></div>
+    <button id="logoutBtn" class="link">로그아웃</button>
+  </div>
+</div>
+
+<!-- 일정 상세 -->
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-panel" role="dialog" aria-label="일정 상세">
+    <div class="sheet-head"><button id="sheetClose" class="icon" aria-label="닫기">✕</button></div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="/admin/admin.js" defer></script>
+</body>
+</html>

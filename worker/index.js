@@ -457,6 +457,96 @@ async function chat(request, env) {
   return json({ error: 'upstream' }, 502);
 }
 
+// ===================== 예약 관리 앱 (/admin, 유님 전용) =====================
+// 비밀번호는 Cloudflare 대시보드 → flaredive → 설정 → 변수 및 비밀에 ADMIN_PASSWORD(비밀)로만 넣습니다.
+// 로그인하면 30일짜리 서명 쿠키를 줍니다. 비밀번호를 바꾸면 모든 기기에서 로그아웃됩니다.
+const ADMIN_DAYS = 30;
+const ADMIN_COOKIE = 'fa';
+const enc = new TextEncoder();
+
+async function hmac(secret, msg) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(msg)));
+  return btoa(String.fromCharCode(...sig)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function sameText(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+async function adminSigned(request, env) {
+  if (!env.ADMIN_PASSWORD) return false;
+  const m = (request.headers.get('cookie') || '').match(new RegExp('(?:^|;\\s*)' + ADMIN_COOKIE + '=(\\d{10,16})\\.([\\w-]{20,64})'));
+  if (!m || +m[1] < Date.now()) return false;
+  return sameText(await hmac(env.ADMIN_PASSWORD, 'admin:' + m[1]), m[2]);
+}
+function adminCookie(value, maxAge) {
+  return `${ADMIN_COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
+}
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+async function handleAdmin(request, env, url) {
+  const op = url.pathname.slice('/api/admin/'.length);
+  if (!env.ADMIN_PASSWORD) return json({ error: 'not_configured' }, 503);
+  if (op === 'login') {
+    if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
+    if (!hostAllowed(request)) return json({ error: 'forbidden' }, 403);
+    if (env.CHAT_LIMITER) {
+      const { success } = await env.CHAT_LIMITER.limit({ key: 'ad:' + (request.headers.get('cf-connecting-ip') || 'unknown') });
+      if (!success) return json({ error: 'rate_limited' }, 429);
+    }
+    let body;
+    try { body = await request.json(); } catch { return json({ error: 'bad_request' }, 400); }
+    const pw = String((body && body.password) || '').slice(0, 200);
+    // 길이가 달라도 같은 시간이 걸리도록 서명값끼리 비교합니다.
+    if (!sameText(await hmac('pw-check', pw), await hmac('pw-check', env.ADMIN_PASSWORD))) return json({ error: 'wrong_password' }, 401);
+    const exp = String(Date.now() + ADMIN_DAYS * 864e5);
+    return json({ ok: true }, 200, { 'set-cookie': adminCookie(exp + '.' + (await hmac(env.ADMIN_PASSWORD, 'admin:' + exp)), ADMIN_DAYS * 86400) });
+  }
+  if (op === 'logout') {
+    if (request.method !== 'POST' || !hostAllowed(request)) return json({ error: 'forbidden' }, 403);
+    return json({ ok: true }, 200, { 'set-cookie': adminCookie('', 0) });
+  }
+  if (!(await adminSigned(request, env))) return json({ error: 'login' }, 401);
+  let payload;
+  if (op === 'note' || op === 'paycheck') {
+    // 앱에서 적는 '우리 기록' 저장과 Square 결제 확인 (같은 사이트에서 온 요청만)
+    if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
+    if (!hostAllowed(request)) return json({ error: 'forbidden' }, 403);
+    let b;
+    try { b = await request.json(); } catch { return json({ error: 'bad_request' }, 400); }
+    const eventId = String((b && b.eventId) || '').slice(0, 300);
+    if (!eventId) return json({ error: 'bad_request' }, 400);
+    if (op === 'paycheck') payload = { op: 'paycheck', eventId };
+    else {
+      const t = (k, n) => String((b && b[k]) ?? '').slice(0, n);
+      payload = { op: 'note', note: { eventId, bookingId: t('bookingId', 20), date: t('date', 10), title: t('title', 200), payWay: t('payWay', 20), amount: t('amount', 40),
+        payLink: t('payLink', 500), messenger: t('messenger', 20), messengerId: t('messengerId', 200), memo: t('memo', 5000) } };
+    }
+  } else if (request.method !== 'GET') return json({ error: 'method' }, 405, { allow: 'GET' });
+  if (payload) {
+    // note·paycheck 는 위에서 정했습니다.
+  } else if (op === 'me') return json({ ok: true });
+  else if (op === 'calendars') payload = { op: 'calendars' };
+  else if (op === 'events') {
+    const from = url.searchParams.get('from') || '', to = url.searchParams.get('to') || '';
+    const cals = (url.searchParams.get('cals') || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 40);
+    if (!DAY_RE.test(from) || !DAY_RE.test(to) || !cals.length) return json({ error: 'bad_request' }, 400);
+    payload = { op: 'events', from, to, cals };
+  } else if (op === 'booking') {
+    const id = (url.searchParams.get('id') || '').toUpperCase();
+    if (!/^FD-\d{6}-[A-Z0-9]{4}$/.test(id)) return json({ error: 'bad_request' }, 400);
+    payload = { op: 'booking', id };
+  } else return json({ error: 'not_found' }, 404);
+  try {
+    const r = await callBooking(env, { action: 'admin', ...payload });
+    return json(r, r.ok ? 200 : r.error === 'not_found' ? 404 : /^bad_/.test(r.error || '') ? 400 : 502);
+  } catch {
+    return json({ ok: false, error: 'upstream' }, 502);
+  }
+}
+
 // 모든 응답에 붙이는 보안 헤더
 const SECURITY = {
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
@@ -519,6 +609,7 @@ export default {
     if (url.pathname === '/api/booking') return handleBooking(request, env);
     if (url.pathname === '/api/handoff') return handleHandoff(request, env);
     if (url.pathname === '/act') return handleAct(url);
+    if (url.pathname.startsWith('/api/admin/')) return handleAdmin(request, env, url);
     if (url.pathname === '/api/chat') {
       if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
       return chat(request, env);
@@ -547,6 +638,11 @@ export default {
     }
     const out = new Response(res.body, res);
     for (const [k, v] of Object.entries(SECURITY)) out.headers.set(k, v);
+    // 예약 관리 앱은 검색에 나오지 않게 하고, 항상 새 파일을 받습니다.
+    if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
+      out.headers.set('x-robots-tag', 'noindex, nofollow');
+      out.headers.set('cache-control', 'no-cache');
+    }
     return out;
   },
 };

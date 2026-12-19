@@ -1,0 +1,16 @@
+{
+  "name": "FLARE 예약 관리",
+  "short_name": "예약 관리",
+  "description": "플레어다이브 예약·캘린더 관리 (유병길 강사 전용)",
+  "lang": "ko",
+  "start_url": "/admin/",
+  "scope": "/admin/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#54C4D0",
+  "icons": [
+    { "src": "/img/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/img/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
