@@ -239,7 +239,8 @@ REDIRECTS = {
     '/scuba/fun-diving': '/tour-fun', '/scuba/padi-courses': '/tour-padi', '/team-tour': '/tour-team',
 }
 # 앞부분이 같으면 이동 (긴 것부터 검사)
-PREFIX = [('/products/', '/tour-fun'), ('/collections/', '/tour-fun'), ('/category/', '/'), ('/wp-admin', '/'), ('/wp-json', '/'),
+PREFIX = [('/en/products/', '/tour-fun'), ('/ja/products/', '/tour-fun'), ('/en/collections/', '/tour-fun'), ('/ja/collections/', '/tour-fun'),
+          ('/products/', '/tour-fun'), ('/collections/', '/tour-fun'), ('/category/', '/'), ('/wp-admin', '/'), ('/wp-json', '/'),
           ('/m_okinawa-', '/'), ('/wp-content/uploads/', '/')]
 # 영어·일본어 페이지는 아직 없어 한국어 페이지로 임시 이동(302). 외국어 페이지를 만들면 바꿉니다.
 LANG_TEMP = {'/en': '/', '/ja': '/', '/ja/home': '/', '/okinawa-fun-diving-en': '/tour-fun', '/okinawa-fun-diving-jp': '/tour-fun',
