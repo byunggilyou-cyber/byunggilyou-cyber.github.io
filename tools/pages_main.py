@@ -65,7 +65,7 @@ AI_BAND=f'''<section class="aib" aria-labelledby="aib-h"><div class="wrap">
   <div class="aib-c"><button type="button" class="btn aib-go" data-chat="">AI 상담 시작하기</button>
   <div class="aib-q"><button type="button" data-chat="이번 달 펀다이빙 공석이 있나요?">이번 달 공석</button><button type="button" data-chat="2명이 케라마 2일, 풀렌탈이면 얼마인가요?">요금 계산</button><button type="button" data-chat="예약은 어떻게 하나요?">예약 방법</button></div></div>
 </div></section>'''
-FIT=[('라이센스가 없는 분','PADI 오픈워터 과정','2일 · ¥65,000 · 수영장과 비치에서 한국어로 진행. 체험다이빙은 진행하지 않습니다.','tour-padi.html'),
+FIT=[('라이센스가 없는 분','PADI 오픈워터 과정','2일 · ¥65,000 · 전 과정 비치에서 한국어로 진행. 체험다이빙은 진행하지 않습니다.','tour-padi.html'),
  ('라이센스가 있는 분','케라마 제도 펀다이빙','보트 3회 · ¥25,000 · 오픈워터 이상, 2명 기준','tour-fun.html'),
  ('프리다이빙 라이센스가 있는 분','프리다이빙 보트 종일','¥23,000 · 4명부터 진행','tour-free.html'),
  ('4명 이상 일행','팀 투어','스쿠버·프리다이빙 맞춤 일정, 본섬 지역 포함 구성','tour-team.html')]
@@ -167,7 +167,7 @@ save('index.html',page('오키나와 스쿠버다이빙 · 한국인 강사 유�
  ld=[ORG_LD,faq_ld([ALLQ[q] for q in FAQ_TOP]),{"@context":"https://schema.org","@type":"WebSite","name":"플레어다이브 오키나와","url":SITE+"/","inLanguage":"ko"}])
 
 # ---------- price
-PADI=[('PADI 오픈워터 다이버','2일','수영장 및 비치','¥65,000',65000),('PADI 어드밴스드 오픈워터 다이버','2일','5회 (1일 보트 승선료 포함)','¥78,000',78000)]  # 12/17 유님: 오픈워터·어드밴스드만 진행  # 다이브마스터는 숨김(12/8 유님)
+PADI=[('PADI 오픈워터 다이버','2일','전 과정 비치','¥65,000',65000),('PADI 어드밴스드 오픈워터 다이버','2일','5회 (1일 보트 승선료 포함)','¥78,000',78000)]  # 12/17 유님: 오픈워터·어드밴스드만 진행  # 다이브마스터는 숨김(12/8 유님)
 padi=''.join(f'<tr><td><b style="color:var(--navy)">{a}</b></td><td class="n">{b}</td><td>{c}</td><td class="y">{y}</td></tr>' for a,b,c,y,v in PADI)
 def _ex(title,rows,total,n,note=''):
     dep=20000*n
