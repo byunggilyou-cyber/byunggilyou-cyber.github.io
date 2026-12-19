@@ -6,4 +6,5 @@ rm -rf _site && mkdir _site
 cp *.html *.css *.js *.json robots.txt _site/
 cp -r img _site/
 cp -r qr-waiver _site/
+cp -r admin _site/
 rm -rf _site/qr-waiver/apps-script _site/qr-waiver/README.md

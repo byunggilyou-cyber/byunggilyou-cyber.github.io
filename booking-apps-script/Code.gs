@@ -12,6 +12,7 @@
  *  5) 예약 확인: 예약번호와 이메일이 둘 다 맞을 때만 상태를 돌려주고, 나중에 입력하기로 한 렌탈 사이즈·숙소를 받습니다.
  *  6) 매일 아침: 렌탈 사이즈·숙소가 비어 있으면 접수 다음 날부터 손님께 입력 요청 메일,
  *     투어 7일 전까지도 비어 있으면 유님께 한 번 알립니다.
+ *  7) 예약 관리 앱(/admin, 유님 전용): 샵 계정의 캘린더 목록·일정과 예약 한 건의 시트 내용을 읽어 줍니다. (읽기만)
  *
  * 홈페이지 서버(Cloudflare Worker)만 이 스크립트를 부를 수 있도록, 요청마다 비밀 값(WORKER_KEY)을 확인합니다.
  * 비밀 값과 Square 열쇠는 코드가 아니라 '프로젝트 설정 → 스크립트 속성'에 넣습니다.
@@ -66,6 +67,7 @@ function doPost(e) {
     if (req.action === 'lookup') return out_(lookup_(req.id, req.email));
     if (req.action === 'update') return out_(update_(req.id, req.email, req.update || {}));
     if (req.action === 'handoff') return out_(handoff_(req.handoff || {}));
+    if (req.action === 'admin') return out_(admin_(req));
     return out_({ ok: false, error: 'bad_action' });
   } catch (err) {
     MailApp.sendEmail(CFG.OWNER_EMAIL, '[예약 양식 오류] ' + String(err).slice(0, 80), String(err && err.stack || err));
@@ -369,6 +371,52 @@ function dailyReminders() {
         '<p><a href="' + link + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">지금 입력하기</a></p>' +
         '<p style="color:#666;font-size:13px">예약번호와 예약 때 쓴 이메일로 들어갑니다. 입력하시면 이 메일은 더 가지 않습니다.</p>') });
   }
+}
+
+// ===================== 예약 관리 앱 (유님 전용, 읽기만) =====================
+// 홈페이지 서버가 유님 로그인을 확인한 뒤에만 부릅니다. 캘린더·시트를 바꾸지 않습니다.
+function admin_(req) {
+  if (req.op === 'calendars') {
+    return { ok: true, calendars: CalendarApp.getAllCalendars().map(function (c) {
+      return { id: c.getId(), name: c.getName(), color: c.getColor(), own: c.isOwnedByMe() };
+    }) };
+  }
+  if (req.op === 'events') {
+    var from = String(req.from || ''), to = String(req.to || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return { ok: false, error: 'bad_range' };
+    var s = new Date(from + 'T00:00:00+09:00'), e = new Date(to + 'T00:00:00+09:00');
+    if (!(e > s) || e - s > 70 * 864e5) return { ok: false, error: 'bad_range' };
+    var list = [];
+    (req.cals || []).slice(0, 40).forEach(function (id) {
+      var cal = null;
+      try { cal = CalendarApp.getCalendarById(String(id)); } catch (x) {}
+      if (!cal) return;
+      cal.getEvents(s, e).forEach(function (ev) {
+        var all = ev.isAllDayEvent();
+        list.push({ cal: String(id), id: ev.getId(), title: ev.getTitle(), all: all,
+          start: all ? fmt_(ev.getAllDayStartDate()) : Utilities.formatDate(ev.getStartTime(), CFG.TZ, "yyyy-MM-dd'T'HH:mm"),
+          end: all ? fmt_(ev.getAllDayEndDate()) : Utilities.formatDate(ev.getEndTime(), CFG.TZ, "yyyy-MM-dd'T'HH:mm"),
+          desc: String(ev.getDescription() || '').slice(0, 4000), loc: String(ev.getLocation() || '') });
+      });
+    });
+    return { ok: true, events: list };
+  }
+  if (req.op === 'booking') {
+    var id = String(req.id || '').trim().toUpperCase();
+    if (!/^FD-\d{6}-[A-Z0-9]{4}$/.test(id)) return { ok: false, error: 'bad_id' };
+    var r = findRow_(id);
+    if (!r) return { ok: false, error: 'not_found' };
+    var o = {};
+    COLS.forEach(function (k) {
+      if (k === '원본') return;
+      var v = r.v[k];
+      if (v instanceof Date) v = Utilities.formatDate(v, CFG.TZ, 'yyyy-MM-dd HH:mm').replace(/ 00:00$/, '');
+      o[k] = v === undefined || v === null ? '' : v;
+    });
+    var ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
+    return { ok: true, booking: o, sheetUrl: ss.getUrl() + '#gid=' + sheet_().getSheetId() + '&range=A' + r.row };
+  }
+  return { ok: false, error: 'bad_action' };
 }
 
 // ===================== 캘린더 =====================

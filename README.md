@@ -15,6 +15,14 @@
 - 공석 질문은 공석 달력 자료(`avail-sample.json`)를 읽습니다. 견본 자료일 때는 카카오톡 확인을 안내합니다.
 - GitHub Pages 미리보기 주소에서는 상담봇 서버가 없어 "준비 중" 안내만 나옵니다.
 
+## 예약 관리 앱 (/admin, 유님 전용)
+
+- 주소: `https://(홈페이지 주소)/admin/` → 휴대폰 크롬 메뉴 ⋮ → **홈 화면에 추가** 하면 앱처럼 열립니다.
+- 화면: `admin/` 폴더(index.html, admin.js, admin.css). 서버: `worker/index.js`의 `/api/admin/...`.
+- 자료는 샵 구글 계정의 캘린더와 '예약 목록' 시트에서 `booking-apps-script/Code.gs`의 `admin_`이 읽어 줍니다. 1단계는 보기만 하고 아무것도 바꾸지 않습니다.
+- 로그인 비밀번호는 Cloudflare 대시보드 → flaredive → 설정 → 변수 및 비밀에 `ADMIN_PASSWORD`(비밀)로만 넣습니다. 바꾸면 모든 기기에서 로그아웃됩니다. 로그인은 30일 유지됩니다.
+- 캘린더는 이름으로 묶습니다: '공석·마감' → 마감·공석, '보트·탱크' → 배 예약, '예약' → 예약, 나머지 → 기타(처음엔 꺼짐).
+
 ## 고치는 방법 (검색·공유 설정 포함)
 
 - 페이지 글은 `tools/` 안의 파이썬 파일에서 만듭니다. 고친 뒤 `python3 tools/build.py` → `python3 tools/bot_knowledge.py` 순서로 실행하고 올립니다.

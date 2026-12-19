@@ -206,8 +206,8 @@ AI_BOTS = ['Googlebot', 'Googlebot-Image', 'Yeti', 'Bingbot', 'Applebot', 'Daumo
 def robots():
     lines = ['# FLARE DIVE robots.txt']
     for b in AI_BOTS:
-        lines += [f'User-agent: {b}', 'Allow: /', 'Disallow: /api/', 'Disallow: /qr-waiver/', '']
-    lines += ['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: /qr-waiver/', '', f'Sitemap: {SITE}/sitemap.xml', '']
+        lines += [f'User-agent: {b}', 'Allow: /', 'Disallow: /api/', 'Disallow: /qr-waiver/', 'Disallow: /admin/', '']
+    lines += ['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: /qr-waiver/', 'Disallow: /admin/', '', f'Sitemap: {SITE}/sitemap.xml', '']
     return '\n'.join(lines)
 
 
