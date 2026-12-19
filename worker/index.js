@@ -392,7 +392,7 @@ async function chat(request, env) {
     { type: 'text', text: `오늘 날짜(오키나와 기준): ${todayJST()}` },
   ];
 
-  let avail = null;
+  let avail = null, booked = false;
   try {
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       const response = await client.messages.create({
@@ -413,7 +413,7 @@ async function chat(request, env) {
           .map((b) => b.text)
           .join('')
           .trim();
-        return json({ reply: text || '답변을 만들지 못했습니다. 카카오톡으로 강사에게 문의해 주십시오.', ...(avail ? { avail } : {}) });
+        return json({ reply: text || '답변을 만들지 못했습니다. 카카오톡으로 강사에게 문의해 주십시오.', ...(avail ? { avail } : {}), ...(booked ? { booked: true } : {}) });
       }
       messages.push({ role: 'assistant', content: response.content });
       const results = [];
@@ -422,6 +422,7 @@ async function chat(request, env) {
           avail = { product: ['fun', 'course', 'free', 'team'].includes(t.input.product) ? t.input.product : 'fun', ym: t.input.start_date.slice(0, 7), date: t.input.start_date === t.input.end_date ? t.input.start_date : '' };
         }
         const out = t.name === 'check_availability' ? await checkAvailability(t.input, env, request) : t.name === 'lookup_booking' ? await lookupBooking(t.input, env) : t.name === 'submit_booking' ? await submitFromChat(t.input, env) : '지원하지 않는 도구입니다.';
+        if (t.name === 'submit_booking' && typeof out === 'string' && out.startsWith('접수 완료')) booked = true;
         results.push({ type: 'tool_result', tool_use_id: t.id, content: out });
       }
       messages.push({ role: 'user', content: results });

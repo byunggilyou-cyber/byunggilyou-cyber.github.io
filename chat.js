@@ -156,6 +156,11 @@
         save();
         var bb = bubble('fc-a', render(res.body.reply));
         if (av) { cal(av); log.scrollTop = bb.offsetTop - 12; }
+        if (window.fdTrack) {
+          if (history.filter(function (m) { return m.role === 'user'; }).length === 1) window.fdTrack('chat_question');
+          if (av) window.fdTrack('chat_availability', { product: av.product });
+          if (res.body.booked) window.fdTrack('chat_booking_submit');
+        }
       } else {
         var key = res.body && res.body.error;
         var msg = key === 'busy' ? ERR.busy : (key === 'not_configured' || res.status === 404 || res.status === 405) ? ERR.not_configured : ERR.other;
@@ -222,13 +227,15 @@
             '<pre></pre><div class="row"><button type="button" class="fc-kakao ho-k">' + KICO + '복사하고 카카오톡 열기</button><button type="button" class="cx ho-x">닫기</button></div>';
           card.querySelector('pre').textContent = text;
           card.querySelector('.ho-x').onclick = function () { card.remove(); };
-          card.querySelector('.ho-k').onclick = function () { openKakao(text); };
+          card.querySelector('.ho-k').onclick = function () { if (window.fdTrack) window.fdTrack('chat_handoff'); openKakao(text); };
           log.scrollTop = log.scrollHeight;
         });
     };
   }
 
+  var opened = false;
   function open() {
+    if (!opened && window.fdTrack) { opened = true; window.fdTrack('chat_open'); }
     root.classList.add('fc-open');
     document.documentElement.classList.add('fc-open');
     if (!log.childNodes.length) paint();
@@ -258,6 +265,7 @@
     document.body.appendChild(root);
     launch = root.querySelector('.fc-launch');
     panel = root.querySelector('.fc-panel');
+    panel.setAttribute('data-clarity-mask', 'true');  // 화면 분석(Clarity)에 대화 내용이 남지 않게 가림
     log = root.querySelector('.fc-log');
     input = root.querySelector('.fc-in');
     send = root.querySelector('.fc-send');
