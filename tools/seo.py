@@ -21,6 +21,9 @@ LINE_ID = '@203zwhso'
 EMAIL = 'padi261547@gmail.com'
 # Google Analytics 4 측정 ID (예: 'G-ABC123XYZ'). 비워 두면 분석 코드를 넣지 않습니다.
 GA4_ID = 'G-LNM2TRGQQ9'  # 기존 flaredive.com과 같은 속성
+CLARITY_ID = ''  # Microsoft Clarity 프로젝트 ID(clarity.microsoft.com → 설정 → 설치). 넣으면 화면 클릭 지도·익명 방문 녹화가 켜짐
+META_PIXEL_ID = '2247650138823977'  # 메타 이벤트 관리자의 픽셀(데이터 세트) ID 숫자. 넣으면 메타 광고 성과 측정이 켜짐
+NO_TRACK_PAGES = ('booking-form.html', 'waiver-form.html')  # 이름·건강 정보를 입력하는 양식에는 Clarity·메타 코드를 넣지 않음
 # Travelpayouts 사이트 확인 코드(Drive). 계정 소유 확인용으로 모든 페이지에 있어야 합니다. 자동 광고 기능은 Travelpayouts 계정 화면에서 끕니다.
 # 비워 두면 넣지 않습니다. 파트너 번호 619730.
 TP_DRIVE = ''  # 12/19 유님: 투어 사진을 누르면 Klook 제휴 페이지로 넘어가는 Drive 자동 광고를 원치 않아 뺌. 다시 넣을 때는 계정에서 자동 광고를 끈 뒤 'https://tp-em.com/NjE5NzMw.js?t=619730'
@@ -150,6 +153,10 @@ def head(fn, title, desc, og_image=None, og_type='website'):
     if GA4_ID:
         t.append(f'<script async src="https://www.googletagmanager.com/gtag/js?id={GA4_ID}"></script>'
                  f"<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','{GA4_ID}');</script>")
+    if CLARITY_ID and fn not in NO_TRACK_PAGES:
+        t.append('<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","'+CLARITY_ID+'");</script>')
+    if META_PIXEL_ID and fn not in NO_TRACK_PAGES:
+        t.append("<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('set','autoConfig',false,'"+META_PIXEL_ID+"');fbq('init','"+META_PIXEL_ID+"');fbq('track','PageView');</script>")
     if TP_DRIVE and fn not in ('booking-form.html', 'waiver-form.html'):  # 개인정보·건강 정보를 입력하는 양식에는 외부 코드를 넣지 않음
         t.append('<script data-noptimize="1" data-cfasync="false" data-no-defer="1">(function(){var s=document.createElement("script");s.async=1;s.src="'+TP_DRIVE+'";document.head.appendChild(s);})();</script>')
     return '\n'.join(t) + '\n'

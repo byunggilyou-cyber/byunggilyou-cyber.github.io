@@ -64,21 +64,25 @@
     var src = root.getAttribute('data-src');
     var product = root.getAttribute('data-product') || 'fun';
     var tabs = root.getAttribute('data-tabs') === '1';
+    var opt = { ym: root.getAttribute('data-ym') || '', sel: root.getAttribute('data-sel') || '', book: root.getAttribute('data-book') === '1' };
     root.innerHTML = '<p class="av-load">空き状況を読み込んでいます。</p>';
-    load(src).then(function (data) { render(root, data, product, tabs); })
+    load(src).then(function (data) { render(root, data, product, tabs, opt); })
       .catch(function () {
         root.innerHTML = '<div class="av-fail"><p>空き状況を読み込めませんでした。LINEで日程をお知らせいただければ、すぐに確認します。</p>' + kakao('LINEで問い合わせる') + '</div>';
       });
   }
 
-  function render(root, data, product, tabs) {
+  var BOOK = { fun: 'kerama', course: 'ow', free: 'free' };
+  function render(root, data, product, tabs, opt) {
+    opt = opt || {};
     var byDate = {};
     (data.days || []).forEach(function (d) { byDate[d.date] = d; });
     var first = data.days && data.days[0] ? data.days[0].date : null;
     var last = data.days && data.days.length ? data.days[data.days.length - 1].date : null;
     if (!first) { root.innerHTML = '<div class="av-fail"><p>空き状況は準備中です。</p>' + kakao('LINEで問い合わせる') + '</div>'; return; }
     var ym = first.slice(0, 7);
-    var sel = null;
+    if (/^\d{4}-\d{2}$/.test(opt.ym || '') && opt.ym >= ym && opt.ym <= last.slice(0, 7)) ym = opt.ym;
+    var sel = byDate[opt.sel] ? opt.sel : null;
 
     root.innerHTML = '';
     var top = el('div', 'av-top');
@@ -101,7 +105,7 @@
     root.appendChild(top);
     var body = el('div', 'av-body'); root.appendChild(body);
     var detail = el('div', 'av-detail'); detail.setAttribute('aria-live', 'polite'); root.appendChild(detail);
-    var foot = el('div', 'av-foot',
+    var foot = opt.book ? el('div', 'av-foot', '<ul class="av-legend"><li><i class="s-open"></i>予約可能</li><li><i class="s-ask"></i>要問い合わせ</li><li><i class="s-closed"></i>満席</li></ul>') : el('div', 'av-foot',
       '<ul class="av-legend"><li><i class="s-open"></i>予約可能</li><li><i class="s-ask"></i>要問い合わせ</li><li><i class="s-closed"></i>満席</li></ul>' +
       '<p class="av-warn">実際の空き状況はカレンダーと異なる場合があります。</p>' +
       '<p>4名以上のチームツアーは、日付に関係なくLINEで日程のご相談を承ります（定休日を除く）。<br>ご予約は予約金のお支払い確認後に確定します。<br>' + fmtUpdated(data.updated) + '</p>');
@@ -152,16 +156,18 @@
         var s = ALL ? merged(byDate[sel]) : byDate[sel][P.key];
         var msg = ALL ? '<p><b>' + fmtDate(sel) + '</b><br>' + mergedText(byDate[sel]) + '</p>'
           : '<p><b>' + fmtDate(sel) + ' · ' + P.name + '</b><br><span class="s s-' + (s === 'one' ? 'open' : s) + '">' + (P.text[s] || SHORT[s]) + '</span></p>';
-        if (s !== 'closed') msg += kakao(s === 'ask' ? 'LINEで問い合わせる' : 'LINEで予約を相談');
+        if (s !== 'closed' && opt.book && BOOK[product]) msg += '<a class="btn av-book" href="booking-form.html?course=' + BOOK[product] + '&date=' + sel + '">' + (+sel.slice(5, 7)) + '월 ' + (+sel.slice(8)) + '일로 예약 양식 작성</a>' + (s === 'ask' ? kakao('카톡으로 먼저 문의') : '');
+        else if (s !== 'closed') msg += kakao(s === 'ask' ? 'LINEで問い合わせる' : 'LINEで予約を相談');
         else msg += '<p class="av-alt">別の日を選ぶか、LINEでご相談ください。</p>';
         detail.innerHTML = msg;
       } else {
-        detail.innerHTML = '<p class="av-hint">日付を押すと詳しいご案内が出ます。</p>';
+        detail.innerHTML = '<p class="av-hint">' + (opt.book ? '日付を押すと、その日で予約フォームを入力できます。' : '日付を押すと詳しいご案内が出ます。') + '</p>';
       }
     }
     draw();
   }
 
+  window.FDAvail = { mount: mount };
   function init() { [].forEach.call(document.querySelectorAll('.avail[data-src]'), mount); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

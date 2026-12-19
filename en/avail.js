@@ -64,21 +64,25 @@
     var src = root.getAttribute('data-src');
     var product = root.getAttribute('data-product') || 'fun';
     var tabs = root.getAttribute('data-tabs') === '1';
+    var opt = { ym: root.getAttribute('data-ym') || '', sel: root.getAttribute('data-sel') || '', book: root.getAttribute('data-book') === '1' };
     root.innerHTML = '<p class="av-load">Loading availability…</p>';
-    load(src).then(function (data) { render(root, data, product, tabs); })
+    load(src).then(function (data) { render(root, data, product, tabs, opt); })
       .catch(function () {
         root.innerHTML = '<div class="av-fail"><p>We could not load availability. Send us your dates on WhatsApp and we will check right away.</p>' + kakao('Contact us on WhatsApp') + '</div>';
       });
   }
 
-  function render(root, data, product, tabs) {
+  var BOOK = { fun: 'kerama', course: 'ow', free: 'free' };
+  function render(root, data, product, tabs, opt) {
+    opt = opt || {};
     var byDate = {};
     (data.days || []).forEach(function (d) { byDate[d.date] = d; });
     var first = data.days && data.days[0] ? data.days[0].date : null;
     var last = data.days && data.days.length ? data.days[data.days.length - 1].date : null;
     if (!first) { root.innerHTML = '<div class="av-fail"><p>Availability is being prepared.</p>' + kakao('Contact us on WhatsApp') + '</div>'; return; }
     var ym = first.slice(0, 7);
-    var sel = null;
+    if (/^\d{4}-\d{2}$/.test(opt.ym || '') && opt.ym >= ym && opt.ym <= last.slice(0, 7)) ym = opt.ym;
+    var sel = byDate[opt.sel] ? opt.sel : null;
 
     root.innerHTML = '';
     var top = el('div', 'av-top');
@@ -101,7 +105,7 @@
     root.appendChild(top);
     var body = el('div', 'av-body'); root.appendChild(body);
     var detail = el('div', 'av-detail'); detail.setAttribute('aria-live', 'polite'); root.appendChild(detail);
-    var foot = el('div', 'av-foot',
+    var foot = opt.book ? el('div', 'av-foot', '<ul class="av-legend"><li><i class="s-open"></i>Available</li><li><i class="s-ask"></i>Ask us</li><li><i class="s-closed"></i>Full</li></ul>') : el('div', 'av-foot',
       '<ul class="av-legend"><li><i class="s-open"></i>Available</li><li><i class="s-ask"></i>Ask us</li><li><i class="s-closed"></i>Full</li></ul>' +
       '<p class="av-warn">Actual availability may differ from the calendar.</p>' +
       '<p>For team tours of 4 or more, ask us about any date on WhatsApp (except days off).<br>Bookings are confirmed once the deposit is paid.<br>' + fmtUpdated(data.updated) + '</p>');
@@ -152,16 +156,18 @@
         var s = ALL ? merged(byDate[sel]) : byDate[sel][P.key];
         var msg = ALL ? '<p><b>' + fmtDate(sel) + '</b><br>' + mergedText(byDate[sel]) + '</p>'
           : '<p><b>' + fmtDate(sel) + ' · ' + P.name + '</b><br><span class="s s-' + (s === 'one' ? 'open' : s) + '">' + (P.text[s] || SHORT[s]) + '</span></p>';
-        if (s !== 'closed') msg += kakao(s === 'ask' ? 'Ask on WhatsApp' : 'Book on WhatsApp');
+        if (s !== 'closed' && opt.book && BOOK[product]) msg += '<a class="btn av-book" href="booking-form.html?course=' + BOOK[product] + '&date=' + sel + '">' + (+sel.slice(5, 7)) + '월 ' + (+sel.slice(8)) + '일로 예약 양식 작성</a>' + (s === 'ask' ? kakao('카톡으로 먼저 문의') : '');
+        else if (s !== 'closed') msg += kakao(s === 'ask' ? 'Ask on WhatsApp' : 'Book on WhatsApp');
         else msg += '<p class="av-alt">Please choose another date or talk to us on WhatsApp.</p>';
         detail.innerHTML = msg;
       } else {
-        detail.innerHTML = '<p class="av-hint">Tap a date for details.</p>';
+        detail.innerHTML = '<p class="av-hint">' + (opt.book ? 'Tap a date to fill in the booking form for that date.' : 'Tap a date for details.') + '</p>';
       }
     }
     draw();
   }
 
+  window.FDAvail = { mount: mount };
   function init() { [].forEach.call(document.querySelectorAll('.avail[data-src]'), mount); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

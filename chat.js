@@ -46,6 +46,12 @@
     '.fc-ho b{font-size:15px;color:var(--navy,#1c244b)}.fc-ho label{font-size:13px;color:#555}.fc-ho input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid #cfd8dc;border-radius:8px}',
     '.fc-ho pre{margin:0;white-space:pre-wrap;font:inherit;font-size:13.5px;background:#f6f8f9;border-radius:8px;padding:8px 10px;max-height:160px;overflow:auto}',
     '.fc-ho .row{display:flex;gap:8px}.fc-ho .row button{flex:1}.fc-ho .cx{background:#fff;border:1px solid #cfd8dc;border-radius:6px;font:inherit;cursor:pointer;min-height:40px}',
+    '.fc-cal{align-self:stretch;background:#fff;border:1px solid var(--line,#e3ecee);border-radius:12px;padding:12px;font-size:14px}',
+    '.fc-cal .av-tabs{gap:4px;margin-bottom:8px}.fc-cal .av-tab{padding:5px 10px;font-size:12.5px}.fc-cal .av-month{font-size:16px}.fc-cal .av-arrow{width:34px;height:34px;font-size:19px}',
+    '.fc-cal .av-day{min-height:40px;border-radius:6px}.fc-cal .av-day .d{font-size:13.5px}.fc-cal .av-day .t{font-size:10px}.fc-cal .av-grid{gap:3px}',
+    '.fc-cal .av-detail{margin-top:8px;font-size:13.5px;line-height:1.6}.fc-cal .av-detail .btn{display:flex;width:100%;justify-content:center;margin-top:8px;min-height:42px;font-size:14px}',
+    '.fc-cal .av-book{background:var(--teal-d,#17808c);color:#fff;border-radius:8px;font-weight:700;text-decoration:none;align-items:center}',
+    '.fc-cal .av-foot{margin-top:6px}.fc-cal .av-legend{font-size:12px}.fc-cal .av-team .btn{display:flex;justify-content:center;margin-top:8px}',
     '.fc-toast{position:absolute;left:12px;right:12px;bottom:118px;padding:10px 12px;border-radius:8px;background:rgba(28,36,75,.94);color:#fff;font-size:13.5px;text-align:center}',
     '@media(max-width:760px){.fc-launch{right:12px;bottom:calc(78px + env(safe-area-inset-bottom));height:44px;padding:0 14px 0 10px;font-size:13.5px;gap:6px}.fc-launch svg{width:20px;height:20px}',
     '.fc-panel{inset:0;width:auto;height:auto;border:0;border-radius:0;padding-bottom:env(safe-area-inset-bottom)}.fc-open{overflow:hidden}}',
@@ -84,6 +90,22 @@
     log.scrollTop = log.scrollHeight;
     return d;
   }
+  // 공석 질문 답변 아래에 예약하기 페이지와 같은 달력을 붙입니다(날짜를 누르면 예약 양식).
+  var availReady = null;
+  function needAvail() {
+    if (window.FDAvail) return Promise.resolve();
+    if (!availReady) availReady = new Promise(function (ok, no) { var s = document.createElement('script'); s.src = '/avail.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+    return availReady;
+  }
+  function cal(av) {
+    var d = document.createElement('div');
+    d.className = 'fc-cal avail';
+    d.setAttribute('data-product', av.product); d.setAttribute('data-tabs', '1'); d.setAttribute('data-book', '1');
+    d.setAttribute('data-ym', av.ym); if (av.date) d.setAttribute('data-sel', av.date);
+    log.appendChild(d);
+    needAvail().then(function () { d.setAttribute('data-src', '/api/avail'); window.FDAvail.mount(d); })
+      .catch(function () { d.innerHTML = '<a href="/booking#avail">공석 달력 보기</a>'; });
+  }
   function chips() {
     var wrap = document.createElement('div');
     wrap.className = 'fc-chips';
@@ -99,7 +121,7 @@
     log.innerHTML = '';
     bubble('fc-a', esc(HELLO));
     if (!history.length) chips();
-    history.forEach(function (m) { bubble(m.role === 'user' ? 'fc-u' : 'fc-a', m.role === 'user' ? esc(m.content) : render(m.content)); });
+    history.forEach(function (m) { bubble(m.role === 'user' ? 'fc-u' : 'fc-a', m.role === 'user' ? esc(m.content) : render(m.content)); if (m.avail) cal(m.avail); });
   }
 
   function ask(q) {
@@ -129,9 +151,16 @@
     }).then(function (res) {
       typing.remove();
       if (res.status === 200 && res.body.reply) {
-        history.push({ role: 'assistant', content: res.body.reply });
+        var av = res.body.avail && /^(fun|course|free|team)$/.test(res.body.avail.product) && /^\d{4}-\d{2}$/.test(res.body.avail.ym) ? res.body.avail : null;
+        history.push(av ? { role: 'assistant', content: res.body.reply, avail: av } : { role: 'assistant', content: res.body.reply });
         save();
-        bubble('fc-a', render(res.body.reply));
+        var bb = bubble('fc-a', render(res.body.reply));
+        if (av) { cal(av); log.scrollTop = bb.offsetTop - 12; }
+        if (window.fdTrack) {
+          if (history.filter(function (m) { return m.role === 'user'; }).length === 1) window.fdTrack('chat_question');
+          if (av) window.fdTrack('chat_availability', { product: av.product });
+          if (res.body.booked) window.fdTrack('chat_booking_submit');
+        }
       } else {
         var key = res.body && res.body.error;
         var msg = key === 'busy' ? ERR.busy : (key === 'not_configured' || res.status === 404 || res.status === 405) ? ERR.not_configured : ERR.other;
@@ -198,13 +227,15 @@
             '<pre></pre><div class="row"><button type="button" class="fc-kakao ho-k">' + KICO + '복사하고 카카오톡 열기</button><button type="button" class="cx ho-x">닫기</button></div>';
           card.querySelector('pre').textContent = text;
           card.querySelector('.ho-x').onclick = function () { card.remove(); };
-          card.querySelector('.ho-k').onclick = function () { openKakao(text); };
+          card.querySelector('.ho-k').onclick = function () { if (window.fdTrack) window.fdTrack('chat_handoff'); openKakao(text); };
           log.scrollTop = log.scrollHeight;
         });
     };
   }
 
+  var opened = false;
   function open() {
+    if (!opened && window.fdTrack) { opened = true; window.fdTrack('chat_open'); }
     root.classList.add('fc-open');
     document.documentElement.classList.add('fc-open');
     if (!log.childNodes.length) paint();
@@ -234,6 +265,7 @@
     document.body.appendChild(root);
     launch = root.querySelector('.fc-launch');
     panel = root.querySelector('.fc-panel');
+    panel.setAttribute('data-clarity-mask', 'true');  // 화면 분석(Clarity)에 대화 내용이 남지 않게 가림
     log = root.querySelector('.fc-log');
     input = root.querySelector('.fc-in');
     send = root.querySelector('.fc-send');
