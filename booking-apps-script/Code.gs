@@ -958,9 +958,10 @@ function fixConfirmedColors() {
   var sh = sheet_(), data = sh.getDataRange().getValues(), head = data[0], n = 0;
   for (var i = 1; i < data.length; i++) {
     var v = rowObj_(head, data[i]);
-    if (v['상태'] !== '확정') continue;
-    var ev = getEvent_(v); if (!ev) continue;
-    if (String(ev.getColor()) === String(CalendarApp.EventColor.YELLOW) && clearColor_(ev)) n++;
+    if (String(v['상태']).trim() !== '확정') continue;
+    var ev = getEvent_(v);
+    Logger.log(v['예약번호'] + ' ' + v['대표자'] + ' 일정 ' + (ev ? '있음, 색 ' + ev.getColor() : '없음'));
+    if (ev && String(ev.getColor()) && clearColor_(ev)) n++;
   }
   Logger.log('원래 색으로 되돌린 일정: ' + n + '건');
 }
