@@ -22,7 +22,7 @@ EMAIL = 'padi261547@gmail.com'
 # Google Analytics 4 측정 ID (예: 'G-ABC123XYZ'). 비워 두면 분석 코드를 넣지 않습니다.
 GA4_ID = 'G-LNM2TRGQQ9'  # 기존 flaredive.com과 같은 속성
 CLARITY_ID = ''  # Microsoft Clarity 프로젝트 ID(clarity.microsoft.com → 설정 → 설치). 넣으면 화면 클릭 지도·익명 방문 녹화가 켜짐
-META_PIXEL_ID = ''  # 메타 이벤트 관리자의 픽셀(데이터 세트) ID 숫자. 넣으면 메타 광고 성과 측정이 켜짐
+META_PIXEL_ID = '2247650138823977'  # 메타 이벤트 관리자의 픽셀(데이터 세트) ID 숫자. 넣으면 메타 광고 성과 측정이 켜짐
 NO_TRACK_PAGES = ('booking-form.html', 'waiver-form.html')  # 이름·건강 정보를 입력하는 양식에는 Clarity·메타 코드를 넣지 않음
 # Travelpayouts 사이트 확인 코드(Drive). 계정 소유 확인용으로 모든 페이지에 있어야 합니다. 자동 광고 기능은 Travelpayouts 계정 화면에서 끕니다.
 # 비워 두면 넣지 않습니다. 파트너 번호 619730.
