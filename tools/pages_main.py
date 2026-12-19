@@ -190,11 +190,10 @@ pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이
     <li>프라이빗 가이드를 원하시면 그룹당 ¥10,000이 추가됩니다.</li>
   </ul>
 </div></section>
-<section class="band plan" id="examples"><div class="wrap">
-  <h2>총액 예시</h2>
-  <p class="note">자주 받는 예약 3가지를 계산해 두었습니다. 예약금(1인 ¥20,000)은 총액에 포함되며, 나머지 잔금은 다이빙을 마친 뒤 정산합니다.</p>
-  <div class="exg">{EXAMPLES}</div>
-  <p class="note">다른 조합은 <a href="booking.html#plan" style="color:var(--teal-d)">예상 요금 계산</a>에서 바로 계산하실 수 있습니다.</p>
+<section class="band" id="calc"><div class="wrap">
+  <h2>요금 계산기</h2>
+  <p class="note">코스, 인원, 일수, 렌탈을 고르면 총액과 예약금을 바로 계산합니다.</p>
+  <p style="margin-top:12px"><a class="btn" href="booking.html#plan">요금 계산하기</a></p>
 </div></section>
 <section class="band plan" id="padi"><div class="wrap">
   <h2>PADI 강습</h2>
@@ -217,7 +216,7 @@ pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이
       <tr><td><b style="color:var(--navy)">기본 렌탈</b> <span class="c" style="display:block">BC, 호흡기, 슈트, 스노클, 마스크, 부츠, 핀</span></td><td class="y">¥4,000 <span class="s" style="text-align:right">2일차부터 ¥3,000</span></td></tr>
     </tbody></table></div>
     <ul class="note" style="padding-left:18px;display:grid;gap:4px">
-      <li>겨울에는 보트코트와 추가 웻슈트를 무료로 제공합니다.</li>
+      <li>겨울에는 방풍 자켓(보트코트)을 원하시는 분께 무료로 빌려 드립니다. 수량이 한정되어 있으니 미리 연락해 주십시오. 5mm 웻슈트는 유료 렌탈입니다.</li>
       <li>도수 마스크(¥1,000)도 준비되어 있지만 사람에 따라 맞지 않을 수 있습니다. 가급적 일회용 콘택트렌즈를 준비해 오시길 권합니다.</li>
       <li>웻슈트는 몸무게 110kg까지 맞는 사이즈가 있으며, 그 이상은 개인 슈트를 준비해 주십시오. 두께는 수온 26℃ 이상인 여름 3mm, 그 외 시기 5mm입니다.</li>
       <li>렌탈 추가·변경은 투어 전날 정오(12:00)까지 알려 주십시오. 당일에는 픽업 후 바로 항구로 갑니다.</li>
