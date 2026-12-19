@@ -22,6 +22,11 @@ LANGS = {
     'ja': {'locale': 'ja_JP', 'contact': seo.LINE_URL, 'contact_cls': 'ln', 'site_name': 'FLARE DIVE 沖縄'},
 }
 SKIP = {'column.html', 'column-kerama.html'}
+
+
+def skipped(fn):
+    return fn in SKIP or fn.startswith('column')  # 칼럼은 번역하지 않음
+
 LABEL = {'ko': '한국어', 'en': 'English', 'ja': '日本語'}
 ICON_WA = ('<svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>')
 ICON_LINE = '<svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 4 3.5 7.3 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5 1.1-.5 5.9-3.5 8-5.9C21.4 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>'
@@ -40,13 +45,15 @@ def lang_path(lang, fn):
 
 
 def switcher(fn, cur):
-    links = ''.join(f'<a href="{lang_path(l, fn)}" hreflang="{l}" lang="{l}"' + (' aria-current="true"' if l == cur else '') + f'>{LABEL[l]}</a>'
+    # 칼럼처럼 번역하지 않는 페이지는 그 언어의 첫 화면으로
+    to = lambda l: lang_path(l, fn) if l == cur or not skipped(fn) else lang_path(l, 'index.html')
+    links = ''.join(f'<a href="{to(l)}" hreflang="{l}" lang="{l}"' + (' aria-current="true"' if l == cur else '') + f'>{LABEL[l]}</a>'
                     for l in ['ko'] + list(LANGS))
     return f'<div class="lsw" aria-label="Language">{links}</div>'
 
 
 def alternates(fn):
-    if fn in SKIP or fn in seo.NOINDEX_ALWAYS or fn == '404.html':
+    if skipped(fn) or fn in seo.NOINDEX_ALWAYS or fn == '404.html':
         return ''
     t = [f'<link rel="alternate" hreflang="ko" href="{seo.SITE}{lang_path("ko", fn)}">']
     t += [f'<link rel="alternate" hreflang="{l}" href="{seo.SITE}{lang_path(l, fn)}">' for l in LANGS]
@@ -66,7 +73,7 @@ def localize(html, fn, lang, conf):
     def href(m):
         attr, p, frag = m.group(1), m.group(2), m.group(3) or ''
         f = pages.get(p)
-        if f is None or f in SKIP:
+        if f is None or skipped(f):
             return m.group(0)
         return f'{attr}="{lang_path(lang, f)}{frag}"'
     html = re.sub(r'(href)="(/[a-z0-9-]*)(#[^"]*)?"', href, html)
@@ -74,7 +81,7 @@ def localize(html, fn, lang, conf):
     def absu(m):
         p, frag = m.group(2), m.group(3) or ''
         f = pages.get(p)
-        if f is None or f in SKIP:
+        if f is None or skipped(f):
             return m.group(0)
         return f'{m.group(1)}{seo.SITE}{lang_path(lang, f)}{frag}"'
     html = re.sub(r'(<link rel="canonical" href="|<meta property="og:url" content="|"(?:item|url)": ")' + re.escape(seo.SITE) + r'(/[a-z0-9-]*)(#[^"]*)?"', absu, html)
@@ -135,7 +142,7 @@ def localize_js(lang, conf, table):
 
 def main(saved):
     """saved: build.py가 만든 파일 목록."""
-    files = [f for f in saved if f in seo.PAGES and f not in SKIP]
+    files = [f for f in saved if f in seo.PAGES and not skipped(f)]
     # 한국어 페이지에도 언어 버튼과 hreflang
     for f in saved:
         p = os.path.join(ROOT, f)

@@ -274,6 +274,7 @@ footer .cbtns a{margin:0}
 .inc{font-size:14px;color:#444;margin-top:8px;display:grid;grid-template-columns:40px minmax(0,1fr)}
 .inc b{color:var(--navy)}
 html:not([lang=ko]) .inc{grid-template-columns:96px minmax(0,1fr)}
+html[lang=ja] body{word-break:normal;line-break:strict;overflow-wrap:anywhere;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo","Noto Sans JP","Noto Sans KR",sans-serif}
 html[lang=en] .prod .sp::after{content:"More photos"}html[lang=ja] .prod .sp::after{content:"写真をもっと見る"}
 .pbox .cta-row{margin-top:16px}.pbox .cta-row .btn{width:100%}
 .pbox .links{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px;font-size:14px}

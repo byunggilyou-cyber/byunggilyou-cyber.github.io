@@ -169,6 +169,7 @@ css+='''
 .inc{font-size:14px;color:#444;margin-top:8px;display:grid;grid-template-columns:40px minmax(0,1fr)}
 .inc b{color:var(--navy)}
 html:not([lang=ko]) .inc{grid-template-columns:96px minmax(0,1fr)}
+html[lang=ja] body{word-break:normal;line-break:strict;overflow-wrap:anywhere;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo","Noto Sans JP","Noto Sans KR",sans-serif}
 html[lang=en] .prod .sp::after{content:"More photos"}html[lang=ja] .prod .sp::after{content:"写真をもっと見る"}
 .pbox .cta-row{margin-top:16px}.pbox .cta-row .btn{width:100%}
 .pbox .links{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px;font-size:14px}
@@ -485,7 +486,7 @@ for f in PAGES:
         changed=subprocess.run(['git','diff','--quiet','HEAD','--',f],cwd=OUT).returncode!=0
         mods.append((f,seo.TODAY if (changed or not r) else r))
 mods+=[(SITE+build_lang.lang_path(l,f),d) for l,fs in LANG_FILES.items() for f,d in list(mods) if f in fs]
-rss_items=[(c[0],c[1],c[2],UPDATED) for c in LIVE]+[('tour-fun.html',*SAVED['tour-fun.html'],'2026-12-15'),('tour-padi.html',*SAVED['tour-padi.html'],'2026-12-15'),('faq.html',*SAVED['faq.html'],'2026-12-15')]
+rss_items=[(c[0],c[1],c[2],c[6]) for c in LIVE]+[('tour-fun.html',*SAVED['tour-fun.html'],'2026-12-15'),('tour-padi.html',*SAVED['tour-padi.html'],'2026-12-15'),('faq.html',*SAVED['faq.html'],'2026-12-15')]
 U=lambda f:SITE+PAGES[f][0]
 llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가이드)
 
@@ -526,7 +527,7 @@ llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가�
 
 ## 장비 렌탈
 - 풀렌탈 5,000엔(2일차부터 3,500엔), 기본 렌탈 4,000엔(2일차부터 3,000엔), 도수 마스크 1,000엔
-- 겨울에는 보트코트와 추가 웻슈트 무료
+- 겨울에는 보트코트와 5mm 웻슈트 무료
 
 ## 예약·결제·환불
 - 예약 순서: 공석 확인 → 예약 양식 → 예약금 결제 → 확정. 전날·당일 예약 불가
@@ -552,8 +553,8 @@ llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가�
 - [자주 묻는 질문]({U('faq.html')})
 - [환불 정책]({U('refund.html')})
 - [다이버 건강 체크리스트]({U('health.html')})
-- [케라마 제도 다이빙 가이드]({U('column-kerama.html')})
-- [사업자 정보·개인정보]({U('legal.html')})
+- [칼럼 목록]({U('column.html')})
+'''+''.join(f"- [{c[1]}]({U(c[0])})\n" for c in LIVE)+f'''- [사업자 정보·개인정보]({U('legal.html')})
 '''
 seo.REDIRECTS['/wp-content/uploads/2025/03/10346K-다이버-메디컬-양식-Diver-Medical-1.pdf']=PDF if PDF.startswith('http') else '/'+PDF
 open(OUT+'worker/site-files.js','w').write(seo.worker_module(mods,rss_items,llms))

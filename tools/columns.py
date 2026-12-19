@@ -6,26 +6,29 @@ AUTHOR='<aside class="author"><img src="img/okinawa-dive-instructor-you-byunggil
 def cta(detail_href,detail_label):
     return f'<div class="acta colcta"><p><b>이 글을 쓴 유병길 강사와 함께하는 팀이 안내합니다</b><br>PADI IDC Staff Instructor #261547. 날짜와 인원, 다이빙 레벨을 알려 주시면 맞는 일정을 안내해 드립니다.</p><div class="cta-row" style="margin-top:12px"><a class="btn sub" href="{detail_href}">{detail_label}</a><a class="btn sub" href="booking.html#avail">공석 달력 확인</a><a class="btn sub" href="booking.html#plan">예상 요금 계산</a><a class="btn kakao" href="{K}">{ICON_KAKAO}카카오톡 문의</a></div></div>'
 
-# (파일, 제목, 요약, 분류, 태그, 사진, 공개 순서) — 하루에 한 편씩 공개. 공개 순서 1 = 사이트 오픈 첫날
-COLS=[
- ('column-kerama.html','케라마 제도 다이빙 가이드','처음 가는 분이 알아야 할 위치, 레벨, 하루 일정, 요금','지역 가이드',['케라마 다이빙','오키나와 펀다이빙','바다거북'],'kerama1',1),
- ('#','오키나와 스쿠버다이빙 가격, 무엇이 포함되는가','지역별 요금과 포함사항, 렌탈, 예약금','요금·예약',['오키나와 스쿠버다이빙 가격','장비 렌탈'],'kerama2',2),
- ('#','오키나와 다이빙 포인트 지역별 비교','케라마·만자·나키진·모토부·에몬즈·헤도의 성격과 레벨','지역 가이드',['오키나와 다이빙 포인트','만자','나키진·모토부'],'manza1',3),
- ('#','오랜만에 다이빙하는 분을 위한 안내','마지막 다이빙 후 공백이 길 때 준비할 것','처음·다시 시작',['블랭크 다이버','오키나와 펀다이빙'],'motobu1',4),
- ('#','오키나와에서 PADI 오픈워터 자격증 따기','2일 과정, 수영장·비치 교육, 한국어 진행','PADI 강습',['PADI 자격증','오픈워터'],'nakijin1',5),
- ('#','난파선 에몬즈 다이빙','수심 35m 제2차 세계대전 구축함, 참가 조건','지역 가이드',['에몬즈','난파선 다이빙','상급자'],'emmons1',6),
- ('#','헤도 다이빙: 본섬 최북단 종유동굴','에어돔과 드리프트 다이빙, 참가 조건','지역 가이드',['헤도','동굴 다이빙','상급자'],'hedo1',7),
- ('#','오키나와 겨울 다이빙','겨울 바다와 방한 장비, 준비물','시즌',['오키나와 겨울 다이빙','준비물'],'manza2',8),
- ('#','렌터카 없이 오키나와 다이빙 2박 3일','나하 국제거리 숙소 기준 픽업 다이빙과 이동 동선','요금·예약',['오키나와 뚜벅이 다이빙','나하 픽업'],'kerama3',9),
- ('#','비 오는 날·태풍 시즌 오키나와 다이빙','출항 기준, 취소와 환불, 예약 대처법','시즌',['오키나와 태풍 다이빙','우천 다이빙'],'manza3',10),
-]
+# (파일, 제목, 요약, 분류, 태그, 사진, 공개일) — 하루에 한 편씩 공개.
+# 케라마 칼럼은 이 파일 아래쪽에 직접 쓰여 있고, 나머지 칼럼은 tools/columns/*.py 에 한 편씩 있습니다.
+# 각 칼럼 파일의 date(공개일)가 오늘(일본 시간) 이후면 아직 공개하지 않습니다(목록·사이트맵·RSS에서도 빠짐).
+import glob, datetime as _dt
+TODAY_JST=_dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9))).date().isoformat()
+COLFILES=[]
+for _f in sorted(glob.glob(S+'columns/*.py')):
+    _g={}
+    exec(open(_f).read(),_g)
+    COLFILES.append(_g['COL'])
+NEWCOLS=[c for c in COLFILES if c['date']<=TODAY_JST]
+COLS=[('column-kerama.html','케라마 제도 다이빙 가이드','처음 가는 분이 알아야 할 위치, 레벨, 하루 일정, 요금','지역 가이드',['케라마 다이빙','오키나와 펀다이빙','바다거북'],'kerama1',UPDATED)]
+COLS+=[(c['slug']+'.html',c['short'],c['summary'],c['cat'],c['tags'],c['thumb'],c['date']) for c in NEWCOLS]
+COLS.sort(key=lambda c:c[6],reverse=True)  # 최신 글이 위로
+for c in NEWCOLS:
+    PAGES[c['slug']+'.html']=('/'+c['slug'],c['short'],'column.html')
 from collections import Counter
 LIVE=[c for c in COLS if c[0]!='#']  # 본문이 완성된 글만 목록·사이트맵·RSS에 올림
 cats=Counter(c[3] for c in LIVE); tags=Counter(t for c in LIVE for t in c[4])
 def crow(h,t,d,cat,tg,ph,n):
     live=h!='#'
     tl=''.join(f'<span>#{x}</span>' for x in tg)
-    inner=f'<img src="img/spots/{sp(ph)}" alt="{t} 칼럼 대표 사진" width="612" height="409" loading="lazy"><div><span class="kw">{cat}</span><h2>{t}</h2><p>{d}</p><p class="tags">{tl}</p></div>'
+    inner=f'<img src="{ph if ph.startswith("img/") else "img/spots/"+sp(ph)}" alt="{t} 칼럼 대표 사진" width="612" height="409" loading="lazy"><div><span class="kw">{cat}</span><h2>{t}</h2><p>{d}</p><p class="tags">{tl}</p></div>'
     return f'<li class="crow"><a href="{h}">{inner}</a></li>'
 rows=''.join(crow(*c) for c in LIVE)
 side=('<aside class="cside" aria-label="글 분류와 태그"><h2>분류</h2><ul class="clist"><li><a href="column.html" aria-current="page">전체 <span>'+str(len(LIVE))+'</span></a></li>'
@@ -42,7 +45,7 @@ KFAQ=[
  ('바다거북을 꼭 볼 수 있습니까?','케라마 제도는 바다거북을 볼 확률이 높은 지역이며, 리퀘스트가 있으면 가능성이 높은 포인트를 우선 고릅니다. 다만 야생동물이므로 100% 보장할 수는 없습니다.'),
  ('보트에서 샤워와 환복이 가능합니까?','케라마 다이빙 보트에는 화장실, 민물 샤워, 탈의 공간, 개인 짐 보관 장소, 식수가 있고, 겨울에는 컵라면용 뜨거운 물도 준비되어 있습니다. 사용한 물이 바다로 흘러가므로 샴푸류는 쓸 수 없습니다. 개인 짐의 분실·도난은 책임질 수 없으니 귀중품은 각자 잘 챙겨 주십시오.'),
  ('멀미가 걱정됩니다.','나하 항구에서 케라마까지 보트로 약 1시간 이동합니다. 멀미가 걱정되시면 멀미약을 미리 준비해 주십시오. 다이빙 샵은 의약품을 판매할 수 없습니다.'),
- ('겨울에도 케라마 다이빙이 가능합니까?','연중 다이빙이 가능합니다. 수온과 기온이 낮아지는 겨울에는 보트코트와 추가 웻슈트를 무료로 제공합니다.'),
+ ('겨울에도 케라마 다이빙이 가능합니까?','연중 다이빙이 가능합니다. 수온과 기온이 낮아지는 겨울에는 보트코트와 5mm 웻슈트를 무료로 제공합니다.'),
 ]
 kfaq_html=''.join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q,a in KFAQ)
 kprice=[p for p in PRICES if p[0]=='케라마 제도'][0]
@@ -144,3 +147,42 @@ ALD=json.dumps([
  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in KFAQ]}
 ],ensure_ascii=False)
 save('column-kerama.html',page('케라마 제도 다이빙 가이드 · 레벨, 일정, 요금 - 플레어다이브','케라마 제도 보트 다이빙 안내. 나하에서 보트로 약 1시간, 오픈워터 이상 참가, 보트 3회 25,000엔(나하 숙소 픽업 포함). 하루 일정과 준비물, 자주 묻는 질문.',art,'칼럼','',f'<script type="application/ld+json">{ALD}</script>\n'),og_type='article')
+
+# ---------- tools/columns/*.py 칼럼을 같은 틀로 만듭니다 (케라마 칼럼과 같은 구성)
+def render_col(C):
+    fn=C['slug']+'.html'
+    live_rel=[(h,t) for h,t in C.get('related',[]) if not h.startswith('column-') or h in PAGES]
+    au=AUTHOR.replace('최종 수정 '+MODIFIED,'최종 수정 '+C.get('modified',C['date']))
+    toc=''.join(f'<li><a href="#{i}">{h}</a></li>' for i,h,_ in C['sections'])+('<li><a href="#faq">자주 묻는 질문</a></li>' if C.get('faq') else '')
+    body=''
+    for n,(i,h,html) in enumerate(C['sections']):
+        body+=f'<h2 id="{i}">{h}</h2>\n{html}\n'
+        if n==C.get('cta_after',1): body+=cta(*C['cta'])+'\n'
+    faq=''.join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q,a in C.get('faq',[]))
+    tags=''.join(f'<span>#{t}</span>' for t in C.get('keywords',C['tags']))
+    rel=''.join(f'<li><a href="{h}">{t}</a></li>' for h,t in live_rel)
+    glance=''.join(f'<dt>{a}</dt><dd>{b}</dd>' for a,b in C['glance'])
+    art=f'''<nav class="crumb wrap" aria-label="현재 위치"><a href="index.html">홈</a> › <a href="column.html">칼럼</a> › <span>{C['short']}</span></nav>
+<article class="art wrap">
+<header>
+  <p class="kw"><a href="column.html">{C['cat']}</a> · {C['tags'][0]}</p>
+  <h1>{C['h1']}</h1>
+  <p class="lead">{C['lead']}</p>
+  {au}
+</header>
+<section class="sumbox" aria-label="핵심 정보"><h2>한눈에 보기</h2><dl>{glance}</dl></section>
+<nav class="toc" aria-label="목차"><b>목차</b><ol>{toc}</ol></nav>
+{body}
+{'<h2 id="faq">자주 묻는 질문</h2>'+faq+'<p style="margin-top:12px"><a href="faq.html" style="color:var(--teal-d);font-weight:500">전체 FAQ 보기</a></p>' if faq else ''}
+{cta(*C.get('cta2',C['cta']))}
+<section class="rel" aria-label="관련 칼럼과 검색어"><h2>함께 읽으면 좋은 글</h2><ul class="rlist">{rel}</ul><p class="tags">{tags}</p></section>
+</article>'''
+    img=C.get('og') or C['thumb']
+    ld=[{"@context":"https://schema.org","@type":"Article","headline":C['h1'],"description":C['desc'],"inLanguage":"ko","datePublished":C['date'],"dateModified":C.get('modified',C['date']),
+      "author":{"@type":"Person","name":"유병길","jobTitle":"PADI IDC Staff Instructor","identifier":"PADI #261547","url":"https://flaredive.com/about"},
+      "publisher":{"@type":"Organization","name":"FLARE DIVE 플레어다이브","url":"https://flaredive.com/"},
+      "mainEntityOfPage":"https://flaredive.com/"+C['slug'],"image":"https://flaredive.com/"+img,"keywords":", ".join(C.get('keywords',C['tags']))}]
+    if C.get('faq'):
+        ld.append({"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":re.sub('<[^>]+>','',a)}} for q,a in C['faq']]})
+    save(fn,page(C['title'],C['desc'],art,'칼럼','',f'<script type="application/ld+json">{json.dumps(ld,ensure_ascii=False)}</script>\n'),og_type='article')
+for _c in NEWCOLS: render_col(_c)
