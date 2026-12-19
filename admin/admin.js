@@ -1,6 +1,6 @@
 // FLARE 예약 관리 앱 (유님 전용)
 // 자료는 샵 구글 계정의 캘린더·예약 시트에서 홈페이지 서버(/api/admin/...)를 거쳐 읽습니다.
-// 캘린더는 바꾸지 않습니다. '우리 기록'(예약금·결제 링크·연락 메신저·메모)만 예약 시트의 '관리 기록' 탭에 저장합니다.
+// '우리 기록'(예약금·결제 링크·연락 메신저·메모)은 예약 시트의 '관리 기록' 탭에, 예약 내용을 고치면 예약 시트와 캘린더 일정에 함께 저장합니다.
 'use strict';
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -37,6 +37,15 @@
   let sel = today();
   let cur = { y: parse(sel).getFullYear(), m: parse(sel).getMonth() };
   const cache = new Map(); // 'YYYY-MM' → { at, events }
+  const pending = new Map(); // 받는 중인 달
+  // 휴대폰에 저장해 둔 달력 자료 (앱을 열자마자 먼저 보여 주고, 그다음 새로 받습니다)
+  const stored = (key) => { if (!cache.has(key)) { const v = LS.get('ev.' + key, null); if (v && Array.isArray(v.events)) cache.set(key, { at: 0, events: v.events }); } return cache.get(key); };
+  const store = (key, events) => {
+    LS.set('ev.' + key, { events });
+    const keys = LS.get('evkeys', []).filter((k) => k !== key); keys.unshift(key);
+    for (const k of keys.slice(4)) { try { localStorage.removeItem('fa.ev.' + k); } catch { /* 없음 */ } }
+    LS.set('evkeys', keys.slice(0, 4));
+  };
   let loadingCount = 0;
 
   // ---------- 서버 ----------
@@ -84,6 +93,8 @@
   });
 
   async function start() {
+    // 전에 본 적이 있으면 저장해 둔 달력을 바로 보여 주고, 로그인 확인·새 자료 받기는 그 뒤에 합니다.
+    if (cals.length) { $('login').hidden = true; $('app').hidden = false; stored(monthKey(cur.y, cur.m)); render(); loadMonth(true); }
     try { await api('me'); } catch (err) {
       if (err.code === 'login') return;
       if (err.code === 'not_configured') return showLogin('비밀번호가 아직 설정되지 않았습니다. Cloudflare에 ADMIN_PASSWORD를 넣어 주십시오.');
@@ -91,13 +102,15 @@
     }
     $('login').hidden = true; $('app').hidden = false;
     render();
-    loadCalendars();
+    await loadCalendars();
+    if (!cache.get(monthKey(cur.y, cur.m)) || !cache.get(monthKey(cur.y, cur.m)).at) loadMonth(true);
   }
 
   // ---------- 캘린더 목록 ----------
   async function loadCalendars() {
     busy(1);
     try {
+      const before = cals.map((c) => c.id);
       const j = await api('calendars');
       cals = j.calendars || [];
       LS.set('cals', cals);
@@ -106,8 +119,8 @@
         LS.set('on', [...on]); chosen = true;
       }
       renderDrawer();
-      cache.clear();
-      await loadMonth(true);
+      const same = JSON.stringify(before) === JSON.stringify(cals.map((c) => c.id));
+      if (!same) { cache.clear(); await loadMonth(true); }
     } catch (err) {
       if (err.code !== 'login') toast('캘린더 목록을 불러오지 못했습니다. ⟳ 버튼으로 다시 시도해 주십시오.');
     } finally { busy(-1); }
@@ -165,21 +178,30 @@
     const weeks = Math.ceil((first.getDay() + new Date(y, m + 1, 0).getDate()) / 7);
     return { from: ymd(start), to: addDays(ymd(start), weeks * 7), weeks };
   }
-  async function loadMonth(force) {
-    const { y, m } = cur, key = monthKey(y, m);
-    const hit = cache.get(key);
+  async function loadMonth(force, ym, quiet) {
+    const { y, m } = ym || cur, key = monthKey(y, m);
+    const hit = stored(key);
     if (hit && !force && Date.now() - hit.at < FRESH_MS) return;
     if (!cals.length) return;
+    if (pending.has(key)) return pending.get(key);
     const { from, to } = gridRange(y, m);
-    busy(1);
-    try {
-      const ids = cals.map((c) => c.id).join(',');
-      const j = await api(`events?from=${from}&to=${to}&cals=${encodeURIComponent(ids)}`);
-      cache.set(key, { at: Date.now(), events: (j.events || []).map(norm) });
-      if (key === monthKey(cur.y, cur.m)) render();
-    } catch (err) {
-      if (err.code !== 'login') toast('일정을 불러오지 못했습니다. ⟳ 버튼으로 다시 시도해 주십시오.');
-    } finally { busy(-1); }
+    if (!quiet) busy(1);
+    const job = (async () => {
+      try {
+        const ids = cals.map((c) => c.id).join(',');
+        const j = await api(`events?from=${from}&to=${to}&cals=${encodeURIComponent(ids)}`);
+        const events = (j.events || []).map(norm);
+        cache.set(key, { at: Date.now(), events });
+        store(key, events);
+        if (key === monthKey(cur.y, cur.m)) render();
+      } catch (err) {
+        if (err.code !== 'login' && !quiet) toast('일정을 불러오지 못했습니다. ⟳ 버튼으로 다시 시도해 주십시오.');
+      } finally { if (!quiet) busy(-1); pending.delete(key); }
+    })();
+    pending.set(key, job);
+    await job;
+    // 지금 달을 받은 뒤, 앞뒤 달도 미리 받아 둡니다.
+    if (!ym) for (const n of [1, -1]) { const d = new Date(y, m + n, 1); loadMonth(false, { y: d.getFullYear(), m: d.getMonth() }, true); }
   }
   // 일정 하나가 걸치는 날짜들을 계산합니다. 종일 일정의 끝 날짜는 '다음 날'로 오므로 하루 뺍니다.
   function norm(ev) {
@@ -192,7 +214,7 @@
     return { ...ev, days, time: ev.all ? '종일' : ev.start.slice(11, 16) + '–' + ev.end.slice(11, 16) };
   }
   function byDay() {
-    const hit = cache.get(monthKey(cur.y, cur.m));
+    const hit = stored(monthKey(cur.y, cur.m));
     const map = new Map();
     if (!hit) return map;
     for (const ev of hit.events) {
@@ -303,6 +325,13 @@
       else if (part) el.append(document.createTextNode(part));
     }
   }
+  // 구글 캘린더 설명의 <br> 같은 표시를 줄바꿈과 글자로 바꿉니다(실행되지 않는 문서로만 읽음).
+  function plain(t) {
+    t = String(t || '');
+    if (!/<[a-z\/][^>]*>|&[a-z#0-9]+;/i.test(t)) return t.trim();
+    const doc = new DOMParser().parseFromString('<div>' + t.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li)>/gi, '\n') + '</div>', 'text/html');
+    return (doc.body.textContent || '').replace(/\n{3,}/g, '\n\n').trim();
+  }
   function openDetail(ev) {
     const c = calOf(ev.cal), body = $('sheetBody');
     body.textContent = '';
@@ -316,11 +345,15 @@
     if (isBooking(ev)) { const bd = document.createElement('span'); bd.className = 'badge ' + (isTent(ev) ? 'wait' : 'ok'); bd.textContent = isTent(ev) ? '가예약' : '확정'; cal.append(bd); }
     body.append(h, when, cal);
     if (ev.loc) { const l = document.createElement('div'); l.className = 'd-meta'; l.textContent = '장소 ' + ev.loc; body.append(l); }
-    const id = ((ev.title + '\n' + ev.desc).match(BOOK_RE) || [])[0];
+    const id = ev.bid || ((ev.title + '\n' + ev.desc).match(BOOK_RE) || [])[0];
     const form = noteForm(ev, id);
-    body.append(form.el);
     if (id) body.append(bookingBox(id, form.fill));
-    if (ev.desc) { const d = document.createElement('div'); d.className = 'd-desc'; linkify(d, ev.desc); body.append(d); }
+    body.append(form.el);
+    const desc = plain(ev.desc);
+    if (desc) {
+      const t = document.createElement('h3'); t.className = 'd-h'; t.textContent = id ? '캘린더에 직접 적은 메모' : '설명';
+      const d = document.createElement('div'); d.className = 'd-desc'; linkify(d, desc); body.append(t, d);
+    }
     openOverlay($('sheet'));
   }
   // '우리 기록' 입력 칸: 예약금 방식·금액·Square 결제 링크·결제 확인, 연락 메신저·아이디, 메모
@@ -391,60 +424,202 @@
     return { el, fill };
   }
 
-  // 예약 시트 한 줄: 손님이 입력한 칸을 전부 보여 주고, 원본 입력도 펼쳐 볼 수 있게 합니다.
-  const FIRST = ['예약번호', '상태', '코스', '시작일', '일수', '인원', '대표자', '전화', '이메일', '참가자', '렌탈', '숙소', '건강 확인', '확인 사유', '요청 사항', '알게 된 경로', '예약금', '결제 링크', '결제 시각', '접수 경로', '접수 시각'];
-  const HIDE = ['원본', '캘린더 일정 ID', '주문 ID', '점검'];
-  function bookingBox(id, onLoad) {
+  // 예약 시트 한 줄: 항목을 눌러 바로 고칩니다. 저장하면 예약 시트와 캘린더 일정이 함께 바뀝니다.
+  const RO = [['코스', '코스'], ['예약금', '예약금'], ['결제 링크', '결제 링크'], ['결제 시각', '결제 시각'], ['확인 사유', '확인 사유'], ['추가 입력 필요', '아직 비어 있음'], ['알게 된 경로', '알게 된 경로'], ['접수 경로', '접수 경로'], ['접수 시각', '접수 시각']];
+  const EDITABLE = [['시작일', 'date'], ['일수', 'number'], ['대표자', 'text'], ['전화', 'tel'], ['이메일', 'email'], ['숙소', 'text'], ['요청 사항', 'area']];
+  const EDIT_ERR = { bad_name: '이름은 비워 둘 수 없습니다.', bad_email: '이메일 형식을 확인해 주십시오.', bad_date: '날짜를 확인해 주십시오.', bad_people: '참가자는 한 명 이상이어야 합니다.', not_found: '시트에서 이 예약을 찾지 못했습니다.' };
+  function shown(k, v) {
+    if (v === '' || v == null) return '';
+    if (typeof v === 'number' && k === '예약금') return v.toLocaleString('ko-KR');
+    return String(v);
+  }
+  function bookingBox(id, onLoad, evRef) {
     const box = document.createElement('div'); box.className = 'bk';
-    const h = document.createElement('h3'); h.textContent = '손님 입력 (예약 시트)';
+    const h = document.createElement('h3'); h.textContent = '예약 정보';
     const p = document.createElement('p'); p.className = 'empty'; p.textContent = id + ' 불러오는 중입니다.';
     box.append(h, p);
-    api('booking?id=' + encodeURIComponent(id)).then((j) => {
+    let data = null;
+    const save = async (body, done) => {
+      try {
+        const j = await api('edit', { method: 'POST', body: JSON.stringify({ id, ...body }) });
+        toast(j.warn === 'title' ? '저장했습니다. 일정 제목은 직접 고치신 적이 있어 그대로 두었습니다.' : j.warn === 'no_event' ? '시트에 저장했습니다. 연결된 캘린더 일정은 찾지 못했습니다.' : '시트와 캘린더에 저장했습니다.');
+        await load();
+        for (const k of [...cache.keys()]) cache.get(k).at = 0;
+        loadMonth(true);
+        return true;
+      } catch (err) {
+        if (err.code !== 'login') toast(EDIT_ERR[err.code] || '저장하지 못했습니다. 다시 시도해 주십시오.');
+        if (done) done();
+        return false;
+      }
+    };
+    const editBtns = (onSave, onCancel) => {
+      const row = document.createElement('div'); row.className = 'ebtns';
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'small'; c.textContent = '취소';
+      const s = document.createElement('button'); s.type = 'button'; s.className = 'small fill'; s.textContent = '저장';
+      c.addEventListener('click', onCancel);
+      s.addEventListener('click', async () => { s.disabled = true; s.textContent = '저장 중…'; await onSave(() => { s.disabled = false; s.textContent = '저장'; }); });
+      row.append(c, s);
+      return row;
+    };
+    // 한 항목: 누르면 입력 칸으로 바뀝니다.
+    function fieldRow(k, type, b) {
+      const wrap = document.createElement('div'); wrap.className = 'erow';
+      const show = () => {
+        wrap.textContent = ''; wrap.classList.remove('editing');
+        const lab = document.createElement('span'); lab.className = 'ek'; lab.textContent = k;
+        const val = document.createElement('span'); val.className = 'ev';
+        const v = shown(k, b[k]);
+        if (k === '전화' && v) { const a = document.createElement('a'); a.href = 'tel:' + v.replace(/[^\d+]/g, ''); a.textContent = v; a.addEventListener('click', (e) => e.stopPropagation()); val.append(a); }
+        else if (k === '이메일' && v) { const a = document.createElement('a'); a.href = 'mailto:' + v; a.textContent = v; a.addEventListener('click', (e) => e.stopPropagation()); val.append(a); }
+        else val.textContent = v || '비어 있음';
+        if (!v) val.classList.add('blank');
+        const pen = document.createElement('span'); pen.className = 'pen'; pen.textContent = '✎';
+        wrap.append(lab, val, pen);
+      };
+      const edit = () => {
+        if (wrap.classList.contains('editing')) return;
+        wrap.textContent = ''; wrap.classList.add('editing');
+        const lab = document.createElement('span'); lab.className = 'ek'; lab.textContent = k;
+        let inp;
+        if (type === 'area') { inp = document.createElement('textarea'); inp.rows = 3; }
+        else { inp = document.createElement('input'); inp.type = type; if (type === 'number') { inp.min = 1; inp.max = 14; } }
+        inp.value = b[k] == null ? '' : String(b[k]).slice(0, type === 'date' ? 10 : 2000);
+        const f = document.createElement('div'); f.className = 'f'; f.append(inp);
+        wrap.append(lab, f, editBtns((done) => save({ fields: { [k]: inp.value } }, done), show));
+        setTimeout(() => inp.focus(), 30);
+      };
+      wrap.addEventListener('click', (e) => { if (!wrap.classList.contains('editing') && !e.target.closest('a')) edit(); });
+      show();
+      return wrap;
+    }
+    // 참가자 한 명: 카드로 보여 주고, 누르면 그 사람의 모든 항목을 고치는 칸이 열립니다.
+    function personLines(pp, o) {
+      const L = (m, k) => (o[m] && o[m][k]) || '';
+      const lines = [];
+      const who = [L('sex', pp.sex), L('age', pp.age) || (pp.age60 ? '만 60세 이상' : '')].filter(Boolean).join(', ');
+      if (who) lines.push(['성별·나이', who]);
+      const lic = [L('org', pp.org), L('level', pp.level)].filter(Boolean).join(' ');
+      if (lic) lines.push(['자격', lic]);
+      const dv = [L('logs', pp.logs) && '횟수 ' + L('logs', pp.logs), L('last', pp.last) && '마지막 ' + L('last', pp.last), pp.lastPlace && '장소 ' + pp.lastPlace].filter(Boolean).join(' · ');
+      if (dv) lines.push(['다이빙', dv]);
+      if (pp.rent) {
+        const size = (pp.rent === 'yes' || pp.rent === 'part') ? [pp.h && pp.h + 'cm', pp.w && pp.w + 'kg', pp.s && pp.s + 'mm'].filter(Boolean).join(' / ') : '';
+        lines.push(['렌탈', L('rent', pp.rent) + (pp.rent === 'part' && pp.items ? ' (' + pp.items + ')' : '')]);
+        if (size) lines.push(['사이즈', size]);
+      }
+      const med = (pp.med || []).map((k) => k === 'none' ? '해당 없음' : L('med', k) || k);
+      if (med.length) lines.push(['건강', med.join(', ')]);
+      return lines;
+    }
+    function sel(map, val, blank = '선택 안 함') {
+      const s = document.createElement('select');
+      for (const [v, t] of [['', blank], ...Object.entries(map || {})]) { const op = document.createElement('option'); op.value = v; op.textContent = t; s.append(op); }
+      s.value = map && map[val] ? val : '';
+      return s;
+    }
+    function checks(map, vals, extra) {
+      const w = document.createElement('div'); w.className = 'checks';
+      const list = [...(extra || []), ...Object.entries(map || {})];
+      for (const [k, t] of list) {
+        const l = document.createElement('label'); const c = document.createElement('input'); c.type = 'checkbox'; c.value = k; c.checked = (vals || []).includes(k);
+        l.append(c, document.createTextNode(' ' + t)); w.append(l);
+      }
+      w.values = () => [...w.querySelectorAll('input:checked')].map((c) => c.value);
+      return w;
+    }
+    function personCard(i, people, o) {
+      const pp = people[i] || {};
+      const card = document.createElement('div'); card.className = 'pcard';
+      const show = () => {
+        card.textContent = ''; card.classList.remove('editing');
+        const t = document.createElement('div'); t.className = 'ptitle';
+        const nm = document.createElement('b'); nm.textContent = (i + 1) + '. ' + (pp.name || '(이름 없음)');
+        const pen = document.createElement('span'); pen.className = 'pen'; pen.textContent = '✎';
+        t.append(nm, pen); card.append(t);
+        const dl = document.createElement('dl');
+        for (const [k, v] of personLines(pp, o)) { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; dl.append(dt, dd); }
+        card.append(dl);
+      };
+      const edit = () => {
+        if (card.classList.contains('editing')) return;
+        card.textContent = ''; card.classList.add('editing');
+        const t = document.createElement('div'); t.className = 'ptitle'; t.textContent = (i + 1) + '번째 참가자 고치기';
+        const name = input(pp.name, '이름');
+        const sex = sel(o.sex, pp.sex), age = sel(o.age, pp.age), org = sel(o.org, pp.org), level = sel(o.level, pp.level);
+        const logs = sel(o.logs, pp.logs), last = sel(o.last, pp.last), place = input(pp.lastPlace, '예: 케라마');
+        const rent = sel(o.rent, pp.rent);
+        const gear = checks(o.gear, pp.gear || []);
+        const hh = input(pp.h, 'cm', 'number'), ww = input(pp.w, 'kg', 'number'), ss = input(pp.s, 'mm', 'number');
+        const med = checks(o.med, pp.med || [], [['none', '해당 없음']]);
+        const gearF = field('렌탈 장비 (일부 렌탈일 때)', gear);
+        const sizeF = document.createElement('div'); sizeF.className = 'three'; sizeF.append(field('키', hh), field('몸무게', ww), field('발 크기', ss));
+        const sync = () => { gearF.hidden = rent.value !== 'part'; sizeF.hidden = !(rent.value === 'yes' || rent.value === 'part'); };
+        rent.addEventListener('change', sync); sync();
+        const del = document.createElement('button'); del.type = 'button'; del.className = 'small warn'; del.textContent = '이 참가자 빼기';
+        del.hidden = people.length < 2 || i >= people.length;
+        del.addEventListener('click', async () => {
+          if (!window.confirm((pp.name || '이 참가자') + ' 님을 참가자에서 뺄까요? 인원도 함께 줄어듭니다.')) return;
+          del.disabled = true;
+          const list = people.map((x, k) => ({ ...x, from: k })).filter((_, k) => k !== i);
+          if (!(await save({ people: list }))) del.disabled = false;
+        });
+        card.append(t, field('이름', name), field('성별', sex), field('나이', age), field('자격 단체', org), field('자격', level), field('다이빙 횟수', logs), field('마지막 다이빙', last), field('마지막 장소', place),
+          field('렌탈', rent), gearF, sizeF, field('건강 사전확인', med),
+          editBtns((done) => {
+            const np = { name: name.value, sex: sex.value, age: age.value, org: org.value, level: level.value, logs: logs.value, last: last.value, lastPlace: place.value,
+              rent: rent.value, gear: gear.values(), h: hh.value, w: ww.value, s: ss.value, med: med.values() };
+            const list = people.map((x, k) => (k === i ? { ...np, from: k } : { ...x, from: k }));
+            if (i >= people.length) list.push({ ...np, from: -1 });
+            return save({ people: list }, done);
+          }, () => { if (i >= people.length) card.remove(); else show(); }), del);
+        setTimeout(() => name.focus(), 30);
+      };
+      card.addEventListener('click', (e) => { if (!card.classList.contains('editing')) edit(); });
+      if (i >= people.length) edit(); else show();
+      return card;
+    }
+    async function load() {
+      const j = await api('booking?id=' + encodeURIComponent(id));
+      data = j;
+      render(j);
+      return j;
+    }
+    function render(j) {
       const b = j.booking || {};
-      p.remove();
+      box.textContent = '';
+      const head = document.createElement('h3'); head.textContent = '예약 정보 · ' + id;
       const badge = document.createElement('span');
       const st = String(b['상태'] || '');
       badge.className = 'badge' + (st === '확인 필요' ? ' check' : /대기/.test(st) ? ' wait' : st === '확정' ? ' ok' : '');
       badge.textContent = st || '상태 없음';
-      h.append(badge);
-      const dl = document.createElement('dl');
-      const keys = [...FIRST.filter((k) => k in b), ...Object.keys(b).filter((k) => !FIRST.includes(k))].filter((k) => !HIDE.includes(k) && k !== '상태');
-      for (const k of keys) {
-        const v = b[k];
-        if (v === '' || v == null) continue;
-        const dt = document.createElement('dt'); dt.textContent = k;
+      head.append(badge);
+      const hint = document.createElement('p'); hint.className = 'hint'; hint.textContent = '항목을 누르면 고칠 수 있습니다. 저장하면 예약 시트와 캘린더 일정이 함께 바뀝니다.';
+      box.append(head, hint);
+      for (const [k, type] of EDITABLE) box.append(fieldRow(k, type, b));
+      const people = (j.edit && j.edit.people) || [];
+      const o = j.opts || {};
+      const ph = document.createElement('h4'); ph.textContent = '참가자 ' + people.length + '명';
+      box.append(ph);
+      people.forEach((_, i) => box.append(personCard(i, people, o)));
+      const add = document.createElement('button'); add.type = 'button'; add.className = 'small'; add.textContent = '+ 참가자 추가';
+      add.addEventListener('click', () => { add.before(personCard(people.length, people, o)); });
+      box.append(add);
+      const ro = document.createElement('dl'); ro.className = 'ro';
+      for (const [k, label] of RO) {
+        const v = shown(k, b[k]); if (!v) continue;
+        const dt = document.createElement('dt'); dt.textContent = label;
         const dd = document.createElement('dd');
-        if (k === '전화') { const a = document.createElement('a'); a.href = 'tel:' + String(v).replace(/[^\d+]/g, ''); a.textContent = v; dd.append(a); }
-        else if (k === '이메일') { const a = document.createElement('a'); a.href = 'mailto:' + v; a.textContent = v; dd.append(a); }
-        else if (/^https?:\/\//.test(String(v))) linkify(dd, v);
-        else dd.textContent = typeof v === 'number' && k === '예약금' ? v.toLocaleString('ko-KR') : String(v);
-        dl.append(dt, dd);
+        if (/^https?:\/\//.test(v)) linkify(dd, v); else dd.textContent = v;
+        ro.append(dt, dd);
       }
-      box.append(dl);
-      // 손님이 입력한 그대로의 내용 (참가자별로 한국어 표)
-      const raw = Array.isArray(j.raw) ? j.raw : [];
-      if (raw.length) {
-        const det = document.createElement('details');
-        const sm = document.createElement('summary'); sm.textContent = '손님 입력 원본 전체 보기';
-        det.append(sm);
-        for (const sec of raw) {
-          const st = document.createElement('h4'); st.textContent = sec.title;
-          const sdl = document.createElement('dl');
-          for (const [k, v] of sec.rows || []) {
-            const dt = document.createElement('dt'); dt.textContent = k;
-            const dd = document.createElement('dd'); dd.textContent = v;
-            sdl.append(dt, dd);
-          }
-          det.append(st, sdl);
-        }
-        box.append(det);
-      }
+      if (ro.children.length) { const h4 = document.createElement('h4'); h4.textContent = '접수·결제'; box.append(h4, ro); }
       if (j.sheetUrl && /^https:\/\/docs\.google\.com\//.test(j.sheetUrl)) {
         const a = document.createElement('a'); a.className = 'open'; a.href = j.sheetUrl; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '시트에서 보기 ↗';
         box.append(a);
       }
-      if (onLoad) onLoad(b);
-    }).catch((err) => {
+    }
+    load().then((j) => { if (onLoad) onLoad(j.booking || {}); }).catch((err) => {
       p.textContent = err.code === 'not_found' ? id + ' 예약을 시트에서 찾지 못했습니다.' : '예약 정보를 불러오지 못했습니다.';
     });
     return box;
@@ -479,7 +654,7 @@
   $('nextBtn').addEventListener('click', () => move(1));
   $('todayBtn').addEventListener('click', () => { const t = parse(today()); sel = today(); cur = { y: t.getFullYear(), m: t.getMonth() }; render(); loadMonth(); });
   $('viewBtn').addEventListener('click', () => { view = view === 'month' ? 'list' : 'month'; LS.set('view', view); render(); });
-  $('reloadBtn').addEventListener('click', () => { cache.clear(); loadCalendars(); });
+  $('reloadBtn').addEventListener('click', () => { for (const v of cache.values()) v.at = 0; loadCalendars().then(() => loadMonth(true)); });
   // 좌우로 밀어 달 이동
   let touch = null;
   document.querySelector('main').addEventListener('touchstart', (e) => { touch = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });

@@ -412,8 +412,7 @@ function update_(id, email, u) {
   var b = { hotel: o.hotel, hotelOther: o.hotelOther, selfMeet: o.selfMeet };
   setCell_(r, '원본', JSON.stringify(o)); setCell_(r, '렌탈', o.people.map(rentText_).join('\n'));
   setCell_(r, '숙소', hotelText_(b)); setCell_(r, '추가 입력 필요', missingText_(o.people, b));
-  var ev = getEvent_(v);
-  if (ev) ev.setDescription(ev.getDescription() + '\n\n[추가 입력 ' + Utilities.formatDate(new Date(), CFG.TZ, 'MM-dd') + ']\n렌탈\n' + r.v['렌탈'] + '\n숙소 ' + r.v['숙소']);
+  try { syncEvent_(r); } catch (x) {}
   MailApp.sendEmail(CFG.OWNER_EMAIL, (notes.length ? '[추가 입력·확인 필요] ' : '[추가 입력] ') + lk.id + ' ' + v['대표자'],
     '렌탈\n' + r.v['렌탈'] + '\n숙소 ' + r.v['숙소'] + (notes.length ? '\n\n확인 필요\n' + notes.join('\n') : '') + (r.v['추가 입력 필요'] ? '\n\n아직 비어 있음: ' + r.v['추가 입력 필요'] : ''));
   return { ok: true, missing: missingOf_(r.v) };
@@ -469,19 +468,13 @@ function admin_(req) {
     var s = new Date(from + 'T00:00:00+09:00'), e = new Date(to + 'T00:00:00+09:00');
     if (!(e > s) || e - s > 70 * 864e5) return { ok: false, error: 'bad_range' };
     var notes = notesMap_(), list = [];
-    (req.cals || []).slice(0, 40).forEach(function (id) {
-      var cal = null;
-      try { cal = CalendarApp.getCalendarById(String(id)); } catch (x) {}
-      if (!cal) return;
-      cal.getEvents(s, e).forEach(function (ev) {
-        var all = ev.isAllDayEvent(), eid = ev.getId(), color = '';
-        try { color = String(ev.getColor() || ''); } catch (x) {}
-        list.push({ cal: String(id), id: eid, title: ev.getTitle(), all: all, color: color,
-          start: all ? fmt_(ev.getAllDayStartDate()) : Utilities.formatDate(ev.getStartTime(), CFG.TZ, "yyyy-MM-dd'T'HH:mm"),
-          end: all ? fmt_(ev.getAllDayEndDate()) : Utilities.formatDate(ev.getEndTime(), CFG.TZ, "yyyy-MM-dd'T'HH:mm"),
-          desc: String(ev.getDescription() || '').slice(0, 4000), loc: String(ev.getLocation() || ''),
-          note: notes[eid] ? notes[eid].v : null });
-      });
+    eventsOf_((req.cals || []).slice(0, 40).map(String), s, e).forEach(function (x) {
+      var t = textOf_(x.desc), bid = ((x.title + '\n' + t).match(/FD-\d{6}-[A-Z0-9]{4}/) || [])[0] || '';
+      x.bid = bid;
+      x.desc = bid && (t.indexOf(MEMO_LINE) >= 0 || /^예약번호 FD-/.test(t)) ? memoOf_(t) : t;
+      x.desc = x.desc.slice(0, 4000);
+      x.note = notes[x.id] ? notes[x.id].v : null;
+      list.push(x);
     });
     return { ok: true, events: list };
   }
@@ -498,9 +491,11 @@ function admin_(req) {
       o[k] = v === undefined || v === null ? '' : v;
     });
     var ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
-    return { ok: true, booking: o, raw: rawView_(r.v['원본']), sheetUrl: ss.getUrl() + '#gid=' + sheet_().getSheetId() + '&range=A' + r.row };
+    var src; try { src = JSON.parse(r.v['원본'] || '{}'); } catch (x) { src = {}; }
+    return { ok: true, booking: o, raw: rawView_(r.v['원본']), edit: { people: src.people || [], hotel: hotelText_(src) || String(r.v['숙소'] || '') }, opts: editOpts_(), sheetUrl: ss.getUrl() + '#gid=' + sheet_().getSheetId() + '&range=A' + r.row };
   }
   if (req.op === 'note') return noteSave_(req.note || {});
+  if (req.op === 'edit') return bookingEdit_(req.edit || {});
   if (req.op === 'paycheck') {
     var lock = LockService.getScriptLock(); lock.waitLock(20000);
     try {
@@ -511,6 +506,124 @@ function admin_(req) {
     } finally { lock.releaseLock(); }
   }
   return { ok: false, error: 'bad_action' };
+}
+
+// ===================== 앱에서 예약 내용 고치기 =====================
+// 시트(참가자·렌탈·건강 확인·숙소 등 칸과 원본)와 캘린더 일정(제목·날짜·설명)을 함께 고칩니다.
+function editOpts_() {
+  return { sex: SEXL, age: AGE, org: ORG, level: LV, logs: LOGS, last: LAST, rent: RENTL, gear: GEAR, med: MED };
+}
+function courseOf_(name) { for (var k in COURSES) if (COURSES[k].n === name) return COURSES[k]; return null; }
+function cleanPerson_(x, old) {
+  var t = function (v, m) { return String(v == null ? '' : v).replace(/^\s+|\s+$/g, '').slice(0, m); };
+  var pick = function (v, map) { return map[v] ? v : ''; };
+  var p = {};
+  Object.keys(old || {}).forEach(function (k) { p[k] = old[k]; });   // 모르는 칸은 그대로 둡니다
+  p.name = t(x.name, 60); p.sex = pick(x.sex, SEXL); p.age = pick(x.age, AGE); p.age60 = p.age === '60';
+  p.org = pick(x.org, ORG); p.level = pick(x.level, LV); p.logs = pick(x.logs, LOGS); p.last = pick(x.last, LAST);
+  p.lastPlace = t(x.lastPlace, 80); p.rent = pick(x.rent, RENTL);
+  var gear = (x.gear || []).filter(function (k) { return GEAR[k]; });
+  if (p.rent === 'yes') gear = Object.keys(GEAR);
+  if (p.rent === 'part') { p.gear = gear; p.items = gear.map(function (k) { return GEAR[k]; }).join(', '); }
+  else if (p.rent === 'yes') { p.gear = gear; p.items = gear.map(function (k) { return GEAR[k]; }).join(', '); }
+  else { p.gear = []; p.items = ''; }
+  ['h', 'w', 's'].forEach(function (k) { var n = Math.round(+x[k] || 0); p[k] = (p.rent === 'yes' || p.rent === 'part') && n > 0 && n < 1000 ? n : ''; });
+  var med = (x.med || []).filter(function (k) { return k === 'none' || MED[k]; });
+  if (med.length > 1) med = med.filter(function (k) { return k !== 'none'; });
+  p.med = med;
+  return p;
+}
+function bookingEdit_(q) {
+  var id = String(q.id || '').trim().toUpperCase();
+  if (!/^FD-\d{6}-[A-Z0-9]{4}$/.test(id)) return { ok: false, error: 'bad_id' };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var r = findRow_(id); if (!r) return { ok: false, error: 'not_found' };
+    var v = r.v, o; try { o = JSON.parse(v['원본'] || '{}'); } catch (x) { o = {}; }
+    var oldName = String(v['대표자']), oldN = +v['인원'], oldStart = fmt_(v['시작일']), oldDays = +v['일수'] || 1;
+    var t = function (x, m) { return String(x == null ? '' : x).replace(/^\s+|\s+$/g, '').slice(0, m); };
+    var f = q.fields || {};
+    if ('대표자' in f) { if (!t(f['대표자'], 60)) return { ok: false, error: 'bad_name' }; setCell_(r, '대표자', t(f['대표자'], 60)); }
+    if ('전화' in f) setCell_(r, '전화', t(f['전화'], 40));
+    if ('이메일' in f) { var em = t(f['이메일'], 120); if (em && !/^\S+@\S+\.\S+$/.test(em)) return { ok: false, error: 'bad_email' }; setCell_(r, '이메일', em); }
+    if ('요청 사항' in f) setCell_(r, '요청 사항', t(f['요청 사항'], 2000));
+    if ('숙소' in f) {
+      var h = t(f['숙소'], 120);
+      o.hotel = h ? h : 'later'; o.hotelOther = ''; o.selfMeet = false;
+      setCell_(r, '숙소', h || '미정');
+    }
+    if ('시작일' in f || '일수' in f) {
+      var st;
+      st = '시작일' in f ? t(f['시작일'], 10) : oldStart;
+      var dn = '일수' in f ? Math.max(1, Math.min(14, parseInt(f['일수'], 10) || 1)) : oldDays;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(st)) return { ok: false, error: 'bad_date' };
+      setCell_(r, '시작일', st); setCell_(r, '일수', dn);
+    }
+    if (q.people) {
+      var old = o.people || [];
+      var people = q.people.slice(0, 12).map(function (x, i) { return cleanPerson_(x || {}, old[+x.from] || old[i] || {}); });
+      if (!people.length) return { ok: false, error: 'bad_people' };
+      if (people.some(function (p) { return !p.name; })) return { ok: false, error: 'bad_name' };
+      o.people = people;
+      setCell_(r, '인원', people.length);
+      setCell_(r, '참가자', people.map(personText_).join('\n'));
+      setCell_(r, '렌탈', people.map(rentText_).join('\n'));
+      setCell_(r, '건강 확인', people.map(medText_).join('\n'));
+    }
+    setCell_(r, '원본', JSON.stringify(o));
+    setCell_(r, '추가 입력 필요', missingText_(o.people || [], { hotel: o.hotel }));
+    var ev = getEvent_(r.v), warn = '';
+    if (ev) {
+      var c = courseOf_(v['코스']), nv = r.v;
+      if (c && (String(nv['대표자']) !== oldName || +nv['인원'] !== oldN)) {
+        var tt = ev.getTitle(), was = oldName + oldN + c.word;
+        if (tt === was || tt === '(가)' + was) ev.setTitle((tt.indexOf('(가)') === 0 ? '(가)' : '') + nv['대표자'] + nv['인원'] + c.word);
+        else warn = 'title';
+      }
+      var ns = fmt_(nv['시작일']), nd = +nv['일수'] || 1;
+      if (ns !== oldStart || nd !== oldDays) ev.setAllDayDates(new Date(ns + 'T00:00:00+09:00'), new Date(addDays_(ns, nd) + 'T00:00:00+09:00'));
+      ev.setDescription(descOf_(nv, memoOf_(ev.getDescription())));
+    } else warn = 'no_event';
+    return { ok: true, warn: warn };
+  } finally { lock.releaseLock(); }
+}
+
+// 여러 캘린더의 일정을 한 번에(동시에) 읽습니다. 구글 캘린더 API를 직접 부르고, 안 되면 하나씩 읽는 예전 방식으로 읽습니다.
+function eventsOf_(ids, s, e) {
+  var out = [], token = ScriptApp.getOAuthToken(), slow = [];
+  var reqs = ids.map(function (id) {
+    return { url: 'https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(id) + '/events?singleEvents=true&maxResults=2500&timeMin=' +
+      encodeURIComponent(s.toISOString()) + '&timeMax=' + encodeURIComponent(e.toISOString()) + '&fields=' + encodeURIComponent('items(id,iCalUID,summary,description,location,colorId,start,end,status)'),
+      headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true };
+  });
+  var res = [];
+  try { res = UrlFetchApp.fetchAll(reqs); } catch (x) { res = []; }
+  ids.forEach(function (id, k) {
+    var rr = res[k], j = null;
+    if (rr && rr.getResponseCode() === 200) { try { j = JSON.parse(rr.getContentText()); } catch (x) {} }
+    if (!j) { slow.push(id); return; }
+    (j.items || []).forEach(function (it) {
+      if (it.status === 'cancelled') return;
+      var all = !!(it.start && it.start.date);
+      var tm = function (o) { return all ? o.date : Utilities.formatDate(new Date(o.dateTime), CFG.TZ, "yyyy-MM-dd'T'HH:mm"); };
+      out.push({ cal: id, id: it.iCalUID || it.id, title: it.summary || '', all: all, color: it.colorId || '',
+        start: tm(it.start), end: tm(it.end), desc: it.description || '', loc: it.location || '' });
+    });
+  });
+  slow.forEach(function (id) {
+    var cal = null;
+    try { cal = CalendarApp.getCalendarById(id); } catch (x) {}
+    if (!cal) return;
+    cal.getEvents(s, e).forEach(function (ev) {
+      var all = ev.isAllDayEvent(), color = '';
+      try { color = String(ev.getColor() || ''); } catch (x) {}
+      out.push({ cal: id, id: ev.getId(), title: ev.getTitle(), all: all, color: color,
+        start: all ? fmt_(ev.getAllDayStartDate()) : Utilities.formatDate(ev.getStartTime(), CFG.TZ, "yyyy-MM-dd'T'HH:mm"),
+        end: all ? fmt_(ev.getAllDayEndDate()) : Utilities.formatDate(ev.getEndTime(), CFG.TZ, "yyyy-MM-dd'T'HH:mm"),
+        desc: String(ev.getDescription() || ''), loc: String(ev.getLocation() || '') });
+    });
+  });
+  return out;
 }
 
 // 시트의 '원본'(손님이 입력한 그대로의 자료)을 앱에서 읽기 쉬운 한국어 표로 바꿉니다.
@@ -622,13 +735,86 @@ function makeEvent_(b, c, start, days, n, id, row) {
   var cal = CalendarApp.getCalendarById(CFG.CAL[c.cal]);
   var s = new Date(start + 'T00:00:00+09:00'), e = new Date(addDays_(start, days) + 'T00:00:00+09:00');
   var title = '(가)' + b.name + n + c.word;
-  var desc = ['예약번호 ' + id, '접수 경로 ' + row['접수 경로'], '상태 ' + row['상태'], row['확인 사유'] ? '확인 사유\n' + row['확인 사유'] : '',
-    '전화 ' + row['전화'], '이메일 ' + row['이메일'], '참가자\n' + row['참가자'], '렌탈\n' + row['렌탈'], '숙소 ' + row['숙소'],
-    row['요청 사항'] ? '요청 ' + row['요청 사항'] : ''].filter(String).join('\n');
-  var ev = cal.createAllDayEvent(title, s, e, { description: desc });
+  var ev = cal.createAllDayEvent(title, s, e, { description: descOf_(row, '') });
+  try { ev.removeAllReminders(); } catch (x) {}   // 유님 요청: 예약 일정은 알림 없음
   try { ev.setColor(CalendarApp.EventColor.YELLOW); } catch (x) {}   // 가예약 = 바나나 (유님 캘린더 규칙)
   return ev.getId();
 }
+
+// ===================== 캘린더 일정 설명 =====================
+// 예약 일정 설명은 "항목: 내용"으로 묶어 씁니다. 표시선 아래는 유님이 직접 적는 메모 자리이며, 설명을 다시 쓸 때도 그대로 둡니다.
+var MEMO_LINE = '────────── 아래는 직접 적는 메모 ──────────';
+var SEXL = { m: '남', f: '여' };
+var RENTL = { yes: '풀렌탈', part: '일부 렌탈', no: '필요 없음', later: '나중에 입력', ask: '미정(상담)' };
+function personLines_(p, i) {
+  var head = (i + 1) + ') ' + (p.name || '(이름 없음)');
+  var who = [SEXL[p.sex] || '', AGE[p.age] || (p.age60 ? '만 60세 이상' : '')].filter(String).join(', ');
+  var out = [head + (who ? ' (' + who + ')' : '')];
+  var lic = [ORG[p.org] || '', LV[p.level] || ''].filter(String).join(' ');
+  if (lic) out.push('   자격: ' + lic);
+  var dv = [LOGS[p.logs] ? '횟수 ' + LOGS[p.logs] : '', LAST[p.last] ? '마지막 ' + LAST[p.last] : '', p.lastPlace ? '장소 ' + p.lastPlace : ''].filter(String).join(' · ');
+  if (dv) out.push('   다이빙: ' + dv);
+  if (p.rent) {
+    var size = (p.rent === 'yes' || p.rent === 'part') ? [p.h ? p.h + 'cm' : '', p.w ? p.w + 'kg' : '', p.s ? p.s + 'mm' : ''].filter(String).join(' / ') : '';
+    out.push('   렌탈: ' + (RENTL[p.rent] || p.rent) + (p.rent === 'part' && p.items ? ' (' + p.items + ')' : '') + (size ? ' · ' + size : ''));
+  }
+  if (needDoctor_(p)) out.push('   건강: 의사 소견서 필요');
+  return out;
+}
+function descOf_(row, memo) {
+  var o; try { o = JSON.parse(row['원본'] || '{}'); } catch (x) { o = {}; }
+  var days = +row['일수'] || 1, start = fmt_(row['시작일']);
+  var out = ['예약번호: ' + row['예약번호'], '코스: ' + row['코스'],
+    '날짜: ' + start + (days > 1 ? ' ~ ' + addDays_(start, days - 1) + ' (' + days + '일)' : ''), '인원: ' + row['인원'] + '명', '',
+    '대표자: ' + row['대표자'], '전화: ' + row['전화'], '이메일: ' + row['이메일'], '숙소: ' + (row['숙소'] || '미정')];
+  var people = o.people || [];
+  if (people.length) { out.push('', '[참가자]'); people.forEach(function (p, i) { out = out.concat(personLines_(p, i)); }); }
+  else if (row['참가자']) out.push('', '[참가자]', String(row['참가자']));
+  if (row['요청 사항']) out.push('', '[요청 사항]', String(row['요청 사항']));
+  if (row['확인 사유']) out.push('', '[확인 사유]', String(row['확인 사유']));
+  out.push('', '접수 경로: ' + (row['접수 경로'] || ''), '', MEMO_LINE);
+  return out.join('\n') + (memo ? '\n' + memo : '');
+}
+// 구글 캘린더에서 고친 설명은 HTML(<br> 등)이 섞여 있어 글자만 남깁니다.
+function textOf_(d) {
+  d = String(d || '');
+  if (!/<[a-z\/][^>]*>|&[a-z#0-9]+;/i.test(d)) return d;
+  return d.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h\d)>/gi, '\n').replace(/<li[^>]*>/gi, '• ').replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/\n{3,}/g, '\n\n').replace(/^\s+|\s+$/g, '');
+}
+// 설명에서 유님이 직접 적은 부분만 꺼냅니다. 옛 형식(예약번호 FD-…)은 자동 부분과 [추가 입력] 부분을 뺍니다.
+function memoOf_(desc) {
+  var t = textOf_(desc), i = t.indexOf(MEMO_LINE);
+  if (i >= 0) return t.slice(i + MEMO_LINE.length).replace(/^\s+|\s+$/g, '');
+  if (!/^예약번호 FD-/.test(t)) return t.replace(/^\s+|\s+$/g, '');
+  var j = t.indexOf('\n\n'); if (j < 0) return '';
+  var rest = t.slice(j).replace(/\[추가 입력 [^\]]*\]\n렌탈\n[\s\S]*?\n숙소 [^\n]*/g, '');
+  return rest.replace(/^\s+|\s+$/g, '');
+}
+// 예약 시트 한 줄의 내용으로 캘린더 일정 설명을 다시 씁니다(메모는 그대로).
+function syncEvent_(r) {
+  var ev = getEvent_(r.v); if (!ev) return false;
+  ev.setDescription(descOf_(r.v, memoOf_(ev.getDescription())));
+  return true;
+}
+// 한 번만 실행: 지금까지 들어온 예약 일정의 설명을 새 형식으로 바꾸고 알림을 없앱니다. dry=true면 바꾸지 않고 기록만 남깁니다.
+function fixBookingEvents(dry) {
+  var sh = sheet_(), data = sh.getDataRange().getValues(), head = data[0], n = 0;
+  for (var i = 1; i < data.length; i++) {
+    var v = rowObj_(head, data[i]); if (!v['캘린더 일정 ID']) continue;
+    var ev = getEvent_(v); if (!ev) continue;
+    var memo = memoOf_(ev.getDescription());
+    Logger.log(v['예약번호'] + ' | ' + ev.getTitle() + ' | 메모로 남길 내용: ' + (memo ? JSON.stringify(memo) : '(없음)'));
+    if (dry === true) continue;
+    ev.setDescription(descOf_(v, memo));
+    try { ev.removeAllReminders(); } catch (x) {}
+    n++;
+  }
+  Logger.log('바꾼 일정 ' + n + '개');
+}
+function fixBookingEventsDryRun() { fixBookingEvents(true); }
+
 function getEvent_(v) {
   var id = v['캘린더 일정 ID']; if (!id) return null;
   for (var k in CFG.CAL) { try { var ev = CalendarApp.getCalendarById(CFG.CAL[k]).getEventById(id); if (ev) return ev; } catch (x) {} }
