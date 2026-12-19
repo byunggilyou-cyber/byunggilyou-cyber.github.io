@@ -55,7 +55,7 @@
   <ol class="steps">
     <li><b>공석 확인</b><br><span class="c" style="font-size:14px;color:#555">위 <a href="#avail" style="color:var(--teal-d)">공석 달력</a>이나 AI 상담으로 원하는 날짜를 확인합니다.</span></li>
     <li><b>예약 양식 작성</b><br><span style="font-size:14px;color:#555"><a href="/booking-form" style="color:var(--teal-d)">예약 양식</a>이나 AI 상담 대화로 접수합니다. 레벨, 건강 사전확인, 렌탈 사이즈 등. 작성 전에 <a href="/health" style="color:var(--teal-d)">건강 체크리스트</a>를 확인해 주십시오.</span></li>
-    <li><b>예약금 결제</b><br><span style="font-size:14px;color:#555">인원 × ¥20,000 결제 링크(Square)를 메일로 보내 드립니다. 링크를 받은 때부터 24시간 안에 결제해 주십시오. 결제가 없으면 가예약은 자동으로 취소됩니다.</span></li>
+    <li><b>예약금 결제</b><br><span style="font-size:14px;color:#555">인원 × ¥20,000 결제 링크(Square)를 메일로 보내 드립니다. PADI 강습은 같은 금액을 교재 대금으로 받으며, 교재를 등록한 뒤에는 환불되지 않습니다. 링크를 받은 때부터 24시간 안에 결제해 주십시오. 결제가 없으면 가예약은 자동으로 취소됩니다.</span></li>
     <li><b>예약 확정</b><br><span style="font-size:14px;color:#555">결제 확인 후 확정 메일과 안내문을 보내 드립니다. 만에 하나 있을 수 있는 사고에 대비해 개인 다이빙 보험(DAN 등) 가입을 강력히 권장합니다.</span></li>
   </ol>
   <div class="chk3">
@@ -148,7 +148,7 @@ let text='';
 const calc=()=>{
   const c=C.find(x=>x.id===$('c-course').value);
   function teamBox(tot,n){return `<div class="pay"><p class="pay-h">4인 이상 팀은 예약금을 한국 계좌로 받고 투어 후 돌려 드립니다</p><div class="pay-r"><div><small>① 예약할 때 (한국 계좌)</small><b>₩${(n*50000).toLocaleString('ko-KR')}</b> <span>예약금 ${n}명 × 50,000원, 투어 후 반환</span></div><div><small>② 다이빙 후 (엔화)</small><b>${yen(tot)}</b> <span>투어 요금 전액</span></div></div></div>`;}
-  function payBox(dep,bal,n){return `<div class="pay"><p class="pay-h">총액은 두 번에 나누어 냅니다</p><div class="pay-r"><div><small>① 예약할 때 (카드 결제 링크)</small><b>${yen(dep)}</b> <span>예약금 ${n}명 × ¥20,000</span></div><div><small>② 다이빙 후 (카드·엔화 현금)</small><b>${yen(bal)}</b> <span>잔금 = 총액 − 예약금</span></div></div></div>`;}
+  function payBox(dep,bal,n,P){const w=P?'교재 대금':'예약금';return `<div class="pay"><p class="pay-h">총액은 두 번에 나누어 냅니다</p><div class="pay-r"><div><small>① 예약할 때 (카드 결제 링크)</small><b>${yen(dep)}</b> <span>${w} ${n}명 × ¥20,000${P?', 교재 등록 후 환불 불가':''}</span></div><div><small>② 다이빙 후 (카드·엔화 현금)</small><b>${yen(bal)}</b> <span>잔금 = 총액 − ${w}</span></div></div></div>`;}
   const n=num('c-n',1,12),days=c.fix?c.fix:num('c-days',1,10);
   $('c-daysrow').style.display=c.fix?'none':'';
   $('c-rentrow').style.display=c.rent===false?'':'none';
@@ -168,7 +168,8 @@ const calc=()=>{
   let h=L.map(([a,v])=>`<div><span>${a}</span><span class="n">${yen(v)}</span></div>`).join('');
   h+=`<div class="tot"><span>예상 총액</span><span class="n">${yen(tot)}</span></div>`;
   if(n>1)h+=`<p class="pp">1인당 ${yen(Math.round(tot/n))}</p>`;
-  h+=n>=4?teamBox(tot,n):payBox(dep,bal,n);
+  const P=c.rent===true;
+  h+=n>=4&&!P?teamBox(tot,n):payBox(dep,bal,n,P);
   if(n<c.min)h+=`<p class="warn">${c.min}명부터 진행하는 코스입니다. 다른 예약자와의 합류 여부는 문의해 주십시오.</p>`;
   if(c.rent===true)h+=`<p class="note">강습 요금에 장비 렌탈이 포함되어 있습니다.</p>`;
   if(c.rent===null)h+=`<p class="note">프리다이빙 장비 렌탈은 사전에 문의해 주십시오.</p>`;
@@ -176,7 +177,7 @@ const calc=()=>{
   const hotel=$('c-hotel').value.trim();
   text=['[플레어다이브 예약 문의]',`코스: ${c.n}`,`시작일: ${$('c-date').value}`+(c.fix?'':` / ${days}일`),`인원: ${n}명`,
     c.rent===false?`렌탈: 풀렌탈 ${rf}명, 기본 렌탈 ${rb}명`:'',priv?'프라이빗 가이드 희망':'',hotel?`숙소: ${hotel}`:'',
-    (n>=4?`예상 총액: ${yen(tot)} (다이빙 후 엔화 결제, 예약금 ₩${(n*50000).toLocaleString('ko-KR')}은 한국 계좌 입금 후 반환)`:`예상 총액: ${yen(tot)} (예약금 ${yen(dep)}, 잔금 ${yen(bal)})`)].filter(Boolean).join('\n');
+    (n>=4&&!P?`예상 총액: ${yen(tot)} (다이빙 후 엔화 결제, 예약금 ₩${(n*50000).toLocaleString('ko-KR')}은 한국 계좌 입금 후 반환)`:`예상 총액: ${yen(tot)} (${P?'교재 대금':'예약금'} ${yen(dep)}, 잔금 ${yen(bal)})`)].filter(Boolean).join('\n');
   $('c-text').value=text;
 };
 ['c-course','c-n','c-days','c-rf','c-rb','c-priv','c-date','c-hotel'].forEach(id=>$(id).addEventListener('input',calc));

@@ -55,7 +55,7 @@
   <ol class="steps">
     <li><b>Check availability</b><br><span class="c" style="font-size:14px;color:#555">Find your date on the <a href="#avail" style="color:var(--teal-d)">availability calendar</a> above or ask the AI assistant.</span></li>
     <li><b>Fill in the booking form</b><br><span style="font-size:14px;color:#555">Book through the <a href="/en/booking-form" style="color:var(--teal-d)">booking form</a> or a chat with the AI assistant: your level, a health pre-check, rental sizes and so on. Please read the <a href="/en/health" style="color:var(--teal-d)">health checklist</a> before you start.</span></li>
-    <li><b>Pay the deposit</b><br><span style="font-size:14px;color:#555">We email you a card payment link (Square) for ¥20,000 per person. Please pay within 24 hours of receiving it; otherwise the provisional booking is cancelled automatically.</span></li>
+    <li><b>Deposit payment</b><br><span style="font-size:14px;color:#555">We email you a Square payment link for ¥20,000 per person. For PADI courses the same amount is charged as the eLearning materials fee, which cannot be refunded once registered. Please pay within 24 hours of receiving the link, or the provisional booking is cancelled automatically.</span></li>
     <li><b>Booking confirmed</b><br><span style="font-size:14px;color:#555">Once payment is received, we send a confirmation email and a guide. In case of an unexpected accident, we strongly recommend personal dive insurance (DAN or travel insurance that covers diving).</span></li>
   </ol>
   <div class="chk3">
@@ -148,7 +148,7 @@ let text='';
 const calc=()=>{
   const c=C.find(x=>x.id===$('c-course').value);
   function teamBox(tot,n){return `<div class="pay"><p class="pay-h">The total is paid in two parts</p><div class="pay-r"><div><small>① When booking (card payment link)</small><b>${yen(n*20000)}</b> <span>Deposit ${n} × ¥20,000</span></div><div><small>② After diving (cash in yen)</small><b>${yen(Math.max(0,tot-n*20000))}</b> <span>Balance</span></div></div></div>`;}
-  function payBox(dep,bal,n){return `<div class="pay"><p class="pay-h">The total is paid in two parts</p><div class="pay-r"><div><small>① When booking (card payment link)</small><b>${yen(dep)}</b> <span>Deposit ${n} × ¥20,000</span></div><div><small>② After diving (card or cash in yen)</small><b>${yen(bal)}</b> <span>Balance = total − deposit</span></div></div></div>`;}
+  function payBox(dep,bal,n,P){const w=P?'materials fee':'deposit';return `<div class="pay"><p class="pay-h">The total is paid in two parts</p><div class="pay-r"><div><small>① When booking (card payment link)</small><b>${yen(dep)}</b> <span>${w} ${n} × ¥20,000${P?', non-refundable once registered':''}</span></div><div><small>② After diving (card or cash in yen)</small><b>${yen(bal)}</b> <span>Balance = total − ${w}</span></div></div></div>`;}
   const n=num('c-n',1,12),days=c.fix?c.fix:num('c-days',1,10);
   $('c-daysrow').style.display=c.fix?'none':'';
   $('c-rentrow').style.display=c.rent===false?'':'none';
@@ -168,7 +168,8 @@ const calc=()=>{
   let h=L.map(([a,v])=>`<div><span>${a}</span><span class="n">${yen(v)}</span></div>`).join('');
   h+=`<div class="tot"><span>Estimated total</span><span class="n">${yen(tot)}</span></div>`;
   if(n>1)h+=`<p class="pp">${yen(Math.round(tot/n))} per person</p>`;
-  h+=n>=4?teamBox(tot,n):payBox(dep,bal,n);
+  const P=c.rent===true;
+  h+=n>=4&&!P?teamBox(tot,n):payBox(dep,bal,n,P);
   if(n<c.min)h+=`<p class="warn">This course runs from ${c.min} people. Please ask whether you can join other guests.</p>`;
   if(c.rent===true)h+=`<p class="note">Equipment rental is included in the course price.</p>`;
   if(c.rent===null)h+=`<p class="note">Please ask in advance about freediving equipment rental.</p>`;
@@ -176,7 +177,7 @@ const calc=()=>{
   const hotel=$('c-hotel').value.trim();
   text=['[FLARE DIVE booking inquiry]',`Course: ${c.n}`,`Start date: ${$('c-date').value}`+(c.fix?'':` / ${days} day(s)`),`People: ${n}`,
     c.rent===false?`Rental: full ${rf}, basic ${rb}`:'',priv?'Private guide requested':'',hotel?`Hotel: ${hotel}`:'',
-    (n>=4?`Estimated total: ${yen(tot)} (deposit ${yen(n*20000)}, balance in yen after diving)`:`Estimated total: ${yen(tot)} (deposit ${yen(dep)}, balance ${yen(bal)})`)].filter(Boolean).join('\n');
+    (n>=4&&!P?`Estimated total: ${yen(tot)} (deposit ${yen(n*20000)}, balance in yen after diving)`:`Estimated total: ${yen(tot)} (${P?'materials fee':'deposit'} ${yen(dep)}, balance ${yen(bal)})`)].filter(Boolean).join('\n');
   $('c-text').value=text;
 };
 ['c-course','c-n','c-days','c-rf','c-rb','c-priv','c-date','c-hotel'].forEach(id=>$(id).addEventListener('input',calc));

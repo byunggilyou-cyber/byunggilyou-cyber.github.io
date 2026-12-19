@@ -949,7 +949,22 @@
   "2일 · ¥65,000 · 전 과정 비치": "2 days · ¥65,000 · All from the beach",
   "PADI 오픈워터 다이버는 처음 스쿠버다이빙을 배우는 분을 위한 입문 자격으로, 수료하면 버디와 함께 최대 수심 18m까지 전 세계에서 다이빙할 수 있습니다. 플레어다이브의 오픈워터 과정은 2일 동안 모두 비치에서 진행합니다. 2일차를 보트 다이빙으로 바꾸면 1인 ¥7,500이 추가됩니다.": "PADI Open Water Diver is the entry-level certification for new scuba divers. Once certified, you can dive anywhere in the world with a buddy to a maximum depth of 18 m. Our Open Water course takes 2 days, all from the beach. Switching day 2 to boat diving costs an extra ¥7,500 per person.",
   "<b>제한 수역 실습</b> 비치의 얕고 잔잔한 곳에서 장비 사용법과 수중에서 생길 수 있는 문제의 대처 방법을 익힙니다.": "<b>Confined water</b> In shallow, calm water at the beach, you learn to use the equipment and handle problems that can happen underwater.",
-  "정보 보관과 처리를 위해 Google(예약 양식, 면책서류 보관), Square(예약금 결제), Cloudflare(홈페이지 운영), Anthropic(홈페이지 AI 상담), Google Analytics(방문 통계: 어느 페이지를 보고 어떤 버튼을 눌렀는지, 이름 등 개인을 알아볼 수 있는 정보는 받지 않음), Meta(페이스북·인스타그램 광고 성과 측정: 광고를 보고 방문했는지와 문의 버튼을 눌렀는지를 쿠키로 확인하며, 이름·연락처·건강 정보는 보내지 않음. 예약 양식과 면책서류 페이지에는 쓰지 않음) 서비스를 이용합니다. 카드 번호는 Square가 직접 처리하며 플레어다이브는 받지 않습니다.": "To store and process information we use Google (booking form, storing release forms), Square (deposit payments), Cloudflare (running this website), Anthropic (the AI assistant on this website), Google Analytics (visit statistics: which pages are viewed and which buttons are pressed; no information that identifies you, such as your name) and Meta (measuring Facebook and Instagram ads: cookies show whether you came from an ad and pressed a contact button; no name, contact details or health information is sent, and it is not used on the booking form or release form pages). Card numbers are handled directly by Square; FLARE DIVE never receives them."
+  "정보 보관과 처리를 위해 Google(예약 양식, 면책서류 보관), Square(예약금 결제), Cloudflare(홈페이지 운영), Anthropic(홈페이지 AI 상담), Google Analytics(방문 통계: 어느 페이지를 보고 어떤 버튼을 눌렀는지, 이름 등 개인을 알아볼 수 있는 정보는 받지 않음), Meta(페이스북·인스타그램 광고 성과 측정: 광고를 보고 방문했는지와 문의 버튼을 눌렀는지를 쿠키로 확인하며, 이름·연락처·건강 정보는 보내지 않음. 예약 양식과 면책서류 페이지에는 쓰지 않음) 서비스를 이용합니다. 카드 번호는 Square가 직접 처리하며 플레어다이브는 받지 않습니다.": "To store and process information we use Google (booking form, storing release forms), Square (deposit payments), Cloudflare (running this website), Anthropic (the AI assistant on this website), Google Analytics (visit statistics: which pages are viewed and which buttons are pressed; no information that identifies you, such as your name) and Meta (measuring Facebook and Instagram ads: cookies show whether you came from an ad and pressed a contact button; no name, contact details or health information is sent, and it is not used on the booking form or release form pages). Card numbers are handled directly by Square; FLARE DIVE never receives them.",
+  "<b style=\"color:var(--navy)\">PADI 교재 대금</b> <span class=\"c\" style=\"display:block\">1인 ¥20,000</span>": "<b style=\"color:var(--navy)\">PADI materials fee</b> <span class=\"c\" style=\"display:block\">¥20,000 per person</span>",
+  "PADI 강습은 예약금 대신 교재 대금(PADI eLearning)을 받습니다. 교재 특성상 등록한 뒤에는 환불되지 않습니다.": "For PADI courses we charge an eLearning materials fee instead of a deposit. Because of the nature of digital materials, it cannot be refunded once registered.",
+  "<b>예약금 결제</b><br><span style=\"font-size:14px;color:#555\">인원 × ¥20,000 결제 링크(Square)를 메일로 보내 드립니다. PADI 강습은 같은 금액을 교재 대금으로 받으며, 교재를 등록한 뒤에는 환불되지 않습니다. 링크를 받은 때부터 24시간 안에 결제해 주십시오. 결제가 없으면 가예약은 자동으로 취소됩니다.</span>": "<b>Deposit payment</b><br><span style=\"font-size:14px;color:#555\">We email you a Square payment link for ¥20,000 per person. For PADI courses the same amount is charged as the eLearning materials fee, which cannot be refunded once registered. Please pay within 24 hours of receiving the link, or the provisional booking is cancelled automatically.</span>",
+  ", 교재 등록 후 환불 불가": ", non-refundable once registered",
+  "PADI 강습도 예약금을 냅니까? 환불됩니까?": "Do PADI courses need a deposit? Is it refundable?",
+  "PADI 오픈워터와 어드밴스드 과정은 예약금 대신 1인 20,000엔의 교재 대금(PADI eLearning)을 받습니다. 결제가 확인되면 교재를 등록해 드리며, 교재 특성상 등록한 뒤에는 환불되지 않습니다. 대신 등록한 교재는 다른 PADI 샵이나 강사와 강습할 때도 그대로 사용할 수 있습니다.": "For the PADI Open Water and Advanced courses we charge a ¥20,000 per person eLearning materials fee instead of a deposit. Once payment is confirmed we register your eLearning, and because of the nature of digital materials it cannot be refunded after registration. You can still use it with any other PADI dive shop or instructor.",
+  "PADI 오픈워터와 어드밴스드 과정은 예약금 대신 1인 20,000엔의 교재 대금(PADI eLearning)을 받습니다. 결제가 확인되면 교재를 등록해 드리며, 교재 특성상 등록한 뒤에는 환불되지 않습니다. 대신 등록한 교재는 다른 PADI 샵이나 강사와 강습할 때도 그대로 사용할 수 있습니다.  <a href=\"/refund\">환불 정책</a>": "For the PADI Open Water and Advanced courses we charge a ¥20,000 per person eLearning materials fee instead of a deposit. Once payment is confirmed we register your eLearning, and because of the nature of digital materials it cannot be refunded after registration. You can still use it with any other PADI dive shop or instructor.  <a href=\"/refund\">Refund policy</a>",
+  "예약과 교재 대금": "Booking and the materials fee",
+  "PADI 오픈워터·어드밴스드 과정은 예약금 대신 1인 ¥20,000의 <b>교재 대금</b> (PADI eLearning)을 받습니다. 결제가 확인되면 교재를 등록해 드리며, 교재 특성상 <b>등록한 뒤에는 환불되지 않습니다.</b> 등록한 교재는 다른 PADI 샵이나 강사와 강습할 때도 그대로 사용할 수 있습니다. 나머지 강습 요금은 강습을 마친 뒤 정산합니다.": "For the PADI Open Water and Advanced courses we charge a ¥20,000 per person <b>eLearning materials fee</b> instead of a deposit. Once payment is confirmed we register your eLearning, and because of the nature of digital materials <b>it cannot be refunded after registration.</b> You can still use it with any other PADI dive shop or instructor. The rest of the course fee is paid after the course.",
+  "<b>PADI 강습의 교재 대금은 예외입니다.</b> PADI 오픈워터·어드밴스드 과정은 예약금 대신 1인 ¥20,000의 교재 대금(PADI eLearning)을 받습니다. 결제가 확인되면 교재를 등록해 드리며, 교재 특성상 등록한 뒤에는 기상 악화를 포함한 어떤 경우에도 환불되지 않습니다. 등록한 교재는 다른 PADI 샵이나 강사와 강습할 때도 그대로 사용할 수 있습니다.": "<b>The PADI materials fee is an exception.</b> For the PADI Open Water and Advanced courses we charge a ¥20,000 per person eLearning materials fee instead of a deposit. Once payment is confirmed we register your eLearning, and because of the nature of digital materials it cannot be refunded after registration for any reason, including bad weather. You can still use it with any other PADI dive shop or instructor.",
+  "PADI 강습은 예약금 대신 1인 ¥20,000의 <b>교재 대금</b> (PADI eLearning)을 받습니다. 결제가 확인되면 교재를 등록해 드리며, 교재 특성상 <b>등록한 뒤에는 환불되지 않습니다.</b> 등록한 교재는 다른 PADI 샵이나 강사와 강습할 때도 그대로 사용할 수 있습니다.": "For PADI courses we charge a ¥20,000 per person <b>eLearning materials fee</b> instead of a deposit. Once payment is confirmed we register your eLearning, and because of the nature of digital materials <b>it cannot be refunded after registration.</b> You can still use it with any other PADI dive shop or instructor.",
+  "<span>교재 대금은 교재 등록 후 환불되지 않는다는 것을 확인했습니다 *</span>": "<span>I understand the materials fee cannot be refunded once the eLearning is registered *</span>",
+  "교재 대금 결제": "materials fee payment",
+  "교재 대금": "materials fee",
+  "예약금": "deposit"
  },
  "code": {
   ";\n  $('c-sum').innerHTML=h;\n  const hotel=$('c-hotel').value.trim();\n  text=['[플레어다이브 예약 문의]',": [
@@ -1058,6 +1073,34 @@
    [
     "'호흡기'",
     "'Regulator'"
+   ]
+  ],
+  ";}\n  function payBox(dep,bal,n,P){const w=P?'교재 대금':'예약금';return ": [
+   [
+    "'교재 대금'",
+    "'materials fee'"
+   ],
+   [
+    "'예약금'",
+    "'deposit'"
+   ]
+  ],
+  "예상 총액: ${yen(tot)} (${P?'교재 대금':'예약금'} ${yen(dep)}, 잔금 ${yen(bal)})": [
+   [
+    "예상 총액: ",
+    "Estimated total: "
+   ],
+   [
+    "'교재 대금'",
+    "'materials fee'"
+   ],
+   [
+    "'예약금'",
+    "'deposit'"
+   ],
+   [
+    ", 잔금 ",
+    ", balance "
    ]
   ]
  },
@@ -1421,6 +1464,34 @@
   [
    "<li>투어 전에 <a href=\"/en/health\">건강 체크리스트</a>와 <a href=\"waiver-form\">면책서류 작성</a>을 확인해 주십시오.</li>",
    "<li>Before the tour, please read the <a href=\"/en/health\">health checklist</a> and fill in the <a href=\"/en/waiver-form\">release forms</a>.</li>"
+  ],
+  [
+   "<small>① 예약할 때 (카드 결제 링크)</small><b>${yen(dep)}</b> <span>${w} ${n}명 × ¥20,000",
+   "<small>① When booking (card payment link)</small><b>${yen(dep)}</b> <span>${w} ${n} × ¥20,000"
+  ],
+  [
+   "<small>② 다이빙 후 (카드·엔화 현금)</small><b>${yen(bal)}</b> <span>잔금 = 총액 − ${w}</span>",
+   "<small>② After diving (card or cash in yen)</small><b>${yen(bal)}</b> <span>Balance = total − ${w}</span>"
+  ],
+  [
+   "`${P?'교재 대금 (등록 후 환불 불가)':'예약금'} ${yen(20000*n)} (${n}명 × ¥20,000)`",
+   "`${P?'Materials fee (non-refundable once registered)':'Deposit'} ${yen(20000*n)} (${n} × ¥20,000)`"
+  ],
+  [
+   "err.push('교재 대금 환불 불가 확인')",
+   "err.push('Confirmation that the materials fee is non-refundable')"
+  ],
+  [
+   "점검을 통과해 ${P?'materials fee':'deposit'} 결제 링크를 메일로도 보냈습니다. 결제하시면 예약이 확정됩니다.",
+   "Your booking passed our checks, and we have also emailed you the ${P?'materials fee':'deposit'} payment link. Your booking is confirmed once you pay."
+  ],
+  [
+   "rel=\"noopener\">${P?'materials fee':'deposit'} 결제하기</a>",
+   "rel=\"noopener\">Pay the ${P?'materials fee':'deposit'}</a>"
+  ],
+  [
+   "강사가 내용을 확인한 뒤 ${P?'materials fee':'deposit'} 결제 링크를 메일로 보내 드립니다. 투어 중에는 답변이 오후 늦게 갈 수 있습니다.",
+   "After the instructor checks your booking, we will email you the ${P?'materials fee':'deposit'} payment link. During tours, this may be late in the afternoon."
   ]
  ],
  "js": {

@@ -55,7 +55,7 @@
   <ol class="steps">
     <li><b>空き状況を確認</b><br><span class="c" style="font-size:14px;color:#555">上の<a href="#avail" style="color:var(--teal-d)">空き状況カレンダー</a>で日付を探すか、AIアシスタントに聞いてください。</span></li>
     <li><b>予約フォームに入力</b><br><span style="font-size:14px;color:#555"><a href="/ja/booking-form" style="color:var(--teal-d)">予約フォーム</a>またはAIアシスタントとのチャットで、レベル、健康の事前確認、レンタルサイズなどをお知らせください。始める前に<a href="/ja/health" style="color:var(--teal-d)">健康チェックリスト</a>をお読みください。</span></li>
-    <li><b>予約金のお支払い</b><br><span style="font-size:14px;color:#555">1名¥20,000のカード決済リンク(Square)をメールでお送りします。受け取ってから24時間以内にお支払いください。お支払いがない場合、仮予約は自動的にキャンセルされます。</span></li>
+    <li><b>予約金のお支払い</b><br><span style="font-size:14px;color:#555">人数 × ¥20,000 のお支払いリンク(Square)をメールでお送りします。PADI講習は同じ金額を教材費としていただき、教材登録後は返金できません。リンクを受け取ってから24時間以内にお支払いください。お支払いがない場合、仮予約は自動的にキャンセルされます。</span></li>
     <li><b>ご予約確定</b><br><span style="font-size:14px;color:#555">お支払いが確認できたら、確定メールとご案内をお送りします。万一の事故に備え、個人のダイビング保険(DANまたはダイビングを補償する旅行保険)へのご加入を強くおすすめします。</span></li>
   </ol>
   <div class="chk3">
@@ -148,7 +148,7 @@ let text='';
 const calc=()=>{
   const c=C.find(x=>x.id===$('c-course').value);
   function teamBox(tot,n){return `<div class="pay"><p class="pay-h">お支払いは2回に分かれます</p><div class="pay-r"><div><small>① ご予約時（カード決済リンク）</small><b>${yen(n*20000)}</b> <span>予約金 ${n}名 × ¥20,000</span></div><div><small>② ダイビング後（現金・円）</small><b>${yen(Math.max(0,tot-n*20000))}</b> <span>残金</span></div></div></div>`;}
-  function payBox(dep,bal,n){return `<div class="pay"><p class="pay-h">お支払いは2回に分かれます</p><div class="pay-r"><div><small>① ご予約時（カード決済リンク）</small><b>${yen(dep)}</b> <span>予約金 ${n}名 × ¥20,000</span></div><div><small>② ダイビング後（カード・現金）</small><b>${yen(bal)}</b> <span>残金 = 合計 − 予約金</span></div></div></div>`;}
+  function payBox(dep,bal,n,P){const w=P?'教材費':'予約金';return `<div class="pay"><p class="pay-h">お支払いは2回に分かれます</p><div class="pay-r"><div><small>① ご予約時（カード決済リンク）</small><b>${yen(dep)}</b> <span>${w} ${n}名 × ¥20,000${P?'、教材登録後は返金不可':''}</span></div><div><small>② ダイビング後（カード・現金）</small><b>${yen(bal)}</b> <span>残金 = 合計 − ${w}</span></div></div></div>`;}
   const n=num('c-n',1,12),days=c.fix?c.fix:num('c-days',1,10);
   $('c-daysrow').style.display=c.fix?'none':'';
   $('c-rentrow').style.display=c.rent===false?'':'none';
@@ -168,7 +168,8 @@ const calc=()=>{
   let h=L.map(([a,v])=>`<div><span>${a}</span><span class="n">${yen(v)}</span></div>`).join('');
   h+=`<div class="tot"><span>お見積り合計</span><span class="n">${yen(tot)}</span></div>`;
   if(n>1)h+=`<p class="pp">お一人あたり ${yen(Math.round(tot/n))}</p>`;
-  h+=n>=4?teamBox(tot,n):payBox(dep,bal,n);
+  const P=c.rent===true;
+  h+=n>=4&&!P?teamBox(tot,n):payBox(dep,bal,n,P);
   if(n<c.min)h+=`<p class="warn">${c.min}名から催行するコースです。他のお客様との合流はお問い合わせください。</p>`;
   if(c.rent===true)h+=`<p class="note">講習料金に器材レンタルが含まれています。</p>`;
   if(c.rent===null)h+=`<p class="note">フリーダイビング器材のレンタルは事前にお問い合わせください。</p>`;
@@ -176,7 +177,7 @@ const calc=()=>{
   const hotel=$('c-hotel').value.trim();
   text=['[FLARE DIVE ご予約のお問い合わせ]',`コース: ${c.n}`,`開始日: ${$('c-date').value}`+(c.fix?'':` / ${days}日間`),`人数: ${n}`,
     c.rent===false?`レンタル: フル${rf}、基本${rb}`:'',priv?'プライベートガイド希望':'',hotel?`ホテル: ${hotel}`:'',
-    (n>=4?`料金の目安: ${yen(tot)}(予約金${yen(n*20000)}、残金はダイビング後に日本円で)`:`料金の目安: ${yen(tot)}(予約金${yen(dep)}、残金${yen(bal)})`)].filter(Boolean).join('\n');
+    (n>=4&&!P?`料金の目安: ${yen(tot)}(予約金${yen(n*20000)}、残金はダイビング後に日本円で)`:`料金の目安: ${yen(tot)}(${P?'教材費':'予約金'}${yen(dep)}、残金 ${yen(bal)})`)].filter(Boolean).join('\n');
   $('c-text').value=text;
 };
 ['c-course','c-n','c-days','c-rf','c-rb','c-priv','c-date','c-hotel'].forEach(id=>$(id).addEventListener('input',calc));
