@@ -609,7 +609,7 @@
       const how = select(PAY_WAYS.filter((x) => x !== '없음'), '');
       const mail = document.createElement('label'); mail.className = 'chk';
       const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
-      mail.append(cb, document.createTextNode(' 손님께 확정 메일(면책서류 링크 포함) 보내기'));
+      mail.append(cb, document.createTextNode(' 손님께 확정 메일 보내기 (' + (b['이메일'] || '이메일 없음') + ')'));
       const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'save'; btn.textContent = '결제 확인 · 확정으로 바꾸기';
       btn.addEventListener('click', async () => {
         if (!window.confirm(id + ' 예약을 확정으로 바꿀까요?' + (cb.checked ? '\n손님께 확정 메일이 갑니다.' : '\n손님께 메일은 보내지 않습니다.'))) return;
@@ -626,6 +626,34 @@
         }
       });
       w.append(t, field('받은 방법', how), mail, btn);
+      return w;
+    }
+    // 확정 메일: 보낸 기록(시각·주소)을 보여 주고, 지금 시트의 이메일 주소로 보내거나 다시 보냅니다.
+    function mailBox(b) {
+      const w = document.createElement('div'); w.className = 'mailbox';
+      const sent = String(b['확정 메일'] || '').split('\n').filter(Boolean);
+      const h = document.createElement('div'); h.className = 'mtitle';
+      h.textContent = sent.length ? '확정 메일 보냄 (' + sent.length + '번)' : '확정 메일을 아직 보내지 않았습니다';
+      if (!sent.length) w.classList.add('none');
+      w.append(h);
+      if (sent.length) { const l = document.createElement('div'); l.className = 'mlog'; l.textContent = sent.join('\n'); w.append(l); }
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'small' + (sent.length ? '' : ' fill');
+      btn.textContent = sent.length ? '다시 보내기' : '확정 메일 보내기';
+      btn.addEventListener('click', async () => {
+        const to = b['이메일'] || '';
+        if (!to) { toast('이메일 주소가 없습니다. 위 이메일 칸을 먼저 채워 주십시오.'); return; }
+        if (!window.confirm((sent.length ? '이미 ' + sent.length + '번 보냈습니다.\n' : '') + to + ' 로 확정 메일을 보낼까요?')) return;
+        btn.disabled = true; btn.textContent = '보내는 중…';
+        try {
+          await api('mail', { method: 'POST', body: JSON.stringify({ id }) });
+          toast(to + ' 로 확정 메일을 보냈습니다.');
+          await load();
+        } catch (err) {
+          if (err.code !== 'login') toast(err.code === 'bad_email' ? '이메일 주소 형식을 확인해 주십시오.' : '보내지 못했습니다. 다시 시도해 주십시오.');
+          btn.disabled = false; btn.textContent = sent.length ? '다시 보내기' : '확정 메일 보내기';
+        }
+      });
+      w.append(btn);
       return w;
     }
     async function load() {
@@ -646,6 +674,7 @@
       const hint = document.createElement('p'); hint.className = 'hint'; hint.textContent = '항목을 누르면 고칠 수 있습니다. 저장하면 예약 시트와 캘린더 일정이 함께 바뀝니다.';
       box.append(head, hint);
       if (['결제 대기', '입금 대기', '확인 필요'].includes(st)) box.append(confirmBox(b));
+      if (st === '확정') box.append(mailBox(b));
       for (const [k, type] of EDITABLE) box.append(fieldRow(k, type, b));
       const people = (j.edit && j.edit.people) || [];
       const o = j.opts || {};

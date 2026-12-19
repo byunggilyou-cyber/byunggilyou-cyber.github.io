@@ -90,7 +90,7 @@ var AGE = { u45: '만 45세 미만', '45': '만 45~59세', '60': '만 60세 이�
 var GEAR = { mask: '마스크', snorkel: '스노클', fins: '오리발', boots: '부츠', suit: '웻슈트', bcd: 'BCD', reg: '호흡기', comp: '다이브 컴퓨터', light: '수중 라이트' };
 var COLS = ['접수 시각', '예약번호', '접수 경로', '상태', '점검', '확인 사유', '코스', '시작일', '일수', '인원',
   '대표자', '이메일', '전화', '참가자', '렌탈', '숙소', '건강 확인', '요청 사항', '알게 된 경로', '예약금',
-  '결제 링크', '주문 ID', '결제 시각', '캘린더 일정 ID', '추가 입력 필요', '미입력 알림', '원본'];
+  '결제 링크', '주문 ID', '결제 시각', '캘린더 일정 ID', '추가 입력 필요', '미입력 알림', '원본', '확정 메일'];
 
 // ===================== 진입점 =====================
 function doPost(e) {
@@ -223,7 +223,7 @@ function submit_(b) {
       '알게 된 경로': b.ref || '', '예약금': depText_(n, lang, c.n), '결제 링크': '', '주문 ID': '', '결제 시각': '', '캘린더 일정 ID': '',
       '추가 입력 필요': missingText_(people, b), '미입력 알림': '', '원본': JSON.stringify({ src: String(b.src || ''), people: people, hotel: b.hotel, hotelOther: b.hotelOther || '', selfMeet: !!b.selfMeet, lang: lang })
     };
-    sh.appendRow(COLS.map(function (k) { return row[k]; }));
+    sh.appendRow(HEAD_.map(function (k) { return row[k] === undefined ? '' : row[k]; }));
     var r = findRow_(id);
     setCell_(r, '캘린더 일정 ID', makeEvent_(b, c, start, days, n, id, row));
 
@@ -340,20 +340,26 @@ function confirm_(r, quiet) {
     ev.setTitle(ev.getTitle().replace(/^\(가\)/, ''));
     try { ev.setColor(''); } catch (x) {}   // 확정 = 캘린더 원래 색
   }
-  var waiver = CFG.WAIVER_URL + '?b=' + encodeURIComponent(v['예약번호']);
-  if (quiet) return;   // 앱에서 '메일 없이 확정'을 고른 경우
-  if (lang !== 'ko') MailApp.sendEmail({ to: v['이메일'], name: shop_(lang), replyTo: CFG.OWNER_EMAIL, subject: '[' + shop_(lang) + '] ' + L_(lang, { en: 'Booking confirmed ', ja: 'ご予約確定 ' }) + v['예약번호'],
+  if (quiet) return;   // 앱에서 '메일 없이 확정'을 고른 경우 (나중에 앱에서 보낼 수 있음)
+  sendConfirmMail_(r);
+  MailApp.sendEmail(CFG.OWNER_EMAIL, '[예약 확정] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + v['인원'] + '명 ' + fmt_(v['시작일']), (lang !== 'ko' ? '(' + lang.toUpperCase() + ' 손님) ' : '') + dw + '이 확인되어 확정 메일을 보냈습니다.' + (padi_(v['코스']) ? ' PADI eLearning 교재를 등록해 주십시오.' : '') + (team ? ' 투어 후 예약금 ' + num_(CFG.KRW_DEPOSIT * v['인원']) + '원을 손님 계좌로 돌려 드려야 합니다.' : ''));
+}
+// 손님 확정 메일: 시트에 적힌 지금 이메일 주소로 보내고, '확정 메일' 칸에 보낸 시각·주소를 한 줄씩 남깁니다.
+function sendConfirmMail_(r) {
+  var v = r.v, lang = langOf_(v), team = bank_(+v['인원'], lang, v['코스']), dw = depWord_(v['코스'], lang);
+  var to = String(v['이메일'] || '').trim();
+  if (!/^\S+@\S+\.\S+$/.test(to)) return { ok: false, error: 'bad_email' };
+  if (lang !== 'ko') MailApp.sendEmail({ to: to, name: shop_(lang), replyTo: CFG.OWNER_EMAIL, subject: '[' + shop_(lang) + '] ' + L_(lang, { en: 'Booking confirmed ', ja: 'ご予約確定 ' }) + v['예약번호'],
     htmlBody: wrap_('<p>' + hi_(v['대표자'], lang) + L_(lang, { en: 'we have received your ' + dw + '. Your booking is confirmed.', ja: dw + 'のお支払いを確認しました。ご予約が確定しました。' }) + '</p>' + padiNote_(v['코스'], lang) +
       line_(v['예약번호'], v['코스'], fmt_(v['시작일']), +v['인원'], lang) +
-      L_(lang, { en: '<p>Before diving, every participant should fill in the liability release and medical questionnaire on their phone (about 5 minutes).<br><a href="' + waiver + '">Fill in the release forms</a></p>' +
-        '<p>We will send the meeting time, place and what to bring the day before the tour. We strongly recommend personal diving insurance (DAN or similar) in case of an accident.</p>',
-        ja: '<p>ダイビング前に、参加者全員が携帯電話で免責同意書と病歴診断書をご記入ください(5分ほど)。<br><a href="' + waiver + '">免責同意書を記入する</a></p>' +
-        '<p>集合時間・場所・持ち物はツアー前日に改めてご案内します。万一の事故に備え、個人のダイビング保険(DANなど)へのご加入を強くおすすめします。</p>' }), lang) });
-  else MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 예약 확정 ' + v['예약번호'],
+      L_(lang, { en: '<p>We will send the meeting time, place and what to bring the day before the tour. We strongly recommend personal diving insurance (DAN or similar) in case of an accident.</p>',
+        ja: '<p>集合時間・場所・持ち物はツアー前日に改めてご案内します。万一の事故に備え、個人のダイビング保険(DANなど)へのご加入を強くおすすめします。</p>' }), lang) });
+  else MailApp.sendEmail({ to: to, name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 예약 확정 ' + v['예약번호'],
     htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, ' + (team ? '예약금 입금' : dw + ' 결제') + '를 확인했습니다. 예약이 확정되었습니다.</p>' + padiNote_(v['코스'], 'ko') + (team ? '<p>투어 요금은 다이빙을 마친 뒤 엔화로 전액 결제해 주시고, 예약금은 투어가 끝나면 입금하신 한국 계좌로 돌려 드립니다.</p>' : '') + '<p>예약번호 <b>' + v['예약번호'] + '</b><br>' + esc_(v['코스']) + ' · ' + fmt_(v['시작일']) + ' · ' + v['인원'] + '명</p>' +
-      '<p>다이빙 전에 참가자 모두 휴대폰으로 면책서류와 건강 질문서를 작성해 주십시오(5분 정도).<br><a href="' + waiver + '">면책서류 작성하기</a></p>' +
       '<p>집합 시간과 장소, 준비물은 투어 전날 다시 안내해 드립니다. 만에 하나 있을 수 있는 사고에 대비해 개인 다이빙 보험(DAN 등) 가입을 강력히 권장합니다.</p>') });
-  MailApp.sendEmail(CFG.OWNER_EMAIL, '[예약 확정] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + v['인원'] + '명 ' + fmt_(v['시작일']), (lang !== 'ko' ? '(' + lang.toUpperCase() + ' 손님) ' : '') + dw + '이 확인되어 확정 메일을 보냈습니다.' + (padi_(v['코스']) ? ' PADI eLearning 교재를 등록해 주십시오.' : '') + (team ? ' 투어 후 예약금 ' + num_(CFG.KRW_DEPOSIT * v['인원']) + '원을 손님 계좌로 돌려 드려야 합니다.' : ''));
+  var line = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm') + ' ' + to;
+  setCell_(r, '확정 메일', (v['확정 메일'] ? v['확정 메일'] + '\n' : '') + line);
+  return { ok: true, sent: line };
 }
 
 function linkInfo_(id) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('link:' + id) || '{}'); } catch (x) { return {}; } }
@@ -498,6 +504,16 @@ function admin_(req) {
   if (req.op === 'note') return noteSave_(req.note || {});
   if (req.op === 'edit') return bookingEdit_(req.edit || {});
   if (req.op === 'confirm') return manualConfirm_(req);
+  if (req.op === 'mail') {
+    var mid = String(req.id || '').trim().toUpperCase();
+    if (!/^FD-\d{6}-[A-Z0-9]{4}$/.test(mid)) return { ok: false, error: 'bad_id' };
+    var ml = LockService.getScriptLock(); ml.waitLock(20000);
+    try {
+      var mr = findRow_(mid); if (!mr) return { ok: false, error: 'not_found' };
+      if (mr.v['상태'] !== '확정') return { ok: false, error: 'bad_status' };
+      return sendConfirmMail_(mr);
+    } finally { ml.releaseLock(); }
+  }
   if (req.op === 'paycheck') {
     var lock = LockService.getScriptLock(); lock.waitLock(20000);
     try {
@@ -870,7 +886,13 @@ function square_(method, path, body) {
 // ===================== 시트 도우미 =====================
 function sheet_() {
   var ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
-  return ss.getSheetByName(CFG.SHEET_NAME);
+  var sh = ss.getSheetByName(CFG.SHEET_NAME);
+  // 새로 늘어난 칸(예: 확정 메일)이 제목 줄에 없으면 맨 오른쪽에 붙입니다.
+  if (!HEAD_) {
+    HEAD_ = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0];
+    COLS.forEach(function (c) { if (HEAD_.indexOf(c) < 0) { HEAD_.push(c); sh.getRange(1, HEAD_.length).setValue(c); } });
+  }
+  return sh;
 }
 function findRow_(id) {
   var sh = sheet_(), data = sh.getDataRange().getValues(), head = data[0], c = head.indexOf('예약번호');
@@ -878,7 +900,8 @@ function findRow_(id) {
   return null;
 }
 function rowObj_(head, arr) { var o = {}; head.forEach(function (h, i) { o[h] = arr[i]; }); return o; }
-function setCell_(r, col, val) { sheet_().getRange(r.row, COLS.indexOf(col) + 1).setValue(val); r.v[col] = val; }
+var HEAD_ = null;   // 예약 시트 제목 줄 (칸 위치는 제목으로 찾습니다)
+function setCell_(r, col, val) { var sh = sheet_(); sh.getRange(r.row, HEAD_.indexOf(col) + 1).setValue(val); r.v[col] = val; }
 
 var ORG = { padi: 'PADI', ssi: 'SSI', naui: 'NAUI', cmas: 'CMAS', etc: '기타 단체' };
 var LV = { none: '자격 없음', ow: '오픈워터', aow: '어드밴스드 이상', free: '프리다이빙 라이센스' };
