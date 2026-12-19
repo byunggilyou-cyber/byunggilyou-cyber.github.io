@@ -1,5 +1,6 @@
-// FLARE 예약 관리 앱 (유님 전용, 1단계: 보기만)
-// 자료는 샵 구글 계정의 캘린더·예약 시트에서 홈페이지 서버(/api/admin/...)를 거쳐 읽습니다. 여기서는 아무것도 바꾸지 않습니다.
+// FLARE 예약 관리 앱 (유님 전용)
+// 자료는 샵 구글 계정의 캘린더·예약 시트에서 홈페이지 서버(/api/admin/...)를 거쳐 읽습니다.
+// 캘린더는 바꾸지 않습니다. '우리 기록'(예약금·결제 링크·연락 메신저·메모)만 예약 시트의 '관리 기록' 탭에 저장합니다.
 'use strict';
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -14,6 +15,12 @@
   // 캘린더 묶음: 이름으로 나눕니다. 처음에는 기타만 꺼 둡니다.
   const GROUPS = [['book', '예약'], ['avail', '마감·공석'], ['boat', '배 예약'], ['etc', '기타']];
   const groupOf = (c) => /공석|마감/.test(c.name) ? 'avail' : /보트|탱크/.test(c.name) ? 'boat' : /예약/.test(c.name) ? 'book' : 'etc';
+  // 구글 캘린더의 일정 색 (번호 → 색). 일정 색이 없으면 캘린더 색을 씁니다.
+  const EVENT_COLORS = { 1: '#7986CB', 2: '#33B679', 3: '#8E24AA', 4: '#E67C73', 5: '#F6BF26', 6: '#F4511E', 7: '#039BE5', 8: '#616161', 9: '#3F51B5', 10: '#0B8043', 11: '#D50000' };
+  const BANANA = '5';
+  const STATS = [['all', '전체'], ['ok', '확정만'], ['tent', '가예약만']];
+  const PAY_WAYS = ['Square', '현금', '계좌 이체(엔)', '한국 계좌(원)', '기타', '없음'];
+  const MESSENGERS = ['카카오톡', '이메일', '왓츠앱', '인스타그램 DM', '라인', '전화', '기타'];
 
   const pad = (n) => String(n).padStart(2, '0');
   const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -26,6 +33,7 @@
   let on = new Set(LS.get('on', []));
   let chosen = LS.get('on', null) !== null;
   let view = LS.get('view', 'month');
+  let stat = LS.get('stat', 'all');
   let sel = today();
   let cur = { y: parse(sel).getFullYear(), m: parse(sel).getMonth() };
   const cache = new Map(); // 'YYYY-MM' → { at, events }
@@ -105,10 +113,25 @@
     } finally { busy(-1); }
   }
   function calOf(id) { return cals.find((c) => c.id === id) || { id, name: '(알 수 없는 캘린더)', color: '#999' }; }
+  const colorOf = (ev) => EVENT_COLORS[ev.color] || calOf(ev.cal).color || '#54C4D0';
+  // 밝은 색(바나나 등) 위에는 검은 글씨
+  const inkOn = (hex) => { const n = parseInt(String(hex).slice(1), 16); if (Number.isNaN(n)) return '#fff'; const r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (r * 299 + g * 587 + b * 114) / 1000 > 160 ? '#2b2b2b' : '#fff'; };
+  // 가예약: 예약 캘린더에서 바나나 색이거나 제목이 (가)로 시작
+  const isBooking = (ev) => groupOf(calOf(ev.cal)) === 'book';
+  const isTent = (ev) => isBooking(ev) && (ev.color === BANANA || /^\(가\)/.test(ev.title));
 
   function renderDrawer() {
     const box = $('calList');
     box.textContent = '';
+    const st = document.createElement('div'); st.className = 'group';
+    const sh = document.createElement('div'); sh.className = 'group-head'; sh.textContent = '예약 상태 (가예약 = 바나나 색 또는 (가))';
+    const seg = document.createElement('div'); seg.className = 'seg';
+    for (const [k, label] of STATS) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.className = stat === k ? 'on' : '';
+      b.addEventListener('click', () => { stat = k; LS.set('stat', stat); renderDrawer(); render(); });
+      seg.append(b);
+    }
+    st.append(sh, seg); box.append(st);
     for (const [g, label] of GROUPS) {
       const list = cals.filter((c) => groupOf(c) === g);
       if (!list.length) continue;
@@ -174,6 +197,7 @@
     if (!hit) return map;
     for (const ev of hit.events) {
       if (!on.has(ev.cal)) continue;
+      if (stat !== 'all' && isBooking(ev) && (stat === 'tent') !== isTent(ev)) continue;
       for (const d of ev.days) { if (!map.has(d)) map.set(d, []); map.get(d).push(ev); }
     }
     // 같은 날 안에서는 예약 → 배 예약 → 마감·공석 → 기타 순, 그다음 종일 일정, 시작 시각 순
@@ -203,7 +227,8 @@
       const list = map.get(d) || [];
       list.slice(0, 3).forEach((ev) => {
         const c = document.createElement('span'); c.className = 'chip';
-        c.style.background = calOf(ev.cal).color || '#54C4D0';
+        const bg = colorOf(ev);
+        c.style.background = bg; c.style.color = inkOn(bg);
         c.textContent = ev.title;
         cell.append(c);
       });
@@ -242,14 +267,33 @@
   function evRow(ev, day) {
     const c = calOf(ev.cal);
     const b = document.createElement('button'); b.type = 'button'; b.className = 'ev';
-    const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = c.color || '#54C4D0';
+    const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = colorOf(ev);
     const txt = document.createElement('span');
     const t = document.createElement('div'); t.className = 't'; t.textContent = ev.title || '(제목 없음)';
     const s = document.createElement('div'); s.className = 's';
     s.textContent = c.name + ' · ' + ev.time + (ev.days.length > 1 ? ` (${ev.days.indexOf(day) + 1}/${ev.days.length}일)` : '');
-    txt.append(t, s); b.append(dot, txt);
+    txt.append(t, s);
+    const tags = tagsOf(ev);
+    if (tags.length) {
+      const tg = document.createElement('div'); tg.className = 'tags';
+      tags.forEach(([cls, word]) => { const x = document.createElement('span'); x.className = 'tag ' + cls; x.textContent = word; tg.append(x); });
+      txt.append(tg);
+    }
+    b.append(dot, txt);
     b.addEventListener('click', () => openDetail(ev));
     return b;
+  }
+
+  // 목록에 붙는 짧은 표시: 가예약/확정, 예약금, 연락 메신저
+  function tagsOf(ev) {
+    const out = [], n = ev.note || {};
+    if (isBooking(ev)) out.push(isTent(ev) ? ['tent', '가예약'] : ['ok', '확정']);
+    if (n['예약금 방식']) {
+      const paid = /^결제 완료/.test(n['결제 확인'] || '');
+      out.push([paid ? 'ok' : n['예약금 방식'] === 'Square' ? 'wait' : '', '예약금 ' + n['예약금 방식'] + (n['예약금 방식'] === 'Square' ? (paid ? ' 결제됨' : ' 미확인') : '')]);
+    }
+    if (n['연락 메신저']) out.push(['', n['연락 메신저']]);
+    return out;
   }
 
   // ---------- 일정 상세 ----------
@@ -267,19 +311,92 @@
     const first = ev.days[0], last = ev.days[ev.days.length - 1];
     when.textContent = ev.all ? (first === last ? md(first) + ' · 종일' : `${md(first)} – ${md(last)} (${ev.days.length}일)`) : `${md(first)} ${ev.time}`;
     const cal = document.createElement('div'); cal.className = 'd-meta';
-    const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = c.color || '#54C4D0';
+    const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = colorOf(ev);
     cal.append(dot, document.createTextNode(c.name));
+    if (isBooking(ev)) { const bd = document.createElement('span'); bd.className = 'badge ' + (isTent(ev) ? 'wait' : 'ok'); bd.textContent = isTent(ev) ? '가예약' : '확정'; cal.append(bd); }
     body.append(h, when, cal);
     if (ev.loc) { const l = document.createElement('div'); l.className = 'd-meta'; l.textContent = '장소 ' + ev.loc; body.append(l); }
     const id = ((ev.title + '\n' + ev.desc).match(BOOK_RE) || [])[0];
-    if (id) body.append(bookingBox(id));
+    const form = noteForm(ev, id);
+    body.append(form.el);
+    if (id) body.append(bookingBox(id, form.fill));
     if (ev.desc) { const d = document.createElement('div'); d.className = 'd-desc'; linkify(d, ev.desc); body.append(d); }
     openOverlay($('sheet'));
   }
-  const SHOW = ['예약번호', '코스', '시작일', '일수', '인원', '대표자', '전화', '이메일', '참가자', '렌탈', '숙소', '건강 확인', '확인 사유', '요청 사항', '예약금', '결제 시각', '접수 경로', '접수 시각'];
-  function bookingBox(id) {
+  // '우리 기록' 입력 칸: 예약금 방식·금액·Square 결제 링크·결제 확인, 연락 메신저·아이디, 메모
+  function field(label, input) {
+    const w = document.createElement('label'); w.className = 'f';
+    const t = document.createElement('span'); t.textContent = label;
+    w.append(t, input);
+    return w;
+  }
+  function select(list, val) {
+    const sel = document.createElement('select');
+    for (const v of ['', ...list]) { const o = document.createElement('option'); o.value = v; o.textContent = v || '선택 안 함'; sel.append(o); }
+    sel.value = list.includes(val) ? val : '';
+    return sel;
+  }
+  function input(val, ph, type = 'text') { const i = document.createElement('input'); i.type = type; i.value = val || ''; i.placeholder = ph || ''; return i; }
+  function noteForm(ev, bookingId) {
+    const n = ev.note || {};
+    const el = document.createElement('div'); el.className = 'bk note';
+    const h = document.createElement('h3'); h.textContent = '우리 기록';
+    const way = select(PAY_WAYS, n['예약금 방식']);
+    const amount = input(n['예약금'], '예: 20,000엔');
+    const link = input(n['결제 링크'], 'https://square.link/…', 'url');
+    const payState = document.createElement('div'); payState.className = 'paystate';
+    const check = document.createElement('button'); check.type = 'button'; check.className = 'small'; check.textContent = '결제 확인';
+    const payRow = document.createElement('div'); payRow.className = 'payrow'; payRow.append(payState, check);
+    const msg = select(MESSENGERS, n['연락 메신저']);
+    const mid = input(n['메신저 아이디'], '아이디·번호·주소');
+    const memo = document.createElement('textarea'); memo.rows = 4; memo.value = n['메모'] || ''; memo.placeholder = '손님에 대해 적어 둘 것 (요청, 대화 내용, 특이 사항 등)';
+    const save = document.createElement('button'); save.type = 'button'; save.className = 'save'; save.textContent = '저장';
+    const linkF = field('Square 결제 링크', link);
+    const showPay = () => {
+      const sq = way.value === 'Square';
+      linkF.hidden = !sq; payRow.hidden = !sq || !link.value;
+      payState.textContent = n['결제 확인'] || (link.value ? '저장하면 결제 여부를 확인합니다.' : '');
+      payState.className = 'paystate' + (/^결제 완료/.test(n['결제 확인'] || '') ? ' paid' : '');
+    };
+    way.addEventListener('change', showPay); link.addEventListener('input', showPay);
+    el.append(h, field('예약금 방식', way), field('예약금', amount), linkF, payRow, field('연락 메신저', msg), field('메신저 아이디', mid), field('메모', memo), save);
+    showPay();
+    const apply = (note) => { ev.note = note; Object.assign(n, note); showPay(); render(); };
+    save.addEventListener('click', async () => {
+      save.disabled = true; save.textContent = '저장 중…';
+      try {
+        const j = await api('note', { method: 'POST', body: JSON.stringify({ eventId: ev.id, bookingId: bookingId || '', date: ev.days[0], title: ev.title,
+          payWay: way.value, amount: amount.value, payLink: link.value.trim(), messenger: msg.value, messengerId: mid.value, memo: memo.value }) });
+        apply(j.note || {});
+        toast('저장했습니다.');
+      } catch (err) {
+        if (err.code !== 'login') toast(err.code === 'bad_link' ? '결제 링크는 https:// 로 시작하는 주소여야 합니다.' : '저장하지 못했습니다. 다시 시도해 주십시오.');
+      } finally { save.disabled = false; save.textContent = '저장'; }
+    });
+    check.addEventListener('click', async () => {
+      check.disabled = true; payState.textContent = 'Square에서 확인 중…';
+      try { const j = await api('paycheck', { method: 'POST', body: JSON.stringify({ eventId: ev.id }) }); apply(j.note || {}); }
+      catch (err) { if (err.code !== 'login') payState.textContent = err.code === 'not_found' ? '먼저 저장해 주십시오.' : '확인하지 못했습니다.'; }
+      finally { check.disabled = false; }
+    });
+    // 홈페이지 예약이면 비어 있는 칸만 시트 내용으로 미리 채웁니다(저장해야 기록됩니다).
+    const fill = (b) => {
+      if (ev.note) return;
+      if (!way.value) way.value = +b['인원'] >= 4 ? '한국 계좌(원)' : b['결제 링크'] ? 'Square' : '';
+      if (!amount.value && b['예약금']) amount.value = String(b['예약금']);
+      if (!link.value && b['결제 링크']) link.value = b['결제 링크'];
+      if (!msg.value && b['이메일']) { msg.value = '이메일'; mid.value = b['이메일']; }
+      showPay();
+    };
+    return { el, fill };
+  }
+
+  // 예약 시트 한 줄: 손님이 입력한 칸을 전부 보여 주고, 원본 입력도 펼쳐 볼 수 있게 합니다.
+  const FIRST = ['예약번호', '상태', '코스', '시작일', '일수', '인원', '대표자', '전화', '이메일', '참가자', '렌탈', '숙소', '건강 확인', '확인 사유', '요청 사항', '알게 된 경로', '예약금', '결제 링크', '결제 시각', '접수 경로', '접수 시각'];
+  const HIDE = ['원본', '캘린더 일정 ID', '주문 ID', '점검'];
+  function bookingBox(id, onLoad) {
     const box = document.createElement('div'); box.className = 'bk';
-    const h = document.createElement('h3'); h.textContent = '예약 시트';
+    const h = document.createElement('h3'); h.textContent = '손님 입력 (예약 시트)';
     const p = document.createElement('p'); p.className = 'empty'; p.textContent = id + ' 불러오는 중입니다.';
     box.append(h, p);
     api('booking?id=' + encodeURIComponent(id)).then((j) => {
@@ -291,21 +408,31 @@
       badge.textContent = st || '상태 없음';
       h.append(badge);
       const dl = document.createElement('dl');
-      for (const k of SHOW) {
+      const keys = [...FIRST.filter((k) => k in b), ...Object.keys(b).filter((k) => !FIRST.includes(k))].filter((k) => !HIDE.includes(k) && k !== '상태');
+      for (const k of keys) {
         const v = b[k];
         if (v === '' || v == null) continue;
         const dt = document.createElement('dt'); dt.textContent = k;
         const dd = document.createElement('dd');
         if (k === '전화') { const a = document.createElement('a'); a.href = 'tel:' + String(v).replace(/[^\d+]/g, ''); a.textContent = v; dd.append(a); }
         else if (k === '이메일') { const a = document.createElement('a'); a.href = 'mailto:' + v; a.textContent = v; dd.append(a); }
+        else if (/^https?:\/\//.test(String(v))) linkify(dd, v);
         else dd.textContent = typeof v === 'number' && k === '예약금' ? v.toLocaleString('ko-KR') : String(v);
         dl.append(dt, dd);
       }
       box.append(dl);
+      if (b['원본']) {
+        const det = document.createElement('details');
+        const sm = document.createElement('summary'); sm.textContent = '원본 입력 전체 보기';
+        const pre = document.createElement('pre');
+        try { pre.textContent = JSON.stringify(JSON.parse(b['원본']), null, 2); } catch { pre.textContent = String(b['원본']); }
+        det.append(sm, pre); box.append(det);
+      }
       if (j.sheetUrl && /^https:\/\/docs\.google\.com\//.test(j.sheetUrl)) {
         const a = document.createElement('a'); a.className = 'open'; a.href = j.sheetUrl; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '시트에서 보기 ↗';
         box.append(a);
       }
+      if (onLoad) onLoad(b);
     }).catch((err) => {
       p.textContent = err.code === 'not_found' ? id + ' 예약을 시트에서 찾지 못했습니다.' : '예약 정보를 불러오지 못했습니다.';
     });

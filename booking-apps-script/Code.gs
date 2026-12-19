@@ -12,7 +12,8 @@
  *  5) 예약 확인: 예약번호와 이메일이 둘 다 맞을 때만 상태를 돌려주고, 나중에 입력하기로 한 렌탈 사이즈·숙소를 받습니다.
  *  6) 매일 아침: 렌탈 사이즈·숙소가 비어 있으면 접수 다음 날부터 손님께 입력 요청 메일,
  *     투어 7일 전까지도 비어 있으면 유님께 한 번 알립니다.
- *  7) 예약 관리 앱(/admin, 유님 전용): 샵 계정의 캘린더 목록·일정과 예약 한 건의 시트 내용을 읽어 줍니다. (읽기만)
+ *  7) 예약 관리 앱(/admin, 유님 전용): 캘린더 목록·일정·예약 한 건을 읽어 주고, 앱에서 적은 예약금·결제 링크·연락 메신저·메모를
+ *     '관리 기록' 탭에 저장합니다. Square 결제 링크는 10분 점검 때 결제 여부를 확인합니다. 캘린더는 바꾸지 않습니다.
  *
  * 홈페이지 서버(Cloudflare Worker)만 이 스크립트를 부를 수 있도록, 요청마다 비밀 값(WORKER_KEY)을 확인합니다.
  * 비밀 값과 Square 열쇠는 코드가 아니라 '프로젝트 설정 → 스크립트 속성'에 넣습니다.
@@ -251,6 +252,7 @@ function sendPayLink_(r) {
 
 // 10분마다: 결제 확인과 기한 지난 가예약 정리
 function checkPayments() {
+  try { checkNoteLinks_(); } catch (x) { Logger.log(x); }
   var sh = sheet_(), data = sh.getDataRange().getValues(), head = data[0];
   var ix = {}; head.forEach(function (h, i) { ix[h] = i; });
   for (var i = 1; i < data.length; i++) {
@@ -277,7 +279,10 @@ function confirm_(r) {
   setCell_(r, '상태', '확정'); setCell_(r, '결제 시각', new Date());
   PropertiesService.getScriptProperties().deleteProperty('link:' + v['예약번호']);
   var ev = getEvent_(v);
-  if (ev) ev.setTitle(ev.getTitle().replace(/^\(가\)/, ''));
+  if (ev) {
+    ev.setTitle(ev.getTitle().replace(/^\(가\)/, ''));
+    try { ev.setColor(''); } catch (x) {}   // 확정 = 캘린더 원래 색
+  }
   var waiver = CFG.WAIVER_URL + '?b=' + encodeURIComponent(v['예약번호']);
   MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 예약 확정 ' + v['예약번호'],
     htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, ' + (+v['인원'] >= CFG.TEAM_MIN ? '예약금 입금' : '예약금 결제') + '를 확인했습니다. 예약이 확정되었습니다.</p>' + (+v['인원'] >= CFG.TEAM_MIN ? '<p>투어 요금은 다이빙을 마친 뒤 엔화로 전액 결제해 주시고, 예약금은 투어가 끝나면 입금하신 한국 계좌로 돌려 드립니다.</p>' : '') + '<p>예약번호 <b>' + v['예약번호'] + '</b><br>' + esc_(v['코스']) + ' · ' + fmt_(v['시작일']) + ' · ' + v['인원'] + '명</p>' +
@@ -373,8 +378,18 @@ function dailyReminders() {
   }
 }
 
-// ===================== 예약 관리 앱 (유님 전용, 읽기만) =====================
-// 홈페이지 서버가 유님 로그인을 확인한 뒤에만 부릅니다. 캘린더·시트를 바꾸지 않습니다.
+// ===================== 예약 관리 앱 (/admin, 유님 전용) =====================
+// 홈페이지 서버가 유님 로그인을 확인한 뒤에만 부릅니다.
+// 캘린더는 읽기만 합니다. 앱에서 쓰는 내용은 같은 스프레드시트의 '관리 기록'·'손님' 탭에만 저장합니다.
+//  - 관리 기록: 일정 한 건(= 방문 한 번)마다 한 줄. 예약금 방식·결제 링크·연락 메신저·메모.
+//  - 손님: 나중에 손님 데이터베이스로 쓸 탭. 관리 기록의 '손님 ID'로 방문 기록을 묶습니다(방문 횟수·지난 투어·대화 메모·사진 폴더).
+var NOTE_SHEET = '관리 기록';
+var NOTE_COLS = ['일정 ID', '예약번호', '손님 ID', '날짜', '제목', '예약금 방식', '예약금', '결제 링크', '결제 확인', '연락 메신저', '메신저 아이디', '메모', '수정 시각', '주문 ID'];
+var GUEST_SHEET = '손님';
+var GUEST_COLS = ['손님 ID', '이름', '영문 이름', '연락처', '이메일', '연락 메신저', '메신저 아이디', '국적·언어', '레벨·자격', '첫 방문', '메모', '사진 폴더', '만든 시각'];
+var PAY_WAYS = ['Square', '현금', '계좌 이체(엔)', '한국 계좌(원)', '기타', '없음'];
+var MESSENGERS = ['카카오톡', '이메일', '왓츠앱', '인스타그램 DM', '라인', '전화', '기타'];
+
 function admin_(req) {
   if (req.op === 'calendars') {
     return { ok: true, calendars: CalendarApp.getAllCalendars().map(function (c) {
@@ -386,17 +401,19 @@ function admin_(req) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return { ok: false, error: 'bad_range' };
     var s = new Date(from + 'T00:00:00+09:00'), e = new Date(to + 'T00:00:00+09:00');
     if (!(e > s) || e - s > 70 * 864e5) return { ok: false, error: 'bad_range' };
-    var list = [];
+    var notes = notesMap_(), list = [];
     (req.cals || []).slice(0, 40).forEach(function (id) {
       var cal = null;
       try { cal = CalendarApp.getCalendarById(String(id)); } catch (x) {}
       if (!cal) return;
       cal.getEvents(s, e).forEach(function (ev) {
-        var all = ev.isAllDayEvent();
-        list.push({ cal: String(id), id: ev.getId(), title: ev.getTitle(), all: all,
+        var all = ev.isAllDayEvent(), eid = ev.getId(), color = '';
+        try { color = String(ev.getColor() || ''); } catch (x) {}
+        list.push({ cal: String(id), id: eid, title: ev.getTitle(), all: all, color: color,
           start: all ? fmt_(ev.getAllDayStartDate()) : Utilities.formatDate(ev.getStartTime(), CFG.TZ, "yyyy-MM-dd'T'HH:mm"),
           end: all ? fmt_(ev.getAllDayEndDate()) : Utilities.formatDate(ev.getEndTime(), CFG.TZ, "yyyy-MM-dd'T'HH:mm"),
-          desc: String(ev.getDescription() || '').slice(0, 4000), loc: String(ev.getLocation() || '') });
+          desc: String(ev.getDescription() || '').slice(0, 4000), loc: String(ev.getLocation() || ''),
+          note: notes[eid] ? notes[eid].v : null });
       });
     });
     return { ok: true, events: list };
@@ -407,8 +424,8 @@ function admin_(req) {
     var r = findRow_(id);
     if (!r) return { ok: false, error: 'not_found' };
     var o = {};
-    COLS.forEach(function (k) {
-      if (k === '원본') return;
+    Object.keys(r.v).forEach(function (k) {
+      if (!k) return;
       var v = r.v[k];
       if (v instanceof Date) v = Utilities.formatDate(v, CFG.TZ, 'yyyy-MM-dd HH:mm').replace(/ 00:00$/, '');
       o[k] = v === undefined || v === null ? '' : v;
@@ -416,7 +433,98 @@ function admin_(req) {
     var ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
     return { ok: true, booking: o, sheetUrl: ss.getUrl() + '#gid=' + sheet_().getSheetId() + '&range=A' + r.row };
   }
+  if (req.op === 'note') return noteSave_(req.note || {});
+  if (req.op === 'paycheck') {
+    var lock = LockService.getScriptLock(); lock.waitLock(20000);
+    try {
+      var n = notesMap_()[String(req.eventId || '')];
+      if (!n) return { ok: false, error: 'not_found' };
+      payCheck_(n);
+      return { ok: true, note: n.v };
+    } finally { lock.releaseLock(); }
+  }
   return { ok: false, error: 'bad_action' };
+}
+
+// '관리 기록'·'손님' 탭이 없으면 만듭니다. 열이 모자라면 오른쪽에 붙입니다.
+function tab_(name, cols) {
+  var ss = SpreadsheetApp.openById(prop_('SHEET_ID')), sh = ss.getSheetByName(name);
+  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(cols); sh.setFrozenRows(1); return sh; }
+  var head = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0];
+  cols.forEach(function (c) { if (head.indexOf(c) < 0) { head.push(c); sh.getRange(1, head.length).setValue(c); } });
+  return sh;
+}
+function notesMap_() {
+  var sh = tab_(NOTE_SHEET, NOTE_COLS), data = sh.getDataRange().getValues(), head = data[0], map = {};
+  for (var i = 1; i < data.length; i++) {
+    var v = rowObj_(head, data[i]);
+    Object.keys(v).forEach(function (k) { if (v[k] instanceof Date) v[k] = Utilities.formatDate(v[k], CFG.TZ, 'yyyy-MM-dd HH:mm').replace(/ 00:00$/, ''); });
+    if (v['일정 ID']) map[v['일정 ID']] = { row: i + 1, head: head, v: v, sh: sh };
+  }
+  return map;
+}
+function noteSave_(n) {
+  var eid = String(n.eventId || '').slice(0, 300);
+  if (!eid) return { ok: false, error: 'bad_request' };
+  var clip = function (x, m) { return String(x == null ? '' : x).slice(0, m); };
+  var way = PAY_WAYS.indexOf(n.payWay) >= 0 ? n.payWay : '';
+  var msg = MESSENGERS.indexOf(n.messenger) >= 0 ? n.messenger : '';
+  var link = clip(n.payLink, 500).trim();
+  if (link && !/^https:\/\/[\w.-]+\//.test(link)) return { ok: false, error: 'bad_link' };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    tab_(GUEST_SHEET, GUEST_COLS);   // 손님 데이터베이스 자리 (아직 앱에서 쓰지 않음)
+    var map = notesMap_(), cur = map[eid], sh = tab_(NOTE_SHEET, NOTE_COLS);
+    var v = cur ? cur.v : {};
+    var linkChanged = (v['결제 링크'] || '') !== link;
+    var row = { '일정 ID': eid, '예약번호': clip(n.bookingId, 20), '손님 ID': v['손님 ID'] || '', '날짜': clip(n.date, 10), '제목': clip(n.title, 200),
+      '예약금 방식': way, '예약금': clip(n.amount, 40), '결제 링크': link, '결제 확인': linkChanged ? '' : (v['결제 확인'] || ''),
+      '연락 메신저': msg, '메신저 아이디': clip(n.messengerId, 200), '메모': clip(n.memo, 5000), '수정 시각': new Date(),
+      '주문 ID': linkChanged ? '' : (v['주문 ID'] || '') };
+    var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+    var arr = head.map(function (h) { return row.hasOwnProperty(h) ? row[h] : (cur ? cur.v[h] : ''); });
+    if (cur) sh.getRange(cur.row, 1, 1, arr.length).setValues([arr]); else sh.appendRow(arr);
+    var saved = notesMap_()[eid];
+    if (way === 'Square' && link && !/^결제 완료/.test(saved.v['결제 확인'] || '')) payCheck_(saved);
+    return { ok: true, note: saved.v };
+  } finally { lock.releaseLock(); }
+}
+// Square 결제 링크 → 주문 → 결제 여부. 결과를 '결제 확인' 칸에 적습니다.
+function payCheck_(n) {
+  var v = n.v, set = function (k, val) { n.sh.getRange(n.row, n.head.indexOf(k) + 1).setValue(val); v[k] = val; };
+  if (v['예약금 방식'] !== 'Square' || !v['결제 링크']) return;
+  if (!prop_('SQUARE_TOKEN')) { set('결제 확인', '확인 불가(Square 열쇠 없음)'); return; }
+  var oid = v['주문 ID'];
+  if (!oid) {
+    var want = String(v['결제 링크']).replace(/[?#].*$/, '').replace(/\/$/, ''), cursor = '', found = null;
+    for (var p = 0; p < 10 && !found; p++) {
+      var res = square_('get', '/online-checkout/payment-links' + (cursor ? '?cursor=' + encodeURIComponent(cursor) : ''));
+      if (!res) break;
+      (res.payment_links || []).forEach(function (l) {
+        if ([l.url, l.long_url].some(function (u) { return u && String(u).replace(/[?#].*$/, '').replace(/\/$/, '') === want; })) found = l;
+      });
+      cursor = res.cursor || '';
+      if (!cursor) break;
+    }
+    if (!found) { set('결제 확인', '링크를 Square에서 찾지 못함'); return; }
+    oid = found.order_id; set('주문 ID', oid);
+  }
+  var o = square_('get', '/orders/' + oid), order = o && o.order;
+  if (!order) { set('결제 확인', '확인 실패(다시 시도)'); return; }
+  var paid = order.state === 'COMPLETED' || ((order.tenders || []).length && order.net_amount_due_money && order.net_amount_due_money.amount === 0);
+  set('결제 확인', paid ? '결제 완료 ' + Utilities.formatDate(new Date(order.closed_at || order.updated_at || Date.now()), CFG.TZ, 'MM-dd HH:mm') : '미결제 (' + Utilities.formatDate(new Date(), CFG.TZ, 'MM-dd HH:mm') + ' 확인)');
+}
+// 10분 점검 때: 아직 결제 전인 Square 링크(투어일 14일 전 ~ 투어 후 3일)를 다시 확인합니다.
+function checkNoteLinks_() {
+  if (!prop_('SQUARE_TOKEN')) return;
+  var map = notesMap_(), from = addDays_(fmt_(new Date()), -3), to = addDays_(fmt_(new Date()), 60), n = 0;
+  Object.keys(map).forEach(function (k) {
+    var x = map[k], v = x.v;
+    if (n >= 20 || v['예약금 방식'] !== 'Square' || !v['결제 링크'] || /^결제 완료|찾지 못함/.test(v['결제 확인'] || '')) return;
+    var d = String(v['날짜'] || '');
+    if (d && (d < from || d > to)) return;
+    n++; payCheck_(x);
+  });
 }
 
 // ===================== 캘린더 =====================
@@ -427,7 +535,9 @@ function makeEvent_(b, c, start, days, n, id, row) {
   var desc = ['예약번호 ' + id, '접수 경로 ' + row['접수 경로'], '상태 ' + row['상태'], row['확인 사유'] ? '확인 사유\n' + row['확인 사유'] : '',
     '전화 ' + row['전화'], '이메일 ' + row['이메일'], '참가자\n' + row['참가자'], '렌탈\n' + row['렌탈'], '숙소 ' + row['숙소'],
     row['요청 사항'] ? '요청 ' + row['요청 사항'] : ''].filter(String).join('\n');
-  return cal.createAllDayEvent(title, s, e, { description: desc }).getId();
+  var ev = cal.createAllDayEvent(title, s, e, { description: desc });
+  try { ev.setColor(CalendarApp.EventColor.YELLOW); } catch (x) {}   // 가예약 = 바나나 (유님 캘린더 규칙)
+  return ev.getId();
 }
 function getEvent_(v) {
   var id = v['캘린더 일정 ID']; if (!id) return null;

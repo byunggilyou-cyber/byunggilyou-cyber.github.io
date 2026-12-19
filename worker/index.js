@@ -495,10 +495,26 @@ async function handleAdmin(request, env, url) {
     return json({ ok: true }, 200, { 'set-cookie': adminCookie('', 0) });
   }
   if (!(await adminSigned(request, env))) return json({ error: 'login' }, 401);
-  if (request.method !== 'GET') return json({ error: 'method' }, 405, { allow: 'GET' });
   let payload;
-  if (op === 'me') return json({ ok: true });
-  if (op === 'calendars') payload = { op: 'calendars' };
+  if (op === 'note' || op === 'paycheck') {
+    // 앱에서 적는 '우리 기록' 저장과 Square 결제 확인 (같은 사이트에서 온 요청만)
+    if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
+    if (!hostAllowed(request)) return json({ error: 'forbidden' }, 403);
+    let b;
+    try { b = await request.json(); } catch { return json({ error: 'bad_request' }, 400); }
+    const eventId = String((b && b.eventId) || '').slice(0, 300);
+    if (!eventId) return json({ error: 'bad_request' }, 400);
+    if (op === 'paycheck') payload = { op: 'paycheck', eventId };
+    else {
+      const t = (k, n) => String((b && b[k]) ?? '').slice(0, n);
+      payload = { op: 'note', note: { eventId, bookingId: t('bookingId', 20), date: t('date', 10), title: t('title', 200), payWay: t('payWay', 20), amount: t('amount', 40),
+        payLink: t('payLink', 500), messenger: t('messenger', 20), messengerId: t('messengerId', 200), memo: t('memo', 5000) } };
+    }
+  } else if (request.method !== 'GET') return json({ error: 'method' }, 405, { allow: 'GET' });
+  if (payload) {
+    // note·paycheck 는 위에서 정했습니다.
+  } else if (op === 'me') return json({ ok: true });
+  else if (op === 'calendars') payload = { op: 'calendars' };
   else if (op === 'events') {
     const from = url.searchParams.get('from') || '', to = url.searchParams.get('to') || '';
     const cals = (url.searchParams.get('cals') || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 40);
@@ -511,7 +527,7 @@ async function handleAdmin(request, env, url) {
   } else return json({ error: 'not_found' }, 404);
   try {
     const r = await callBooking(env, { action: 'admin', ...payload });
-    return json(r, r.ok ? 200 : r.error === 'not_found' ? 404 : 502);
+    return json(r, r.ok ? 200 : r.error === 'not_found' ? 404 : /^bad_/.test(r.error || '') ? 400 : 502);
   } catch {
     return json({ ok: false, error: 'upstream' }, 502);
   }
