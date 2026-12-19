@@ -338,7 +338,7 @@ function confirm_(r, quiet) {
   var ev = getEvent_(v);
   if (ev) {
     ev.setTitle(ev.getTitle().replace(/^\(가\)/, ''));
-    try { ev.setColor(''); } catch (x) {}   // 확정 = 캘린더 원래 색
+    clearColor_(ev);   // 확정 = 캘린더 원래 색
   }
   if (quiet) return;   // 앱에서 '메일 없이 확정'을 고른 경우 (나중에 앱에서 보낼 수 있음)
   sendConfirmMail_(r);
@@ -938,6 +938,35 @@ function fixBookingEvents(dry) {
 }
 function fixBookingEventsDryRun() { fixBookingEvents(true); }
 
+// 일정 색을 지워 캘린더 원래 색으로 되돌립니다. CalendarApp의 setColor('')는 색을 지우지 못해 Calendar REST로 colorId를 비웁니다.
+function clearColor_(ev) {
+  var token = ScriptApp.getOAuthToken(), uid = ev.getId(), rid = uid.replace(/@google\.com$/, '');
+  var calId = '';
+  try { calId = ev.getOriginalCalendarId(); } catch (x) {}
+  var cals = calId ? [calId] : Object.keys(CFG.CAL).map(function (k) { return CFG.CAL[k]; });
+  var opt = function (body) { return { method: 'patch', contentType: 'application/json', payload: JSON.stringify(body), headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true }; };
+  for (var i = 0; i < cals.length; i++) {
+    var url = 'https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(cals[i]) + '/events/' + encodeURIComponent(rid);
+    var res = UrlFetchApp.fetch(url, opt({ colorId: null }));
+    if (res.getResponseCode() === 200 && !JSON.parse(res.getContentText()).colorId) return true;
+    var res2 = UrlFetchApp.fetch(url, opt({ colorId: '' }));
+    if (res2.getResponseCode() === 200 && !JSON.parse(res2.getContentText()).colorId) return true;
+    Logger.log('색 지우기 실패 ' + cals[i] + ' ' + res.getResponseCode() + ' / ' + res2.getResponseCode() + ' ' + res2.getContentText().slice(0, 200));
+  }
+  return false;
+}
+// 한 번만 실행: 이미 확정된 예약인데 일정이 아직 바나나 색으로 남은 것을 원래 색으로 되돌립니다.
+function fixConfirmedColors() {
+  var sh = sheet_(), data = sh.getDataRange().getValues(), head = data[0], n = 0;
+  for (var i = 1; i < data.length; i++) {
+    var v = rowObj_(head, data[i]);
+    if (String(v['상태']).trim() !== '확정') continue;
+    var ev = getEvent_(v);
+    Logger.log(v['예약번호'] + ' ' + v['대표자'] + ' 일정 ' + (ev ? '있음, 색 ' + ev.getColor() : '없음'));
+    if (ev && String(ev.getColor()) && clearColor_(ev)) n++;
+  }
+  Logger.log('원래 색으로 되돌린 일정: ' + n + '건');
+}
 function getEvent_(v) {
   var id = v['캘린더 일정 ID']; if (!id) return null;
   for (var k in CFG.CAL) { try { var ev = CalendarApp.getCalendarById(CFG.CAL[k]).getEventById(id); if (ev) return ev; } catch (x) {} }
