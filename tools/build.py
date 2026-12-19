@@ -168,6 +168,9 @@ css+='''
 .cond b{color:var(--mute);font-weight:500;font-size:14px}
 .inc{font-size:14px;color:#444;margin-top:8px;display:grid;grid-template-columns:40px minmax(0,1fr)}
 .inc b{color:var(--navy)}
+html:not([lang=ko]) .inc{grid-template-columns:96px minmax(0,1fr)}
+html[lang=ja] body{word-break:normal;line-break:strict;overflow-wrap:anywhere;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo","Noto Sans JP","Noto Sans KR",sans-serif}
+html[lang=en] .prod .sp::after{content:"More photos"}html[lang=ja] .prod .sp::after{content:"写真をもっと見る"}
 .pbox .cta-row{margin-top:16px}.pbox .cta-row .btn{width:100%}
 .pbox .links{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px;font-size:14px}
 .pbox .links a{color:var(--teal-d)}
@@ -343,6 +346,13 @@ details p a{color:var(--teal-d);font-weight:500}
 .kstr b{display:block;color:var(--navy);font-size:16px}.kstr span{font-size:14px;color:#555;line-height:1.6}
 @media(max-width:900px){.kstr{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.kstr{grid-template-columns:minmax(0,1fr)}}
+/* 언어 바꾸기, WhatsApp·LINE 버튼 (영어·일본어 페이지) */
+.lsw{display:flex;gap:2px;font-size:13px;margin-left:8px;flex:none}
+.lsw a{padding:4px 7px;border-radius:6px;color:var(--mute);text-decoration:none;min-height:0}
+.lsw a[aria-current]{color:var(--navy);font-weight:700;background:var(--pane)}
+@media(max-width:760px){.lsw{order:-1;width:100%;justify-content:flex-end;margin:0}}
+.btn.kakao.wa,.cbtn.k.wa{background:#25D366;border-color:#25D366;color:#fff}.btn.kakao.wa:hover{background:#1ebe5a}
+.btn.kakao.ln,.cbtn.k.ln{background:#06C755;border-color:#06C755;color:#fff}.btn.kakao.ln:hover{background:#05b04b}
 @media(max-width:760px){
 .w4,.kstr{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
 .w4 li,.kstr li{background:none;border:0;border-radius:0;padding:0 0 0 20px;position:relative}
@@ -462,6 +472,10 @@ nf=f'''<div class="pt"><div class="wrap"><h1>페이지를 찾을 수 없습니�
 </div></section>'''
 save('404.html',page('페이지를 찾을 수 없습니다 - 플레어다이브','요청하신 페이지를 찾을 수 없습니다. 오키나와 펀다이빙, PADI 강습, 프리다이빙, 팀 투어 안내로 이동해 주십시오.',nf,''))
 print('built')
+# ---------- 영어·일본어 페이지 (tools/i18n/build_lang.py, 번역표 tools/i18n/<언어>.json)
+sys.path.insert(0,S+'i18n')
+import build_lang
+LANG_FILES=build_lang.main(list(SAVED))
 
 # ---------- 사이트맵·RSS·llms.txt·robots (worker/site-files.js 로 저장, Workers가 직접 응답)
 SKIP_MAP={'waiver-form.html','404.html'}
@@ -471,6 +485,7 @@ for f in PAGES:
         r=subprocess.run(['git','log','-1','--format=%cs','--',f],cwd=OUT,capture_output=True,text=True).stdout.strip()
         changed=subprocess.run(['git','diff','--quiet','HEAD','--',f],cwd=OUT).returncode!=0
         mods.append((f,seo.TODAY if (changed or not r) else r))
+mods+=[(SITE+build_lang.lang_path(l,f),d) for l,fs in LANG_FILES.items() for f,d in list(mods) if f in fs]
 rss_items=[(c[0],c[1],c[2],c[6]) for c in LIVE]+[('tour-fun.html',*SAVED['tour-fun.html'],'2026-12-15'),('tour-padi.html',*SAVED['tour-padi.html'],'2026-12-15'),('faq.html',*SAVED['faq.html'],'2026-12-15')]
 U=lambda f:SITE+PAGES[f][0]
 llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가이드)
@@ -504,6 +519,7 @@ llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가�
 - 어드밴스드 오픈워터: 2일, 78,000엔, 어드벤처 다이브 5회(1일 보트 승선료 포함)
 - PADI 강습은 오픈워터와 어드밴스드만 진행. 라이센스는 PADI 앱 디지털 카드(eCard)로 확인
 - 포함: PADI eLearning 교재, 라이센스 발급비, 교육비, 장비 렌탈, 나하 숙소 픽업·드롭
+- 예약 시 예약금 대신 1인 20,000엔의 교재 대금(PADI eLearning)을 받음. 교재 특성상 등록 후 환불 불가(기상 악화 포함), 등록한 교재는 다른 PADI 샵에서도 사용 가능
 
 ## 프리다이빙
 - 보트 종일: 1인 23,000엔, 프리다이빙 라이센스 보유자, 4명부터, 나하 지역 항구 자가집합
@@ -512,7 +528,7 @@ llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가�
 
 ## 장비 렌탈
 - 풀렌탈 5,000엔(2일차부터 3,500엔), 기본 렌탈 4,000엔(2일차부터 3,000엔), 도수 마스크 1,000엔
-- 겨울에는 보트코트와 추가 웻슈트 무료
+- 겨울 방풍 자켓(보트코트)은 희망자에게 무료 대여(수량 한정, 미리 연락). 5mm 웻슈트는 유료 렌탈
 
 ## 예약·결제·환불
 - 예약 순서: 공석 확인 → 예약 양식 → 예약금 결제 → 확정. 전날·당일 예약 불가
