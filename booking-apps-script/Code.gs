@@ -7,7 +7,7 @@
  *  2) 예약 캘린더에 가예약 일정 "(가)이름+인원+코스"를 만듭니다. (공석 달력이 바로 반영)
  *  3) 점검을 통과하면 예약금 Square 결제 링크(예약번호·한글 이름 포함)를 만들어 손님에게 메일로 보냅니다.
  *     확인이 필요한 예약은 유님께 사유와 [승인] 버튼이 담긴 메일을 보내고, 승인하면 그때 링크를 보냅니다.
- *  4) 10분마다 Square에서 결제 여부를 확인해, 결제되면 확정 메일(면책서류 링크 포함)을 보내고
+ *  4) 10분마다 Square에서 결제 여부를 확인해, 결제되면 확정 메일(준비물·코스 안내)을 보내고
  *     캘린더 제목의 "(가)"를 뗍니다. 24시간 안에 결제가 없으면 가예약을 정리하고 손님께 알립니다.
  *  5) 예약 확인: 예약번호와 이메일이 둘 다 맞을 때만 상태를 돌려주고, 나중에 입력하기로 한 렌탈 사이즈·숙소를 받습니다.
  *  6) 매일 아침: 렌탈 사이즈·숙소가 비어 있으면 접수 다음 날부터 손님께 입력 요청 메일,
@@ -345,18 +345,102 @@ function confirm_(r, quiet) {
   MailApp.sendEmail(CFG.OWNER_EMAIL, '[예약 확정] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + v['인원'] + '명 ' + fmt_(v['시작일']), (lang !== 'ko' ? '(' + lang.toUpperCase() + ' 손님) ' : '') + dw + '이 확인되어 확정 메일을 보냈습니다.' + (padi_(v['코스']) ? ' PADI eLearning 교재를 등록해 주십시오.' : '') + (team ? ' 투어 후 예약금 ' + num_(CFG.KRW_DEPOSIT * v['인원']) + '원을 손님 계좌로 돌려 드려야 합니다.' : ''));
 }
 // 손님 확정 메일: 시트에 적힌 지금 이메일 주소로 보내고, '확정 메일' 칸에 보낸 시각·주소를 한 줄씩 남깁니다.
+// 확정 메일 본문 (12/19 유님 확인: '플레어 안내 문구 양식' 바탕). 공통 본문 + 코스별 부분 + 아래쪽 버튼.
+function kindOf_(cn) {
+  cn = String(cn || '');
+  if (/어드밴스드/.test(cn)) return 'aow';
+  if (/오픈워터/.test(cn)) return 'ow';
+  if (/프리다이빙/.test(cn)) return 'free';
+  return 'fun';
+}
+function ul_(items) { return '<ul style="padding-left:20px;margin:6px 0 14px">' + items.map(function (x) { return '<li style="margin-bottom:6px">' + x + '</li>'; }).join('') + '</ul>'; }
+function h_(t) { return '<p style="margin:18px 0 4px"><b>' + t + '</b></p>'; }
+function smallBtn_(url, label) { return '<a href="' + url + '" style="display:inline-block;border:1px solid #54C4D0;color:#1c7c86;padding:8px 14px;border-radius:8px;text-decoration:none;margin:0 6px 6px 0;font-size:14px">' + label + '</a>'; }
+function confirmHtml_(v, lang) {
+  var cn = v['코스'], k = kindOf_(cn), n = +v['인원'], team = bank_(n, lang, cn), padi = padi_(cn), site = site_(lang);
+  var T = function (o) { return L_(lang, o); };
+  var chat = T({ ko: CFG.KAKAO, en: CFG.WHATSAPP, ja: CFG.LINE }), chatName = T({ ko: '카카오톡', en: 'WhatsApp', ja: 'LINE' });
+  var a = function (url, t) { return '<a href="' + url + '">' + t + '</a>'; };
+  var h = '';
+  h += '<p>' + T({ ko: esc_(v['대표자']) + '님, 안녕하세요. 플레어다이브입니다.', en: 'Dear ' + esc_(v['대표자']) + ',', ja: esc_(v['대표자']) + ' 様<br>FLARE DIVEです。' }) + '</p>';
+  h += '<p>' + (team ? '예약금 입금을 확인했습니다. 예약이 확정되었습니다.' : T({ ko: depWord_(cn, 'ko') + ' 결제를 확인했습니다. 예약이 확정되었습니다.', en: 'We have received your ' + depWord_(cn, 'en') + '. Your booking is confirmed.', ja: depWord_(cn, 'ja') + 'のお支払いを確認しました。ご予約が確定しました。' })) + '</p>';
+  h += h_(T({ ko: '예약 내용', en: 'Your booking', ja: 'ご予約内容' }));
+  var dep = String(v['예약금'] || '');
+  h += ul_([
+    T({ ko: '예약번호: ', en: 'Booking number: ', ja: '予約番号: ' }) + '<b>' + esc_(v['예약번호']) + '</b>',
+    T({ ko: '코스: ', en: 'Course: ', ja: 'コース: ' }) + esc_(courseL_(cn, lang)),
+    T({ ko: '날짜: ', en: 'Date: ', ja: '日程: ' }) + fmt_(v['시작일']) + (+v['일수'] > 1 ? T({ ko: ' (' + v['일수'] + '일)', en: ' (' + v['일수'] + ' days)', ja: '(' + v['일수'] + '日間)' }) : ''),
+    T({ ko: '인원: ' + n + '명', en: 'Guests: ' + n, ja: '人数: ' + n + '名' }),
+    (dep ? T({ ko: '결제한 금액: ', en: 'Paid: ', ja: 'お支払い済み: ' }) + esc_(dep) : ''),
+    team ? '잔금: 다이빙을 마친 뒤 엔화 현금 또는 한국 계좌 이체로 전액 정산해 주십시오. 팀 투어는 카드 결제를 받지 않으며, 예약금(원화)은 투어가 끝나면 입금하신 한국 계좌로 돌려 드립니다.'
+      : T({ ko: '잔금: 다이빙을 마친 뒤 엔화 현금 또는 신용카드로 정산합니다.', en: 'Balance: paid after the dives, in yen cash or by credit card.', ja: '残金: ダイビング終了後、日本円の現金またはクレジットカードでお支払いください。' })
+  ].filter(String));
+  // 코스별 부분
+  var c = [];
+  if (k === 'fun' || k === 'free') {
+    c.push(T({ ko: '<b>라이센스 확인</b>: 참가자 모두의 ' + (k === 'free' ? '프리다이빙 ' : '다이빙 ') + '라이센스 앞뒷면 사진(또는 앱 화면 캡처)을 이 메일에 답장하시거나 카카오톡으로 보내 주십시오. 투어 당일 현장에서 보여 주셔도 됩니다.',
+      en: '<b>Certification</b>: please reply to this email with a photo of the front and back of each guest\'s ' + (k === 'free' ? 'freediving ' : '') + 'certification card (or an app screenshot), or show it to us on the day.',
+      ja: '<b>認定証の確認</b>: 参加者全員の' + (k === 'free' ? 'フリーダイビング' : 'ダイビング') + '認定証の表裏の写真(またはアプリ画面)をこのメールへの返信かLINEでお送りください。ツアー当日に現地でご提示いただいても構いません。' }));
+  }
+  if (k === 'fun') {
+    c.push(T({ ko: '<b>픽업</b>: 나하 국제거리 주변 숙소는 오전 7시 전후에 숙소 앞에서 픽업합니다. 그 밖의 숙소나 렌터카로 오시는 분은 집합 장소로 직접 오시면 됩니다. 케라마는 나하 미에구스쿠(三重城) 항구에서 모입니다.',
+      en: '<b>Pickup</b>: we pick you up at your hotel around 7:00 if you stay near Kokusai-dori in Naha. Otherwise please come straight to the meeting point. Kerama tours meet at Miegusuku (三重城) port in Naha.',
+      ja: '<b>送迎</b>: 那覇・国際通り周辺のホテルは朝7時前後にホテル前までお迎えに伺います。それ以外の宿泊先やレンタカーの方は集合場所へ直接お越しください。慶良間は那覇・三重城港集合です。' }));
+    c.push(T({ ko: '<b>오키나와 탱크</b>: 요크 타입 밸브의 스틸 탱크를 주로 씁니다. DIN 호흡기는 어댑터를 꼭 준비해 주십시오. 스틸 탱크는 알루미늄보다 무거워 웨이트를 3~4kg 적게 차시면 됩니다.',
+      en: '<b>Tanks in Okinawa</b>: mostly steel tanks with yoke valves. Bring an adapter if your regulator is DIN. Steel tanks are heavier, so you need about 3-4 kg less weight than with aluminium.',
+      ja: '<b>沖縄のタンク</b>: ヨークバルブのスチールタンクが主流です。DINレギュレーターの方はアダプターをご用意ください。スチールはアルミより重いため、ウエイトは3〜4kg少なめで大丈夫です。' }));
+    c.push(T({ ko: '<b>보트</b>: 케라마 투어는 하루 종일 보트에서 지내며, 점심도 보트에서 드십니다.', en: '<b>Boat</b>: on Kerama tours you spend the whole day on the boat, lunch included.', ja: '<b>ボート</b>: 慶良間ツアーは一日中ボートで過ごし、昼食もボートでとります。' }));
+  }
+  if (k === 'free') c.push(T({ ko: '<b>집합</b>: 나하 지역 항구로 직접 오시는 것이 기본입니다. 정확한 장소는 전날 알려 드립니다.', en: '<b>Meeting</b>: we usually meet directly at a port in the Naha area. We will send the exact place the day before.', ja: '<b>集合</b>: 那覇エリアの港に直接お越しいただくのが基本です。詳しい場所は前日にご案内します。' }));
+  if (padi) {
+    c.push(T({ ko: '<b>교재 등록에 필요한 정보</b>: 아래 내용을 이 메일에 답장으로 보내 주시면 PADI eLearning 교재를 등록해 드립니다.<br>① 영문 이름 (라이센스에 들어갑니다) ② 생년월일 ③ 교재를 받을 이메일 주소 ④ 영문 집주소와 우편번호' + (k === 'aow' ? ' ⑤ 지금 가지고 계신 라이센스 사진' : ''),
+      en: '<b>To register your eLearning</b>, please reply with: (1) full name in English (as on your certification), (2) date of birth, (3) email address for the eLearning, (4) home address in English with postcode' + (k === 'aow' ? ', (5) a photo of your current certification card' : '') + '.',
+      ja: '<b>教材登録に必要な情報</b>: 以下をこのメールへの返信でお送りください。PADI eLearningを登録します。<br>① ローマ字の氏名(認定証に記載) ② 生年月日 ③ 教材を受け取るメールアドレス ④ 英語表記のご住所と郵便番号' + (k === 'aow' ? ' ⑤ お持ちの認定証の写真' : '') }));
+    c.push(T({ ko: '<b>이론 공부</b>: 오키나와에 오시기 전에 eLearning 이론과 최종 시험까지 마쳐 주십시오. 마치지 않으면 바다 실습을 시작할 수 없습니다. 보통 5~10시간 걸립니다.',
+      en: '<b>Theory</b>: please finish the eLearning, including the final exam, before you arrive. We cannot start the in-water training otherwise. It usually takes 5-10 hours.',
+      ja: '<b>学科</b>: 沖縄に来られる前にeLearningの学科と最終試験まで修了してください。修了していないと海洋実習を始められません。通常5〜10時間かかります。' }));
+    c.push(k === 'aow'
+      ? T({ ko: '<b>일정</b>: 2일 동안 5회 다이빙합니다(1일차 비치 3회, 2일차 보트 2회).', en: '<b>Schedule</b>: 5 dives over 2 days (3 beach dives on day 1, 2 boat dives on day 2).', ja: '<b>日程</b>: 2日間で5ダイブです(1日目ビーチ3本、2日目ボート2本)。' })
+      : T({ ko: '<b>일정</b>: 2일 동안 비치에서 4회 다이빙합니다. 체력 소모가 큰 편이니 오키나와 일정은 여유 있게 잡아 주십시오.', en: '<b>Schedule</b>: 4 beach dives over 2 days. It can be tiring, so keep the rest of your schedule relaxed.', ja: '<b>日程</b>: 2日間でビーチ4ダイブです。体力を使うため、沖縄での予定はゆとりを持ってお組みください。' }));
+    c.push(T({ ko: '<b>장비</b>: 다이빙 장비 일체가 강습 요금에 포함되어 있습니다.', en: '<b>Equipment</b>: all diving equipment is included in the course fee.', ja: '<b>器材</b>: ダイビング器材一式は講習料金に含まれています。' }));
+    if (k === 'ow') c.push(T({ ko: '<b>라이센스 사진</b>: 과정을 마치면 라이센스용 증명사진(얼굴이 가려지지 않은 JPG, 350KB 이하)을 받습니다. 미리 준비해 두시면 편합니다.', en: '<b>Photo</b>: after the course we need a passport-style photo for your card (JPG, face clearly visible, under 350 KB).', ja: '<b>認定証用写真</b>: コース修了後、認定証用の顔写真(顔がはっきり写ったJPG、350KB以下)をいただきます。' }));
+  }
+  if (c.length) { h += h_(T({ ko: '코스 안내', en: 'About your course', ja: 'コースのご案内' })); h += ul_(c); }
+  h += h_(T({ ko: '준비물', en: 'What to bring', ja: '持ち物' }));
+  h += ul_([
+    T({ ko: '수영복: 평상복 안에 미리 입고 오십시오. 현장에서 바로 웻슈트를 입습니다.', en: 'Swimwear: wear it under your clothes so you can put on a wetsuit straight away.', ja: '水着: 服の下に着てきてください。現地ですぐにウェットスーツを着ます。' }),
+    T({ ko: '수건과 갈아입을 옷: 차량이 젖지 않도록 속옷까지 챙겨 주십시오.', en: 'Towel and a change of clothes, including underwear, so the car stays dry.', ja: 'タオルと着替え: 車が濡れないよう下着までご用意ください。' }),
+    T({ ko: '아침·점심과 음료: 픽업이 이른 편이라 전날 편의점에서 미리 준비해 두시길 권합니다.', en: 'Breakfast, lunch and drinks: pickup is early, so buy them at a convenience store the day before.', ja: '朝食・昼食と飲み物: お迎えが早いので前日にコンビニでご用意ください。' }),
+    T({ ko: '개인 장비(있는 분만): 차량과 보트에 캐리어를 둘 공간이 없으니 망가방(메시 백)에 담아 오십시오.', en: 'Your own gear (if any): please bring it in a mesh bag. There is no space for suitcases in the car or on the boat.', ja: 'ご自身の器材(お持ちの方のみ): 車やボートにスーツケースを置く場所がないため、メッシュバッグに入れてお持ちください。' }),
+    T({ ko: '멀미약: 배에 익숙하지 않으시면 미리 드시고 오십시오. 오키나와에서는 드럭스토어의 아네론(アネロン), 편의점의 토라베루민(トラベルミン)을 구할 수 있습니다.', en: 'Seasickness tablets if you are not used to boats (e.g. Aneron or Travelmin, sold in Okinawa).', ja: '酔い止め: 船に慣れていない方は事前にお飲みください(アネロン、トラベルミンなど)。' })
+  ]);
+  h += h_(T({ ko: '꼭 알아 두실 점', en: 'Good to know', ja: 'ご確認いただきたいこと' }));
+  var notes = [];
+  if (!padi) notes.push(T({ ko: '장비 렌탈 추가: 투어 당일에는 숙소에서 바로 항구로 가며 샵에 들르지 않습니다. 렌탈을 추가하시려면 늦어도 투어 전날 정오(12:00)까지 연락해 주십시오.', en: 'Adding rental gear: on the day we go straight to the port. Please tell us by noon the day before at the latest.', ja: 'レンタル追加: 当日はお宿から直接港へ向かいます。前日の正午(12:00)までにご連絡ください。' }));
+  notes.push(padi
+    ? T({ ko: '수온이 낮은 시기(26℃ 미만)에는 5mm 웻슈트를 준비해 드립니다. 방풍 자켓(보트코트)은 무료로 빌려 드리지만 수량이 정해져 있으니 미리 말씀해 주십시오.', en: 'When the water is below 26°C we provide a 5 mm wetsuit. Boat coats are free to borrow but limited, so let us know in advance.', ja: '水温26℃未満の時期は5mmウェットスーツをご用意します。ボートコートは無料でお貸ししますが数に限りがあるため事前にお知らせください。' })
+    : T({ ko: '수온이 낮은 시기(26℃ 미만)에는 5mm 웻슈트가 유료 렌탈입니다. 방풍 자켓(보트코트)은 무료로 빌려 드리지만 수량이 정해져 있으니 미리 말씀해 주십시오.', en: 'When the water is below 26°C, 5 mm wetsuits are a paid rental. Boat coats are free to borrow but limited, so let us know in advance.', ja: '水温26℃未満の時期、5mmウェットスーツは有料レンタルです。ボートコートは無料でお貸ししますが数に限りがあるため事前にお知らせください。' }));
+  notes.push(T({ ko: '건강: 예약 후 건강에 변화가 있었다면 ' + a(site + '/health', '다이버 건강 체크리스트') + '를 다시 확인해 주십시오. 해당 항목이 있으면 투어 전에 의사 소견서가 필요합니다.', en: 'Health: if anything has changed, please check the ' + a(site + '/health', 'diver medical checklist') + ' again. If any item applies, you need a doctor\'s sign-off before diving.', ja: '健康: ご予約後に体調の変化があった場合は' + a(site + '/health', 'ダイバー健康チェックリスト') + 'を再度ご確認ください。該当項目があれば医師の診断書が必要です。' }));
+  notes.push(T({ ko: '보험: 투어 요금에는 손님 개인의 다이빙 보험이 포함되어 있지 않습니다. 만에 하나 있을 수 있는 사고에 대비해 개인 다이빙 보험(DAN 등) 가입을 강력히 권장합니다.', en: 'Insurance: personal dive insurance is not included. We strongly recommend your own dive insurance (DAN or similar).', ja: '保険: ツアー料金にお客様個人のダイビング保険は含まれていません。万一に備え、個人のダイビング保険(DANなど)へのご加入を強くおすすめします。' }));
+  notes.push(T({ ko: '취소·환불: 투어일 8일 전까지 취소하시면 전액 환불, 7일 전부터는 ' + depWord_(cn, 'ko') + '이 환불되지 않습니다' + (padi ? '(교재 대금은 등록 후 환불 불가)' : '') + '. ' + a(site + '/refund', '환불 규정 보기'), en: 'Cancellation: full refund up to 8 days before the tour; from 7 days before, the ' + depWord_(cn, 'en') + ' is not refunded' + (padi ? ' (the eLearning fee is non-refundable once registered)' : '') + '. ' + a(site + '/refund', 'Cancellation policy'), ja: 'キャンセル: ツアー8日前までは全額返金、7日前からは' + depWord_(cn, 'ja') + 'は返金できません' + (padi ? '(教材費は登録後返金不可)' : '') + '。' + a(site + '/refund', 'キャンセル規定') }));
+  h += ul_(notes);
+  h += h_(T({ ko: '다음 안내', en: 'What happens next', ja: '今後のご案内' }));
+  h += '<p>' + T({ ko: '집합 시간과 장소는 투어 전날 다시 알려 드립니다. 궁금한 점은 이 메일에 답장하시거나 ', en: 'We will send the meeting time and place the day before. For any questions, reply to this email or message us on ', ja: '集合時間と場所はツアー前日に改めてご案内します。ご不明な点はこのメールへの返信か' }) + a(chat, chatName) + T({ ko: '으로 연락해 주십시오.', en: '.', ja: 'でご連絡ください。' }) + '</p>';
+  h += '<p>' + T({ ko: '오키나와 바다에서 뵙겠습니다.<br>플레어다이브 유병길 드림', en: 'See you in the Okinawa sea!<br>YOU BYUNGGIL, FLARE DIVE', ja: '沖縄の海でお会いしましょう。<br>FLARE DIVE ユ・ビョンギル' }) + '</p>';
+  // 아래쪽 버튼 (유님: 스페셜티 추천·리프레시 안내는 버튼 정도로)
+  var b = [];
+  if (k === 'fun') b.push(smallBtn_(site + '/tour-fun', T({ ko: '오랜만이라면: 리프레시 프로그램', en: 'Been a while? Refresher program', ja: '久しぶりの方: リフレッシュプログラム' })));
+  if (k !== 'free') b.push(smallBtn_(chat, T({ ko: '스페셜티 추천 상담', en: 'Ask about PADI specialties', ja: 'スペシャルティのご相談' })));
+  if (b.length) h += '<p style="margin-top:18px;border-top:1px solid #eee;padding-top:14px">' + b.join('') + '</p>';
+  return h;
+}
 function sendConfirmMail_(r) {
-  var v = r.v, lang = langOf_(v), team = bank_(+v['인원'], lang, v['코스']), dw = depWord_(v['코스'], lang);
+  var v = r.v, lang = langOf_(v);
   var to = String(v['이메일'] || '').trim();
   if (!/^\S+@\S+\.\S+$/.test(to)) return { ok: false, error: 'bad_email' };
-  if (lang !== 'ko') MailApp.sendEmail({ to: to, name: shop_(lang), replyTo: CFG.OWNER_EMAIL, subject: '[' + shop_(lang) + '] ' + L_(lang, { en: 'Booking confirmed ', ja: 'ご予約確定 ' }) + v['예약번호'],
-    htmlBody: wrap_('<p>' + hi_(v['대표자'], lang) + L_(lang, { en: 'we have received your ' + dw + '. Your booking is confirmed.', ja: dw + 'のお支払いを確認しました。ご予約が確定しました。' }) + '</p>' + padiNote_(v['코스'], lang) +
-      line_(v['예약번호'], v['코스'], fmt_(v['시작일']), +v['인원'], lang) +
-      L_(lang, { en: '<p>We will send the meeting time, place and what to bring the day before the tour. We strongly recommend personal diving insurance (DAN or similar) in case of an accident.</p>',
-        ja: '<p>集合時間・場所・持ち物はツアー前日に改めてご案内します。万一の事故に備え、個人のダイビング保険(DANなど)へのご加入を強くおすすめします。</p>' }), lang) });
-  else MailApp.sendEmail({ to: to, name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 예약 확정 ' + v['예약번호'],
-    htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, ' + (team ? '예약금 입금' : dw + ' 결제') + '를 확인했습니다. 예약이 확정되었습니다.</p>' + padiNote_(v['코스'], 'ko') + (team ? '<p>투어 요금은 다이빙을 마친 뒤 엔화로 전액 결제해 주시고, 예약금은 투어가 끝나면 입금하신 한국 계좌로 돌려 드립니다.</p>' : '') + '<p>예약번호 <b>' + v['예약번호'] + '</b><br>' + esc_(v['코스']) + ' · ' + fmt_(v['시작일']) + ' · ' + v['인원'] + '명</p>' +
-      '<p>집합 시간과 장소, 준비물은 투어 전날 다시 안내해 드립니다. 만에 하나 있을 수 있는 사고에 대비해 개인 다이빙 보험(DAN 등) 가입을 강력히 권장합니다.</p>') });
+  MailApp.sendEmail({ to: to, name: shop_(lang), replyTo: CFG.OWNER_EMAIL,
+    subject: '[' + shop_(lang) + '] ' + L_(lang, { ko: '예약이 확정되었습니다 ', en: 'Booking confirmed ', ja: 'ご予約確定 ' }) + v['예약번호'],
+    htmlBody: wrap_(confirmHtml_(v, lang), lang) });
   var line = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm') + ' ' + to;
   setCell_(r, '확정 메일', (v['확정 메일'] ? v['확정 메일'] + '\n' : '') + line);
   return { ok: true, sent: line };
