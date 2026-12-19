@@ -338,7 +338,7 @@ function confirm_(r, quiet) {
   var ev = getEvent_(v);
   if (ev) {
     ev.setTitle(ev.getTitle().replace(/^\(가\)/, ''));
-    try { ev.setColor(''); } catch (x) {}   // 확정 = 캘린더 원래 색
+    clearColor_(ev);   // 확정 = 캘린더 원래 색
   }
   if (quiet) return;   // 앱에서 '메일 없이 확정'을 고른 경우 (나중에 앱에서 보낼 수 있음)
   sendConfirmMail_(r);
@@ -938,6 +938,32 @@ function fixBookingEvents(dry) {
 }
 function fixBookingEventsDryRun() { fixBookingEvents(true); }
 
+// 일정 색을 지워 캘린더 원래 색으로 되돌립니다. CalendarApp의 setColor('')는 색을 지우지 못해 Calendar REST로 colorId를 비웁니다.
+function clearColor_(ev) {
+  var token = ScriptApp.getOAuthToken(), uid = ev.getId();
+  for (var k in CFG.CAL) {
+    var base = 'https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(CFG.CAL[k]) + '/events';
+    var res = UrlFetchApp.fetch(base + '?iCalUID=' + encodeURIComponent(uid), { headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) continue;
+    var items = (JSON.parse(res.getContentText()).items || []);
+    if (!items.length) continue;
+    var r2 = UrlFetchApp.fetch(base + '/' + encodeURIComponent(items[0].id), { method: 'patch', contentType: 'application/json', payload: JSON.stringify({ colorId: null }),
+      headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
+    return r2.getResponseCode() === 200;
+  }
+  return false;
+}
+// 한 번만 실행: 이미 확정된 예약인데 일정이 아직 바나나 색으로 남은 것을 원래 색으로 되돌립니다.
+function fixConfirmedColors() {
+  var sh = sheet_(), data = sh.getDataRange().getValues(), head = data[0], n = 0;
+  for (var i = 1; i < data.length; i++) {
+    var v = rowObj_(head, data[i]);
+    if (v['상태'] !== '확정') continue;
+    var ev = getEvent_(v); if (!ev) continue;
+    if (String(ev.getColor()) === String(CalendarApp.EventColor.YELLOW) && clearColor_(ev)) n++;
+  }
+  Logger.log('원래 색으로 되돌린 일정: ' + n + '건');
+}
 function getEvent_(v) {
   var id = v['캘린더 일정 ID']; if (!id) return null;
   for (var k in CFG.CAL) { try { var ev = CalendarApp.getCalendarById(CFG.CAL[k]).getEventById(id); if (ev) return ev; } catch (x) {} }
