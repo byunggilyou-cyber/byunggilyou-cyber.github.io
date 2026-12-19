@@ -64,21 +64,25 @@
     var src = root.getAttribute('data-src');
     var product = root.getAttribute('data-product') || 'fun';
     var tabs = root.getAttribute('data-tabs') === '1';
+    var opt = { ym: root.getAttribute('data-ym') || '', sel: root.getAttribute('data-sel') || '', book: root.getAttribute('data-book') === '1' };
     root.innerHTML = '<p class="av-load">공석 정보를 불러오는 중입니다.</p>';
-    load(src).then(function (data) { render(root, data, product, tabs); })
+    load(src).then(function (data) { render(root, data, product, tabs, opt); })
       .catch(function () {
         root.innerHTML = '<div class="av-fail"><p>공석 정보를 불러오지 못했습니다. 카카오톡으로 날짜를 알려 주시면 바로 확인해 드립니다.</p>' + kakao('카카오톡 문의하기') + '</div>';
       });
   }
 
-  function render(root, data, product, tabs) {
+  var BOOK = { fun: 'kerama', course: 'ow', free: 'free' };
+  function render(root, data, product, tabs, opt) {
+    opt = opt || {};
     var byDate = {};
     (data.days || []).forEach(function (d) { byDate[d.date] = d; });
     var first = data.days && data.days[0] ? data.days[0].date : null;
     var last = data.days && data.days.length ? data.days[data.days.length - 1].date : null;
     if (!first) { root.innerHTML = '<div class="av-fail"><p>공석 정보를 준비 중입니다.</p>' + kakao('카카오톡 문의하기') + '</div>'; return; }
     var ym = first.slice(0, 7);
-    var sel = null;
+    if (/^\d{4}-\d{2}$/.test(opt.ym || '') && opt.ym >= ym && opt.ym <= last.slice(0, 7)) ym = opt.ym;
+    var sel = byDate[opt.sel] ? opt.sel : null;
 
     root.innerHTML = '';
     var top = el('div', 'av-top');
@@ -101,7 +105,7 @@
     root.appendChild(top);
     var body = el('div', 'av-body'); root.appendChild(body);
     var detail = el('div', 'av-detail'); detail.setAttribute('aria-live', 'polite'); root.appendChild(detail);
-    var foot = el('div', 'av-foot',
+    var foot = opt.book ? el('div', 'av-foot', '<ul class="av-legend"><li><i class="s-open"></i>예약 가능</li><li><i class="s-ask"></i>문의 필요</li><li><i class="s-closed"></i>마감</li></ul>') : el('div', 'av-foot',
       '<ul class="av-legend"><li><i class="s-open"></i>예약 가능</li><li><i class="s-ask"></i>문의 필요</li><li><i class="s-closed"></i>마감</li></ul>' +
       '<p class="av-warn">실제 공석은 캘린더와 다를 수 있습니다.</p>' +
       '<p>4인 이상 팀 투어는 날짜와 관계없이 카카오톡으로 일정 문의를 받습니다(휴무일 제외).<br>예약은 예약금 결제가 확인되면 확정됩니다.<br>' + fmtUpdated(data.updated) + '</p>');
@@ -152,16 +156,18 @@
         var s = ALL ? merged(byDate[sel]) : byDate[sel][P.key];
         var msg = ALL ? '<p><b>' + fmtDate(sel) + '</b><br>' + mergedText(byDate[sel]) + '</p>'
           : '<p><b>' + fmtDate(sel) + ' · ' + P.name + '</b><br><span class="s s-' + (s === 'one' ? 'open' : s) + '">' + (P.text[s] || SHORT[s]) + '</span></p>';
-        if (s !== 'closed') msg += kakao(s === 'ask' ? '카톡으로 문의' : '카톡으로 예약 문의');
+        if (s !== 'closed' && opt.book && BOOK[product]) msg += '<a class="btn av-book" href="booking-form.html?course=' + BOOK[product] + '&date=' + sel + '">' + (+sel.slice(5, 7)) + '월 ' + (+sel.slice(8)) + '일로 예약 양식 작성</a>' + (s === 'ask' ? kakao('카톡으로 먼저 문의') : '');
+        else if (s !== 'closed') msg += kakao(s === 'ask' ? '카톡으로 문의' : '카톡으로 예약 문의');
         else msg += '<p class="av-alt">다른 날짜를 골라 보시거나 카카오톡으로 상담해 주십시오.</p>';
         detail.innerHTML = msg;
       } else {
-        detail.innerHTML = '<p class="av-hint">날짜를 누르면 자세한 안내가 나옵니다.</p>';
+        detail.innerHTML = '<p class="av-hint">' + (opt.book ? '날짜를 누르면 그 날짜로 예약 양식을 작성할 수 있습니다.' : '날짜를 누르면 자세한 안내가 나옵니다.') + '</p>';
       }
     }
     draw();
   }
 
+  window.FDAvail = { mount: mount };
   function init() { [].forEach.call(document.querySelectorAll('.avail[data-src]'), mount); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
