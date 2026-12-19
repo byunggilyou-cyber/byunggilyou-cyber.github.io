@@ -194,7 +194,7 @@ const check=()=>{const c=course(),n=+$('bf-n').value,days=c.fix||+$('bf-days').v
  let blocks=[],warns=[];
  document.querySelectorAll('.pp-card').forEach(el=>{const i=+el.dataset.i,w=pwarn(i);el.querySelector('.pw').innerHTML=w.map(([k,t])=>`<p class="msg ${k=='bad'?'bad':'warn'}">${t}</p>`).join('');w.forEach(([k,t])=>(k==='bad'?blocks:warns).push(t));
   const md=val('mode',i),gw=el.querySelector('.gearw'),lt=el.querySelector('.lt'),ag=val('age',i),m45=el.querySelector('.m45');if(gw)gw.hidden=md!=='rent';if(lt)lt.hidden=md!=='later';if(m45)m45.hidden=!(ag==='45'||ag==='60');});
- if(n<c.min)blocks.push(`${c.n}은 ${c.min}명부터 진행합니다.`);
+ if(n<c.min)blocks.push(c.id==='free'?'프리다이빙은 4명이 모인 일행만 접수합니다. 인원이 모자랄 때 다른 손님과 맞춰 드리는 상담은 받지 않습니다.':`${c.n}은 ${c.min}명부터 진행합니다.`);
  const date=$('bf-date').value;let am='';
  if(date){if(date<$('bf-date').min)blocks.push('투어 전날과 당일 예약은 받지 않습니다.');
   else if(Object.keys(av).length){const st=[];for(let k=0;k<days;k++){const x=av[add(date,k)],key=c.id==='free'?'free':c.fix?(k?'course':'courseStart'):'fun';st.push(x?x[key]:'ask');}

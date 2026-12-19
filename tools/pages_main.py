@@ -207,7 +207,7 @@ pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이
   <div class="scroll" style="margin-top:16px"><table class="ptab"><thead><tr><th>코스</th><th class="n">인원</th><th class="y">1인 요금</th></tr></thead><tbody>
     <tr class="hl"><td><b style="color:var(--navy)">보트 프리다이빙 (종일)</b><span class="m">4명부터</span></td><td class="n">4명부터</td><td class="y">¥23,000</td></tr>
   </tbody></table></div>
-  <p class="note">프리다이빙 라이센스 보유자 대상이며 나하 지역 항구에 직접 집합합니다. 반일 코스는 별도로 문의해 주십시오. <a href="tour-free.html" style="color:var(--teal-d)">프리다이빙 안내</a></p>
+  <p class="note">프리다이빙 라이센스 보유자 대상이며 나하 지역 항구에 직접 집합합니다. 4명이 모인 일행만 접수하며, 인원이 모자랄 때 다른 손님과 맞춰 드리는 상담은 받지 않습니다. 스쿠버다이빙과 프리다이빙은 같은 날 함께 진행하지 않으니, 둘 다 하시려면 서로 다른 날짜로 예약해 주십시오. 반일 코스는 별도로 문의해 주십시오. <a href="tour-free.html" style="color:var(--teal-d)">프리다이빙 안내</a></p>
 </div></section>
 <section class="band plan" id="rental"><div class="wrap bsum">
   <div>

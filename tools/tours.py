@@ -122,11 +122,11 @@ sub('tour-padi.html','오키나와 PADI 오픈워터 자격증 2일 65,000엔 ·
 </div></section>''',ld=[offer_ld(a,v,f'{b} 과정, 한국어 진행','tour-padi.html') for a,b,c,y,v in PADI])
 
 sub('tour-free.html','오키나와 프리다이빙 투어 · 보트 종일 23,000엔 - 플레어다이브','오키나와 보트 프리다이빙 종일 23,000엔. 프리다이빙 라이센스 보유자 대상, 4명부터, 나하 지역 항구 집합. 웨이트, 승선료, 수중 사진 포함.',
- '프리다이빙','플레어다이브의 프리다이빙 투어는 프리다이빙 라이센스를 가진 분을 위한 보트 종일 코스로, 1인 23,000엔이며 4명부터 진행합니다. 나하 지역 항구에 직접 집합합니다.','''
+ '프리다이빙','플레어다이브의 프리다이빙 투어는 프리다이빙 라이센스를 가진 분을 위한 보트 종일 코스로, 1인 23,000엔이며 4명부터 진행합니다. 4명이 모인 일행만 접수하며, 인원이 모자랄 때 다른 손님과 맞춰 드리는 상담은 받지 않습니다. 나하 지역 항구에 직접 집합합니다.','''
 <section class="band"><div class="wrap">
   <div class="card" style="max-width:640px"><p class="kw" style="color:var(--teal-d);font-weight:500">보트 · 종일</p><p class="pp" style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--navy);padding-bottom:8px"><span>1인</span> <b style="font-size:28px;color:var(--navy)">¥23,000</b></p>
     <p class="note" style="margin-top:10px">반일 코스는 별도로 문의해 주십시오.</p></div>
-  <ul class="cond" style="max-width:640px;margin-top:16px"><li><b>인원</b>4명부터 진행</li><li><b>집합</b>나하 지역 항구 (자가집합)</li><li><b>대상</b>프리다이빙 라이센스 보유자 (단체 불문)</li><li><b>진행</b>펀다이빙만 진행합니다. 강습과 수심 트레이닝용 고정 부이 설치는 하지 않습니다.</li><li><b>일정</b>케라마 펀다이빙과 같습니다 (<a href="booking.html#day" style="color:var(--teal-d)">하루 일정 보기</a>)</li></ul>
+  <ul class="cond" style="max-width:640px;margin-top:16px"><li><b>인원</b>4명부터 진행. 4명이 모인 일행만 접수하며, 인원이 모자랄 때 다른 손님과 맞춰 드리는 상담은 받지 않습니다.</li><li><b>스쿠버와 함께</b>스쿠버다이빙과 프리다이빙은 같은 날 함께 진행하지 않으니, 둘 다 하시려면 서로 다른 날짜로 예약해 주십시오.</li><li><b>집합</b>나하 지역 항구 (자가집합)</li><li><b>대상</b>프리다이빙 라이센스 보유자 (단체 불문)</li><li><b>진행</b>펀다이빙만 진행합니다. 강습과 수심 트레이닝용 고정 부이 설치는 하지 않습니다.</li><li><b>일정</b>케라마 펀다이빙과 같습니다 (<a href="booking.html#day" style="color:var(--teal-d)">하루 일정 보기</a>)</li></ul>
   <p class="inc" style="margin-top:14px"><b>포함</b>부이와 웨이트, 승선료, 수중 사진 촬영</p>
   <p class="inc"><b>별도</b>프리다이빙 장비 렌탈 (사전 문의)</p>
   <p class="note" style="margin-top:8px">집합 항구와 시간은 예약 확정 후 안내해 드립니다. 일정은 대략적인 기준이며, 현지 상황에 따라 일부 변경될 수 있습니다.</p>
@@ -136,7 +136,7 @@ sub('tour-team.html','오키나와 다이빙 팀 투어 (4인 이상) · 동호�
  '팀 투어 (4인 이상)','플레어다이브의 팀 투어는 4명 이상의 동호회, 강사가 인솔하는 팀, 지인 모임을 위한 맞춤 일정입니다. 스쿠버와 프리다이빙 모두 가능하며 단체 요금을 적용합니다.','''
 <section class="band"><div class="wrap">
   <ul class="pts">
-    <li><b>스쿠버·프리다이빙 모두 가능</b> <span>팀의 레벨과 목적에 맞춰 지역, 보트, 다이빙 횟수를 정합니다.</span></li>
+    <li><b>스쿠버·프리다이빙 모두 가능</b> <span>팀의 레벨과 목적에 맞춰 지역, 보트, 다이빙 횟수를 정합니다. 스쿠버와 프리다이빙은 같은 날 함께 진행하지 않고 날짜를 나눠 구성합니다.</span></li>
     <li><b>단체 할인</b> <span>4인 이상 팀에는 단체 요금을 적용합니다.</span></li>
     <li><b>강사 팀 투어 특별가</b> <span>강사가 직접 인솔하는 팀에는 별도 요금을 안내합니다.</span></li>
     <li><b>본섬 지역 포함 구성</b> <span>2일 이상 일정이면 만자, 나키진·모토부, 에몬즈, 헤도 등 본섬 지역도 함께 구성할 수 있습니다.</span></li>
