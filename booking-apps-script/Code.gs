@@ -940,16 +940,18 @@ function fixBookingEventsDryRun() { fixBookingEvents(true); }
 
 // 일정 색을 지워 캘린더 원래 색으로 되돌립니다. CalendarApp의 setColor('')는 색을 지우지 못해 Calendar REST로 colorId를 비웁니다.
 function clearColor_(ev) {
-  var token = ScriptApp.getOAuthToken(), uid = ev.getId();
-  for (var k in CFG.CAL) {
-    var base = 'https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(CFG.CAL[k]) + '/events';
-    var res = UrlFetchApp.fetch(base + '?iCalUID=' + encodeURIComponent(uid), { headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
-    if (res.getResponseCode() !== 200) continue;
-    var items = (JSON.parse(res.getContentText()).items || []);
-    if (!items.length) continue;
-    var r2 = UrlFetchApp.fetch(base + '/' + encodeURIComponent(items[0].id), { method: 'patch', contentType: 'application/json', payload: JSON.stringify({ colorId: null }),
-      headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
-    return r2.getResponseCode() === 200;
+  var token = ScriptApp.getOAuthToken(), uid = ev.getId(), rid = uid.replace(/@google\.com$/, '');
+  var calId = '';
+  try { calId = ev.getOriginalCalendarId(); } catch (x) {}
+  var cals = calId ? [calId] : Object.keys(CFG.CAL).map(function (k) { return CFG.CAL[k]; });
+  var opt = function (body) { return { method: 'patch', contentType: 'application/json', payload: JSON.stringify(body), headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true }; };
+  for (var i = 0; i < cals.length; i++) {
+    var url = 'https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(cals[i]) + '/events/' + encodeURIComponent(rid);
+    var res = UrlFetchApp.fetch(url, opt({ colorId: null }));
+    if (res.getResponseCode() === 200 && !JSON.parse(res.getContentText()).colorId) return true;
+    var res2 = UrlFetchApp.fetch(url, opt({ colorId: '' }));
+    if (res2.getResponseCode() === 200 && !JSON.parse(res2.getContentText()).colorId) return true;
+    Logger.log('색 지우기 실패 ' + cals[i] + ' ' + res.getResponseCode() + ' / ' + res2.getResponseCode() + ' ' + res2.getContentText().slice(0, 200));
   }
   return false;
 }
