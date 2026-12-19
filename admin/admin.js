@@ -369,13 +369,35 @@
     sel.value = list.includes(val) ? val : '';
     return sel;
   }
+  // 금액 앞에 단위: 숫자만 있으면 엔(¥). ₩·$·원·엔이 적혀 있으면 그 단위.
+  const UNITS = [['¥', '¥ 엔'], ['₩', '₩ 원'], ['$', '$ 달러']];
+  function splitMoney(v) {
+    const t = String(v == null ? '' : v).trim();
+    const unit = /₩|원/.test(t) ? '₩' : /\$|달러|USD/i.test(t) ? '$' : '¥';
+    const num = (t.match(/[\d,.]+/) || [''])[0].replace(/,/g, '');
+    return { unit, num, rest: t.replace(/^[^\d]*[\d,.]+\s*(원|엔|円)?/, '').trim() };
+  }
+  function money(v) {
+    if (v === '' || v == null) return '';
+    const { unit, num, rest } = splitMoney(v);
+    if (!num) return String(v);
+    const n = Number(num);
+    return unit + (Number.isFinite(n) ? n.toLocaleString('ko-KR') : num) + (rest ? ' ' + rest : '');
+  }
   function input(val, ph, type = 'text') { const i = document.createElement('input'); i.type = type; i.value = val || ''; i.placeholder = ph || ''; return i; }
   function noteForm(ev, bookingId) {
     const n = ev.note || {};
     const el = document.createElement('div'); el.className = 'bk note';
     const h = document.createElement('h3'); h.textContent = '우리 기록';
     const way = select(PAY_WAYS, n['예약금 방식']);
-    const amount = input(n['예약금'], '예: 20,000엔');
+    const m0 = splitMoney(n['예약금']);
+    const unit = document.createElement('select');
+    for (const [u, t] of UNITS) { const o = document.createElement('option'); o.value = u; o.textContent = t; unit.append(o); }
+    unit.value = m0.unit;
+    const amount = input(m0.num ? Number(m0.num).toLocaleString('ko-KR') : '', '예: 20,000');
+    amount.inputMode = 'numeric';
+    const amountRow = document.createElement('div'); amountRow.className = 'money'; amountRow.append(unit, amount);
+    const amountVal = () => { const d = amount.value.replace(/[^\d.]/g, ''); return d ? unit.value + Number(d).toLocaleString('ko-KR') : ''; };
     const link = input(n['결제 링크'], 'https://square.link/…', 'url');
     const payState = document.createElement('div'); payState.className = 'paystate';
     const check = document.createElement('button'); check.type = 'button'; check.className = 'small'; check.textContent = '결제 확인';
@@ -392,14 +414,14 @@
       payState.className = 'paystate' + (/^결제 완료/.test(n['결제 확인'] || '') ? ' paid' : '');
     };
     way.addEventListener('change', showPay); link.addEventListener('input', showPay);
-    el.append(h, field('예약금 방식', way), field('예약금', amount), linkF, payRow, field('연락 메신저', msg), field('메신저 아이디', mid), field('메모', memo), save);
+    el.append(h, field('예약금 방식', way), field('예약금', amountRow), linkF, payRow, field('연락 메신저', msg), field('메신저 아이디', mid), field('메모', memo), save);
     showPay();
     const apply = (note) => { ev.note = note; Object.assign(n, note); showPay(); render(); };
     save.addEventListener('click', async () => {
       save.disabled = true; save.textContent = '저장 중…';
       try {
         const j = await api('note', { method: 'POST', body: JSON.stringify({ eventId: ev.id, bookingId: bookingId || '', date: ev.days[0], title: ev.title,
-          payWay: way.value, amount: amount.value, payLink: link.value.trim(), messenger: msg.value, messengerId: mid.value, memo: memo.value }) });
+          payWay: way.value, amount: amountVal(), payLink: link.value.trim(), messenger: msg.value, messengerId: mid.value, memo: memo.value }) });
         apply(j.note || {});
         toast('저장했습니다.');
       } catch (err) {
@@ -416,7 +438,7 @@
     const fill = (b) => {
       if (ev.note) return;
       if (!way.value) way.value = +b['인원'] >= 4 ? '한국 계좌(원)' : b['결제 링크'] ? 'Square' : '';
-      if (!amount.value && b['예약금']) amount.value = String(b['예약금']);
+      if (!amount.value && b['예약금']) { const m = splitMoney(b['예약금']); unit.value = m.unit; if (m.num) amount.value = Number(m.num).toLocaleString('ko-KR'); }
       if (!link.value && b['결제 링크']) link.value = b['결제 링크'];
       if (!msg.value && b['이메일']) { msg.value = '이메일'; mid.value = b['이메일']; }
       showPay();
@@ -430,7 +452,7 @@
   const EDIT_ERR = { bad_name: '이름은 비워 둘 수 없습니다.', bad_email: '이메일 형식을 확인해 주십시오.', bad_date: '날짜를 확인해 주십시오.', bad_people: '참가자는 한 명 이상이어야 합니다.', not_found: '시트에서 이 예약을 찾지 못했습니다.' };
   function shown(k, v) {
     if (v === '' || v == null) return '';
-    if (typeof v === 'number' && k === '예약금') return v.toLocaleString('ko-KR');
+    if (k === '예약금') return money(v);
     return String(v);
   }
   function bookingBox(id, onLoad, evRef) {
@@ -579,6 +601,33 @@
       if (i >= people.length) edit(); else show();
       return card;
     }
+    // 손님이 다른 방법(현금·계좌 등)으로 낸 것을 유님이 확인했을 때: 확정으로 바꿉니다.
+    function confirmBox(b) {
+      const w = document.createElement('div'); w.className = 'confirm';
+      const t = document.createElement('p');
+      t.textContent = '결제(현금·계좌 이체 등)를 직접 확인했으면 여기서 확정으로 바꿉니다. 일정이 확정 표시(원래 색, (가) 없음)로 바뀌고, 보내 둔 Square 결제 링크는 지워져 두 번 결제되지 않습니다. 결제 기한(24시간)이 지나 자동 취소되는 일도 없어집니다.';
+      const how = select(PAY_WAYS.filter((x) => x !== '없음'), '');
+      const mail = document.createElement('label'); mail.className = 'chk';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
+      mail.append(cb, document.createTextNode(' 손님께 확정 메일(면책서류 링크 포함) 보내기'));
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'save'; btn.textContent = '결제 확인 · 확정으로 바꾸기';
+      btn.addEventListener('click', async () => {
+        if (!window.confirm(id + ' 예약을 확정으로 바꿀까요?' + (cb.checked ? '\n손님께 확정 메일이 갑니다.' : '\n손님께 메일은 보내지 않습니다.'))) return;
+        btn.disabled = true; btn.textContent = '바꾸는 중…';
+        try {
+          await api('confirm', { method: 'POST', body: JSON.stringify({ id, mail: cb.checked, payWay: how.value }) });
+          toast('확정으로 바꿨습니다.' + (cb.checked ? ' 손님께 확정 메일을 보냈습니다.' : ''));
+          await load();
+          for (const k of [...cache.keys()]) cache.get(k).at = 0;
+          loadMonth(true);
+        } catch (err) {
+          if (err.code !== 'login') toast(err.code === 'bad_status' ? '이미 처리된 예약입니다.' : '바꾸지 못했습니다. 다시 시도해 주십시오.');
+          btn.disabled = false; btn.textContent = '결제 확인 · 확정으로 바꾸기';
+        }
+      });
+      w.append(t, field('받은 방법', how), mail, btn);
+      return w;
+    }
     async function load() {
       const j = await api('booking?id=' + encodeURIComponent(id));
       data = j;
@@ -596,6 +645,7 @@
       head.append(badge);
       const hint = document.createElement('p'); hint.className = 'hint'; hint.textContent = '항목을 누르면 고칠 수 있습니다. 저장하면 예약 시트와 캘린더 일정이 함께 바뀝니다.';
       box.append(head, hint);
+      if (['결제 대기', '입금 대기', '확인 필요'].includes(st)) box.append(confirmBox(b));
       for (const [k, type] of EDITABLE) box.append(fieldRow(k, type, b));
       const people = (j.edit && j.edit.people) || [];
       const o = j.opts || {};

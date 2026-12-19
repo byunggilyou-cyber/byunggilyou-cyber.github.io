@@ -331,7 +331,7 @@ function checkPayments() {
   }
 }
 
-function confirm_(r) {
+function confirm_(r, quiet) {
   var v = r.v, lang = langOf_(v), team = bank_(+v['인원'], lang, v['코스']), dw = depWord_(v['코스'], lang);
   setCell_(r, '상태', '확정'); setCell_(r, '결제 시각', new Date());
   PropertiesService.getScriptProperties().deleteProperty('link:' + v['예약번호']);
@@ -341,6 +341,7 @@ function confirm_(r) {
     try { ev.setColor(''); } catch (x) {}   // 확정 = 캘린더 원래 색
   }
   var waiver = CFG.WAIVER_URL + '?b=' + encodeURIComponent(v['예약번호']);
+  if (quiet) return;   // 앱에서 '메일 없이 확정'을 고른 경우
   if (lang !== 'ko') MailApp.sendEmail({ to: v['이메일'], name: shop_(lang), replyTo: CFG.OWNER_EMAIL, subject: '[' + shop_(lang) + '] ' + L_(lang, { en: 'Booking confirmed ', ja: 'ご予約確定 ' }) + v['예약번호'],
     htmlBody: wrap_('<p>' + hi_(v['대표자'], lang) + L_(lang, { en: 'we have received your ' + dw + '. Your booking is confirmed.', ja: dw + 'のお支払いを確認しました。ご予約が確定しました。' }) + '</p>' + padiNote_(v['코스'], lang) +
       line_(v['예약번호'], v['코스'], fmt_(v['시작일']), +v['인원'], lang) +
@@ -496,6 +497,7 @@ function admin_(req) {
   }
   if (req.op === 'note') return noteSave_(req.note || {});
   if (req.op === 'edit') return bookingEdit_(req.edit || {});
+  if (req.op === 'confirm') return manualConfirm_(req);
   if (req.op === 'paycheck') {
     var lock = LockService.getScriptLock(); lock.waitLock(20000);
     try {
@@ -585,6 +587,25 @@ function bookingEdit_(q) {
       ev.setDescription(descOf_(nv, memoOf_(ev.getDescription())));
     } else warn = 'no_event';
     return { ok: true, warn: warn };
+  } finally { lock.releaseLock(); }
+}
+
+// 앱에서 '확정으로 바꾸기': 유님이 결제(현금·계좌 등)를 직접 확인한 뒤 누릅니다.
+// Square 결제 링크는 지워 두 번 결제되지 않게 하고, 확정 메일(면책서류 링크)은 고른 경우에만 보냅니다.
+function manualConfirm_(req) {
+  var id = String(req.id || '').trim().toUpperCase();
+  if (!/^FD-\d{6}-[A-Z0-9]{4}$/.test(id)) return { ok: false, error: 'bad_id' };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var r = findRow_(id); if (!r) return { ok: false, error: 'not_found' };
+    var st = String(r.v['상태']);
+    if (['결제 대기', '입금 대기', '확인 필요'].indexOf(st) < 0) return { ok: false, error: 'bad_status', status: st };
+    try { dropLink_(id); } catch (x) {}
+    var how = String(req.payWay || '').slice(0, 30);
+    if (how) setCell_(r, '확인 사유', (r.v['확인 사유'] ? r.v['확인 사유'] + '\n' : '') + '앱에서 확정: ' + how + ' (' + Utilities.formatDate(new Date(), CFG.TZ, 'MM-dd HH:mm') + ')');
+    confirm_(r, !req.mail);
+    try { syncEvent_(findRow_(id)); } catch (x) {}
+    return { ok: true, status: '확정' };
   } finally { lock.releaseLock(); }
 }
 

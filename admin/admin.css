@@ -155,3 +155,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .bk .ro { margin-top: 4px; }
 .d-h { font-size: 15px; margin: 18px 0 0; }
+.money { display: grid; grid-template-columns: 96px 1fr; gap: 8px; }
+.confirm { background: #fff8e6; border-radius: 10px; padding: 4px 12px 12px; margin: 6px 0 10px; }
+.confirm p { font-size: 13.5px; line-height: 1.6; margin: 8px 0 0; }
+.chk { display: flex; gap: 6px; align-items: center; font-size: 14px; margin-top: 10px; }
+.chk input { width: auto; }

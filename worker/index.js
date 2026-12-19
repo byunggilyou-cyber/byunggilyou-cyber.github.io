@@ -526,6 +526,15 @@ async function handleAdmin(request, env, url) {
     const edit = { id, fields };
     if (Array.isArray(b.people)) edit.people = b.people.slice(0, 12).map((x) => (x && typeof x === 'object' ? x : {}));
     payload = { op: 'edit', edit };
+  } else if (op === 'confirm') {
+    // 앱에서 결제를 직접 확인하고 확정으로 바꾸기
+    if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
+    if (!hostAllowed(request)) return json({ error: 'forbidden' }, 403);
+    let b;
+    try { b = await request.json(); } catch { return json({ error: 'bad_request' }, 400); }
+    const id = String((b && b.id) || '').toUpperCase();
+    if (!/^FD-\d{6}-[A-Z0-9]{4}$/.test(id)) return json({ error: 'bad_request' }, 400);
+    payload = { op: 'confirm', id, mail: !!b.mail, payWay: String(b.payWay || '').slice(0, 30) };
   } else if (op === 'note' || op === 'paycheck') {
     // 앱에서 적는 '우리 기록' 저장과 Square 결제 확인 (같은 사이트에서 온 요청만)
     if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
