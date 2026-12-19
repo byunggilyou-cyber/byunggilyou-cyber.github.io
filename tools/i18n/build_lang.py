@@ -106,6 +106,9 @@ def post(html, table):
     """스크립트 속 템플릿 문장처럼 조각으로 못 나눈 부분: 번역표의 post 목록으로 그대로 바꿈(주소 바꾼 뒤)."""
     for a, b in table.get('post', []):
         html = html.replace(a, b)
+    # 블록 통째 교체(예: 후기 목록을 그 언어로 쓴 구글 리뷰로): [정규식, 바꿀 html]
+    for a, b in table.get('post_re', []):
+        html = re.sub(a, lambda m: b, html, flags=re.S)
     return html
 
 

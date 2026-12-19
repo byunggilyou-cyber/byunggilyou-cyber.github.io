@@ -1594,5 +1594,15 @@
     "<a class=\"btn kakao wa\" href=\"' + KAKAO + '\">"
    ]
   ]
- }
+ },
+ "post_re": [
+  [
+   "<span class=\"eb\">REVIEWS</span><h2>Guest Reviews</h2><p>[^<]*</p>",
+   "<span class=\"eb\">REVIEWS</span><h2>Guest Reviews</h2><p>From the 436 reviews (rated 5.0) on Google Maps, a few written in English. Shortened.</p>"
+  ],
+  [
+   "<ul class=\"rvs\">.*?</ul>",
+   "<ul class=\"rvs\"><li class=\"rv\"><p class=\"rv-t\">“We came as a family and spent four days (10 dives) with Flare Dive. … He speaks excellent English and is one of the nicest dive masters I have ever met. He places great emphasis on your safety and well-being, which made us feel comfortable and in good hands throughout our dives.”</p><p class=\"rv-m\"><b>Eliane G.</b> · Fun diving, family · November 2026</p></li><li class=\"rv\"><p class=\"rv-t\">“Yu is the best, he is super knowledgeable about the area and will ensure you have an awesome experience. He is also such a genuinely nice person so it is an absolute pleasure diving with him.”</p><p class=\"rv-m\"><b>Daniel T.</b> · Fun diving · November 2026</p></li><li class=\"rv\"><p class=\"rv-t\">“My divemaster You was absolutely fantastic! … I just finished my Advanced Open Water certification with him and can’t wait to come back to Okinawa and dive with him again!”</p><p class=\"rv-m\"><b>Zach S.</b> · Advanced Open Water · 2025</p></li><li class=\"rv\"><p class=\"rv-t\">“I have been on 130+ dives all over the world and he was able to point out wildlife that I had not seen before. Highly recommend diving with them.”</p><p class=\"rv-m\"><b>Derek S.</b> · Fun diving · 2025</p></li><li class=\"rv\"><p class=\"rv-t\">“He’s passionate, knowledgeable, and friendly. He is also one of the most detail-oriented and patient dive guides I’ve ever had.”</p><p class=\"rv-m\"><b>Elaine L.</b> · Fun diving · 2023</p></li><li class=\"rv\"><p class=\"rv-t\">“He took lots of photos under the water and gave all to me complimentarily as memorial gifts. Definitely I’ll be back when I visit Okinawa again.”</p><p class=\"rv-m\"><b>Koki N.</b> · Fun diving · 2022</p></li></ul>"
+  ]
+ ]
 }
