@@ -253,7 +253,7 @@ LANG_TEMP = {'/en': '/', '/ja': '/', '/ja/home': '/', '/okinawa-fun-diving-en': 
 FORMS = {'/booking/form': '/booking-form', '/en/booking/form': 'https://forms.gle/7roXJ232bU7UsaBS7'}
 
 
-MANIFEST = json.dumps({'name': '플레어다이브 오키나와', 'short_name': '플레어다이브', 'lang': 'ko', 'start_url': '/', 'display': 'standalone',
+MANIFEST = json.dumps({'name': '플레어다이브 오키나와', 'short_name': '플레어다이브', 'lang': 'ko', 'start_url': '/', 'display': 'browser',
                        'background_color': '#ffffff', 'theme_color': '#54C4D0',
                        'icons': [{'src': '/img/icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
                                  {'src': '/img/icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png'}]}, ensure_ascii=False)
