@@ -478,7 +478,7 @@ import build_lang
 LANG_FILES=build_lang.main(list(SAVED))
 
 # ---------- 사이트맵·RSS·llms.txt·robots (worker/site-files.js 로 저장, Workers가 직접 응답)
-SKIP_MAP={'waiver-form.html','404.html'}
+SKIP_MAP=set(seo.NOINDEX_ALWAYS)  # 검색 금지(noindex) 페이지는 사이트맵에 넣지 않음
 mods=[]
 for f in PAGES:
     if f in SAVED and f not in SKIP_MAP:
