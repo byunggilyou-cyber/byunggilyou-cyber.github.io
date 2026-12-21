@@ -6,7 +6,7 @@ COL=dict(
  summary='모노레일·택시로 국제거리까지, 다이버에게 맞는 숙소 고르는 기준',
  cat='오키나와 여행', tags=['나하 공항','오키나와 숙소','유이레일'],
  keywords=['나하 공항 국제거리','나하 공항 모노레일','유이레일','오키나와 숙소 추천','국제거리 숙소','오키나와 다이빙 숙소','那覇空港 国際通り'],
- thumb='img/columns/okinawa-kerama-diver-sand-1.jpg',
+ thumb='img/columns/okinawa-kerama-cup-coral-1.jpg',
  title='나하 공항에서 국제거리 숙소 가는 법 · 다이버 숙소 고르기 - 플레어다이브',
  desc='나하 공항에서 국제거리 주변 숙소까지 모노레일(유이레일)과 택시로 가는 법, 다이빙 여행에 맞는 숙소 고르는 기준(픽업 범위, 장비 세척), 단체 여행 상담 안내.',
  h1='나하 공항에서 시내 숙소까지, 그리고 다이버의 숙소 고르기',
@@ -29,7 +29,7 @@ COL=dict(
   <li><b>이른 출발</b> 픽업이 오전 7시 전후라 호텔 조식은 어려울 수 있습니다. 가까운 편의점이 있는 숙소가 편합니다.</li>
 </ul>
 <p>픽업이 되는 숙소 목록은 <a href="booking.html#pickup">예약 안내의 추천 숙소</a>에서 확인하실 수 있습니다. 목록에 없는 숙소도 국제거리 주변이면 대부분 픽업할 수 있으니 예약할 때 숙소 이름을 알려 주십시오.</p>
-<figure class="afig"><img src="img/columns/okinawa-kerama-diver-sand-1.jpg" alt="케라마 제도 모래 바닥 위 바위 옆을 지나는 다이버" width="1200" height="675" loading="lazy"><figcaption>나하 숙소에서 보트로 약 1시간, 케라마 제도의 바다</figcaption></figure>'''),
+<figure class="afig"><img src="img/columns/okinawa-kerama-cup-coral-1.jpg" alt="케라마 제도 바위에 핀 주황색 컵산호" width="1200" height="900" loading="lazy"><figcaption>나하 숙소에서 보트로 약 1시간, 케라마 제도의 바다</figcaption></figure>'''),
   ('group','단체 여행은 따로 상담합니다','''<p>동호회나 회사 단체처럼 4명 이상이 함께 오시면 공항에서 숙소까지의 이동, 숙소 선택, 다이빙 일정을 묶어서 따로 상담해 드립니다. 인원과 날짜, 다이빙 경험을 <a href="tour-team.html">팀 투어 안내</a>를 보시고 카카오톡으로 알려 주십시오.</p>'''),
   ('days','도착일과 귀국일 일정','''<ul>
   <li><b>도착일</b> 비행기가 늦게 도착하는 날은 다이빙을 잡지 말고 숙소에서 쉬십시오. 다음 날 아침 일찍 픽업이 있습니다.</li>

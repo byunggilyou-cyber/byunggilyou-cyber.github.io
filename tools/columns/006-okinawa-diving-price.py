@@ -6,7 +6,7 @@ COL=dict(
  summary='코스별 요금, 포함·불포함, 렌탈, 총액 예시와 결제 방법',
  cat='요금·예약', tags=['오키나와 다이빙 가격','스쿠버다이빙 비용','장비 렌탈'],
  keywords=['오키나와 스쿠버다이빙 가격','스쿠버다이빙 비용','오키나와 다이빙 비용','스쿠버다이빙 자격증 비용','다이빙 장비 렌탈 가격','沖縄 ダイビング 価格'],
- thumb='img/columns/okinawa-kerama-canyon-1.jpg',
+ thumb='img/columns/okinawa-kerama-sweetlips-1.jpg',
  title='오키나와 스쿠버다이빙 가격 · 무엇이 포함되고 총 얼마인가 - 플레어다이브',
  desc='오키나와 스쿠버다이빙 비용을 한 번에 정리. 케라마 보트 3회 25,000엔, 오픈워터 65,000엔, 어드밴스드 78,000엔, 렌탈 요금, 포함·불포함, 총액 예시, 예약금과 결제 방법.',
  h1='오키나와 스쿠버다이빙 가격: 무엇이 포함되고, 총 얼마가 드는가',
@@ -26,7 +26,7 @@ COL=dict(
   <li>프라이빗 가이드는 그룹당 하루 ¥10,000이 추가됩니다.</li>
   <li>오랜만에 다이빙하시는 분의 리프레시 프로그램은 1인 ¥5,000이 추가됩니다.</li>
 </ul>
-<figure class="afig"><img src="img/columns/okinawa-kerama-canyon-1.jpg" alt="케라마 제도의 바위 협곡 지형" width="1200" height="675" loading="lazy"><figcaption>케라마 제도의 협곡 지형</figcaption></figure>'''),
+<figure class="afig"><img src="img/columns/okinawa-kerama-nudibranch-red-1.jpg" alt="케라마 제도 붉은 바위 위의 흰 갯민숭달팽이" width="1200" height="900" loading="lazy"><figcaption>케라마 제도의 갯민숭달팽이</figcaption></figure>'''),
   ('course','강습과 프리다이빙 요금','''<div class="scroll"><table class="ptab"><thead><tr><th>코스</th><th>기간</th><th>1인 요금</th><th>포함</th></tr></thead><tbody>
 <tr><td>PADI 오픈워터</td><td>2일 (비치)</td><td>¥65,000</td><td>교재, 발급비, 교육비, 장비 렌탈, 나하 숙소 픽업·드롭</td></tr>
 <tr><td>PADI 어드밴스드</td><td>2일</td><td>¥78,000</td><td>위 항목 + 1일 보트 승선료</td></tr>

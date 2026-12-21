@@ -30,7 +30,7 @@ COL=dict(
 <p>케라마 다이빙 보트에는 화장실, 민물 샤워, 탈의 공간이 있어 다이빙 사이에 몸을 정리하기 편합니다.</p>'''),
   ('sea','겨울 바다의 매력','''<p>겨울이라고 바다가 비는 것은 아닙니다. <a href="column-kerama.html">케라마 제도</a>의 산호초와 물고기는 겨울에도 그대로이고, 바다거북도 연중 만날 수 있습니다. 본섬 북부 나키진에서는 12월부터 7월까지 목조 난파선과 만다린피시를 볼 수 있는 포인트가 열립니다.</p>
 <p>겨울은 북풍이 부는 날이 많아 바다 상태에 따라 포인트를 고릅니다. 보트 출항 여부는 선장이 당일 아침 바다 상태를 보고 정하며, 기상 악화로 취소되면 예약금을 전액 환불합니다.</p>
-<figure class="afig"><img src="img/columns/okinawa-kerama-batfish-1.jpg" alt="케라마 제도 산호 벽 앞의 제비활치" width="1200" height="900" loading="lazy"><figcaption>겨울 케라마의 제비활치</figcaption></figure>'''),
+<figure class="afig"><img src="img/columns/okinawa-kerama-nudibranch-1.jpg" alt="1월 케라마 제도의 갯민숭달팽이 두 마리" width="1200" height="900" loading="lazy"><figcaption>겨울 케라마에서 만난 갯민숭달팽이</figcaption></figure>'''),
   ('plan','겨울 여행 일정 팁','''<ul>
   <li>연말연시와 설 연휴는 일찍 예약이 찹니다. 1~2주 전에는 예약해 두십시오.</li>
   <li>도착한 날 늦게 다이빙을 잡지 말고, 귀국일에는 다이빙하지 않습니다.</li>
