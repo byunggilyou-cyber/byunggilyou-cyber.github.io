@@ -147,7 +147,7 @@ const person=i=>{const k=keep[i]||{},c=course(),lv=LV[c.id],scuba=c.id!=='ow'&&c
  <div class="row2"><div><label class="f req" for="p-name${i}">お名前</label><input type="text" id="p-name${i}" maxlength="30" value="${esc(k.name||'')}"></div>
  <div><label class="f req">性別</label>${ch('sex',[['m','男性'],['f','女性']],k.sex)}</div></div>
  <label class="f req">年齢</label>${ch('age',[['u45','45歳未満'],['45','45〜59歳'],['60','60歳以上']],age)}
- <label class="f req">健康の事前確認</label><p class="hint" style="margin:0 0 4px">当てはまる項目をすべて選んでください。なければ「該当なし」を選んでください。（<a href="/ja/health" target="_blank">詳しい項目</a>）</p>
+ <label class="f req">健康の事前確認</label><p class="hint" style="margin:0 0 4px"><b>安全のため、必ずご確認ください。</b>当てはまる項目をすべて選んでください。なければ「該当なし」を選んでください。（<a href="/ja/health" target="_blank">詳しい項目</a>）</p>
  <div class="medbox">${cb('med',MED,med)}<div class="m45" ${age==='45'||age==='60'?'':'hidden'}><p class="hint" style="margin:6px 0 2px">45歳以上の方のみ</p>${cb('med',MED45,med)}</div>${cb('med',[['none','該当なし']],med)}</div>
  <label class="f req">資格</label>${ch('level',lv,k.level||lv[0][0])}
  ${scuba?`<label class="f">指導団体</label>${ch('org',[['padi','PADI'],['ssi','SSI'],['naui','NAUI'],['cmas','CMAS'],['etc','その他']],k.org)}
@@ -176,8 +176,9 @@ const pwarn=i=>{const p=read(i),c=course(),w=[];
  if(c.id==='special'&&p.level!=='aow')w.push(['warn','本島スペシャルツアーは、エリアによってアドバンスド以上が必要です。インストラクターが確認します。']);
  if(c.id==='ow'&&p.level==='ow')w.push(['warn','すでにオープンウォーターをお持ちなら、アドバンスドかファンダイビングが合うかもしれません。インストラクターが確認します。']);
  if(p.last==='2y')w.push(['warn','2年以上潜っていない方は、リフレッシュ(+¥5,000)をご相談します。']);
- const doc=p.med.some(m=>m!=='none'&&m!=='pregnant');
- if(doc)w.push(['warn','医師の診断書が必要です。病歴診断書を医療機関にお持ちいただき、ダイビング可の署名を受けて当日お持ちください。インストラクターが確認してから決済リンクをお送りします。']);
+ const doc=p.med.some(m=>m!=='none'&&m!=='pregnant'),doc60=(c.id==='ow'||c.id==='aow')&&p.age==='60';
+ if(doc60)w.push(['warn','PADI講習は、満60歳以上の方は健康項目に該当がなくても医師の診断書が必ず必要で、満65歳までご参加いただけます。診断書がない場合、当日の講習は実施できません。']);
+ if(doc||doc60)w.push(['warn','医師の診断書が必要です。病歴診断書を医療機関にお持ちいただき、ダイビング可の署名を受けて当日ご持参ください。診断書は日本語・韓国語・英語のものに限り、その他の言語の場合はPADIの病歴診断書の書式で受けてください。インストラクターが確認したあと、決済リンクをお送りします。']);
  if(p.mode==='rent'&&p.h&&p.w&&p.s&&(+p.w>110||+p.h<140||+p.h>195||+p.s<220||+p.s>300))w.push(['warn','レンタルサイズの範囲外かもしれません(ウェットスーツは110kgまで)。インストラクターが確認します。']);
  return w;};
 // required fields

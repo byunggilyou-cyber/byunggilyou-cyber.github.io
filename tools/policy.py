@@ -65,8 +65,9 @@ hc=ptop('다이버 건강 체크리스트','다이빙은 건강한 몸과 마음
   <h2 style="margin-top:28px">해당하는 항목이 있는지 확인해 주십시오</h2>
   <p class="note">PADI 다이버 메디컬 질의서(10346K) 기준입니다. 항목을 누르면 자세한 내용이 열립니다.</p>
   <div class="hcl">{hl}</div>
-  <div class="card" style="margin-top:24px;border-color:var(--teal)"><h2>해당 항목이 있다면</h2>
-    <p>모든 항목에 해당하지 않으면 의사 검진은 필요하지 않습니다. 하나라도 해당하면 다이버 메디컬 양식을 가지고 의사의 검진을 받고, 다이빙 가능 승인을 받아 오셔야 참가할 수 있습니다. 해당 여부가 애매하다면 예약 전에 카카오톡으로 먼저 상담해 주십시오.</p>
+  <div class="card" style="margin-top:24px;border-color:var(--teal)"><h2>의사 소견서가 필요한 경우</h2>
+    <p><b>PADI 강습은 만 60세 이상이면 해당 항목이 없어도 의사 소견서를 반드시 지참하셔야 합니다.</b> 강습은 만 65세까지 진행하며, 소견서가 없으면 당일 진행할 수 없습니다.</p>
+    <p style="margin-top:10px">펀다이빙과 프리다이빙은 모든 항목에 해당하지 않으면 의사 검진이 필요하지 않습니다. 하나라도 해당하면 다이버 메디컬 양식을 가지고 의사의 검진을 받고, 다이빙 가능 승인을 받아 오셔야 참가할 수 있습니다. 소견서는 한국어·일본어·영어로 받으시고, 그 밖의 언어는 PADI 메디컬 양식에 받아 주십시오. 해당 여부가 애매하다면 예약 전에 카카오톡으로 먼저 상담해 주십시오.</p>
     <p style="margin-top:12px"><a class="btn sub" href="{PDF}" target="_blank" rel="noopener" >다이버 메디컬 양식 (PDF, 한국어)</a></p>
     <p class="note" style="margin-top:8px">의사에게 보여 드릴 때는 영문판이나 일본어판이 편할 수 있습니다. 같은 양식입니다: <a href="img/padi-diver-medical-en.pdf" target="_blank" rel="noopener" style="color:var(--teal-d)">영문판 (English)</a> · <a href="img/padi-diver-medical-ja.pdf" target="_blank" rel="noopener" style="color:var(--teal-d)">일본어판 (日本語)</a></p></div>
   <div class="card" id="emergency" style="margin-top:24px"><h2>다이빙 중 비상 대비</h2>

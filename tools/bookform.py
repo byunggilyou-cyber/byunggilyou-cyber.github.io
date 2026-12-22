@@ -108,7 +108,7 @@ const person=i=>{const k=keep[i]||{},c=course(),lv=LV[c.id],scuba=c.id!=='ow'&&c
  <div class="row2"><div><label class="f req" for="p-name${i}">이름</label><input type="text" id="p-name${i}" maxlength="30" value="${esc(k.name||'')}"></div>
  <div><label class="f req">성별</label>${ch('sex',[['m','남'],['f','여']],k.sex)}</div></div>
  <label class="f req">나이</label>${ch('age',[['u45','만 45세 미만'],['45','만 45~59세'],['60','만 60세 이상']],age)}
- <label class="f req">건강 사전확인</label><p class="hint" style="margin:0 0 4px">해당하는 항목을 모두 고르십시오. 없으면 "해당 없음". (<a href="health.html" target="_blank">자세한 항목</a>)</p>
+ <label class="f req">건강 사전확인</label><p class="hint" style="margin:0 0 4px"><b>안전을 위해 반드시 확인해 주십시오.</b> 해당하는 항목을 모두 고르십시오. 없으면 "해당 없음". (<a href="health.html" target="_blank">자세한 항목</a>)</p>
  <div class="medbox">${cb('med',MED,med)}<div class="m45" ${age==='45'||age==='60'?'':'hidden'}><p class="hint" style="margin:6px 0 2px">만 45세 이상만 해당</p>${cb('med',MED45,med)}</div>${cb('med',[['none','해당 없음']],med)}</div>
  <label class="f req">자격</label>${ch('level',lv,k.level||lv[0][0])}
  ${scuba?`<label class="f">자격 단체</label>${ch('org',[['padi','PADI'],['ssi','SSI'],['naui','NAUI'],['cmas','CMAS'],['etc','기타']],k.org)}
@@ -137,8 +137,9 @@ const pwarn=i=>{const p=read(i),c=course(),w=[];
  if(c.id==='special'&&p.level!=='aow')w.push(['warn','본섬 특별 투어는 지역에 따라 어드밴스드 이상이 필요합니다. 강사가 확인합니다.']);
  if(c.id==='ow'&&p.level==='ow')w.push(['warn','이미 오픈워터가 있으시면 어드밴스드나 펀다이빙이 맞을 수 있습니다. 강사가 확인합니다.']);
  if(p.last==='2y')w.push(['warn','2년 이상 쉬셨다면 리프레시(+¥5,000)를 함께 상담합니다.']);
- const doc=p.med.some(m=>m!=='none'&&m!=='pregnant');
- if(doc)w.push(['warn','의사 소견서가 필요합니다. 건강 질문서를 병원에 가져가 다이빙 가능 소견을 받아 당일 지참해 주십시오. 강사가 확인한 뒤 결제 링크를 보냅니다.']);
+ const doc=p.med.some(m=>m!=='none'&&m!=='pregnant'),doc60=(c.id==='ow'||c.id==='aow')&&p.age==='60';
+ if(doc60)w.push(['warn','PADI 강습은 만 60세 이상이면 건강 항목에 해당이 없어도 의사 소견서가 반드시 필요하며, 만 65세까지 참가할 수 있습니다. 소견서가 없으면 당일 진행할 수 없습니다.']);
+ if(doc||doc60)w.push(['warn','의사 소견서가 필요합니다. 건강 질문서를 병원에 가져가 다이빙 가능 소견을 받아 당일 지참해 주십시오. 소견서는 한국어·일본어·영어로 받으시고, 그 밖의 언어는 PADI 메디컬 양식에 받아 주십시오. 강사가 확인한 뒤 결제 링크를 보냅니다.']);
  if(p.mode==='rent'&&p.h&&p.w&&p.s&&(+p.w>110||+p.h<140||+p.h>195||+p.s<220||+p.s>300))w.push(['warn','준비된 렌탈 사이즈 밖일 수 있습니다(웻슈트는 110kg까지). 강사가 확인합니다.']);
  return w;};
 // 필수 항목 (접수 프로그램도 같은 항목을 다시 검사합니다)
