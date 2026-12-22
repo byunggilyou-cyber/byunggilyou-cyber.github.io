@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>沖縄ダイビングのご予約 · 空き状況カレンダー、那覇送迎 - FLARE DIVE</title>
-<meta name="description" content="空き状況カレンダーを見ながら4ステップで沖縄ダイビングを予約。予約金1名¥20,000、那覇・国際通り周辺のホテル送迎、慶良間の1日のスケジュール、料金の見積もり、LINEでのお問い合わせ。">
+<meta name="description" content="沖縄ダイビングのご予約4ステップ、空き状況カレンダー、予約フォーム。予約金1名¥20,000、那覇・国際通り周辺ホテルの送迎、料金の見積もり、AIアシスタントでのご予約をご案内します。">
 <link rel="alternate" hreflang="ko" href="https://flaredive.com/booking">
 <link rel="alternate" hreflang="en" href="https://flaredive.com/en/booking">
 <link rel="alternate" hreflang="ja" href="https://flaredive.com/ja/booking">
@@ -15,7 +15,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="FLARE DIVE 沖縄">
 <meta property="og:title" content="沖縄ダイビングのご予約 · 空き状況カレンダー、那覇送迎 - FLARE DIVE">
-<meta property="og:description" content="空き状況カレンダーを見ながら4ステップで沖縄ダイビングを予約。予約金1名¥20,000、那覇・国際通り周辺のホテル送迎、慶良間の1日のスケジュール、料金の見積もり、LINEでのお問い合わせ。">
+<meta property="og:description" content="沖縄ダイビングのご予約4ステップ、空き状況カレンダー、予約フォーム。予約金1名¥20,000、那覇・国際通り周辺ホテルの送迎、料金の見積もり、AIアシスタントでのご予約をご案内します。">
 <meta property="og:url" content="https://flaredive.com/ja/booking">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:image" content="https://flaredive.com/img/og.jpg">
@@ -43,45 +43,30 @@
   <a class="btn kakao ln" href="https://page.line.me/203zwhso"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 4 3.5 7.3 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5 1.1-.5 5.9-3.5 8-5.9C21.4 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>お問い合わせ</a>
 </div></header>
 <main>
-<div class="pt"><div class="wrap"><h1>ご予約</h1><p>FLARE DIVEのご予約は4ステップです。空き状況の確認、予約フォームの入力、予約金(1名¥20,000)のお支払い、確定のご案内。前日・当日のご予約は受け付けていません。</p>
-<div class="cta-row" style="margin-top:14px"><a class="btn" href="/ja/booking-form">予約フォームに入力</a><button type="button" class="btn sub" data-chat="チャットで予約したいです。">AIアシスタントで予約する</button></div>
-<p class="note" style="margin-top:10px">細かい日程の相談や団体のお問い合わせは<a href="https://page.line.me/203zwhso" style="color:var(--teal-d)">LINE</a>で直接ご連絡ください。</p></div></div>
-<section class="band plan" id="avail"><div class="wrap">
-  <div class="head"><h2>空き状況カレンダー</h2><p>日付をタップすると、その日に参加できるプログラムが表示されます。1日1グループのみご案内するため、他のツアーが入っている日は満席と表示されます。</p></div>
-  <div class="avail" data-src="/api/avail" data-product="all"></div>
-</div></section>
+<div class="pt"><div class="wrap"><h1>ご予約</h1><p>予約フォームをお送りいただくと、内容を確認してお支払いのご案内をメールでお送りします。前日・当日のご予約は承っておりません。</p>
+<div class="bkcta"><a class="btn bkbig" href="/ja/booking-form">予約フォームに入力する</a><button type="button" class="btn sub" id="ai-book" data-chat="チャットで予約したいです。">AIアシスタントで予約する</button></div></div></div>
 <section class="band"><div class="wrap">
   <h2>予約の流れ</h2>
-  <ol class="steps">
-    <li><b>空き状況を確認</b><br><span class="c" style="font-size:14px;color:#555">上の<a href="#avail" style="color:var(--teal-d)">空き状況カレンダー</a>で日付を探すか、AIアシスタントに聞いてください。</span></li>
-    <li><b>予約フォームに入力</b><br><span style="font-size:14px;color:#555"><a href="/ja/booking-form" style="color:var(--teal-d)">予約フォーム</a>またはAIアシスタントとのチャットで、レベル、健康の事前確認、レンタルサイズなどをお知らせください。始める前に<a href="/ja/health" style="color:var(--teal-d)">健康チェックリスト</a>をお読みください。</span></li>
-    <li><b>予約金のお支払い</b><br><span style="font-size:14px;color:#555">人数 × ¥20,000 のお支払いリンク(Square)をメールでお送りします。PADI講習は同じ金額を教材費としていただき、教材登録後は返金できません。リンクを受け取ってから24時間以内にお支払いください。お支払いがない場合、仮予約は自動的にキャンセルされます。</span></li>
-    <li><b>ご予約確定</b><br><span style="font-size:14px;color:#555">お支払いが確認できたら、確定メールとご案内をお送りします。万一の事故に備え、個人のダイビング保険(DANまたはダイビングを補償する旅行保険)へのご加入を強くおすすめします。</span></li>
+  <ol class="steps bksteps">
+    <li><b>空き状況を確認</b><p>下のカレンダーで日程をご確認ください。</p></li>
+    <li><b>予約フォームに入力</b><p>2分ほどで終わります。</p></li>
+    <li><b>予約金のお支払い</b><p>1名¥20,000。メール受信後24時間以内にお支払いがない場合は、自動的にキャンセルとなります。</p></li>
+    <li><b>ご予約確定</b><p>確定メールとご案内をお送りします。</p></li>
   </ol>
-  <div class="chk3">
-    <div><b>健康確認</b> <span>ご予約前に<a href="/ja/health">ダイバー健康チェックリスト</a>を必ずご確認ください。該当項目がある場合、または満60歳以上でPADI講習を受ける場合は、医師の診断書が必要です。</span></div>
-    <div><b>免責同意書</b> <span>ダイビング前に<a href="/ja/waiver-form">免責同意書と病歴診断書</a>を携帯電話でご記入ください。5分ほどで終わります。</span></div>
-    <div class="warn"><b>ダイビング後の飛行機</b> <span>一般的な目安は、1日1ダイブなら12時間以上、複数ダイブや複数日のダイビングなら18時間以上空けることです。帰る日にはダイビングの予定を入れないでください。</span></div>
-  </div>
-  <div class="links" style="margin-top:16px"><a class="l" href="/ja/refund">キャンセルポリシー</a> <a class="l" href="/ja/health">ダイバー健康チェックリスト</a></div>
 </div></section>
-<section class="band"><div class="wrap" style="max-width:760px">
-  <h2>LINEで最初に送るメッセージ</h2>
-  <div class="askb" id="ask"><p class="resp"><b>ツアー中は返信が遅れることがあります</b> 午前7時〜午後3時30分ごろは海に出ていて、すぐにメッセージを確認できません。メッセージを残していただければ、ツアー後に順番にお返事します。</p>
-<p class="note">下のテンプレートをコピーし、空欄を埋めて送っていただければ、まとめてお答えできます。</p>
-<textarea class="ask-t" readonly rows="8" aria-label="問い合わせテンプレート">[FLARE DIVE お問い合わせ]
-ご希望の日程: 
-人数: 
-コース(慶良間ファンダイビング / PADI講習 / フリーダイビング / チームツアー): 
-ライセンスのレベルと経験本数: 
-最後のダイビング: 
-ホテル名: 
-器材レンタル(フル / 一部 / なし): </textarea>
-<div class="cta-row"><button class="btn sub ask-copy" type="button">テンプレートをコピー</button><a class="btn kakao ln" href="https://page.line.me/203zwhso"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 4 3.5 7.3 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5 1.1-.5 5.9-3.5 8-5.9C21.4 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>LINEで送る</a></div>
-<p class="toast ask-toast" hidden>コピーしました。LINEに貼り付けてください。</p></div>
+<section class="band plan" id="avail"><div class="wrap">
+  <div class="head"><h2>空き状況カレンダー</h2><p>日付を押すと、その日に可能なプログラムが表示されます。1日1組のみご案内します。</p></div>
+  <div class="avail" data-src="/api/avail" data-product="all"></div>
+  <div class="bkcta"><a class="btn bkbig" href="/ja/booking-form">予約フォームに入力する</a></div>
 </div></section>
-<section class="band plan" id="plan"><div class="wrap">
-  <div class="head"><h2>料金の見積もり</h2><p>コース、人数、日数、レンタルを選ぶと、合計、予約金、ダイビング後にお支払いいただく残金が表示されます。結果をコピーしてLINEで送ることもできます。</p></div>
+<section class="band"><div class="wrap">
+  <h2>ご予約前にご確認ください</h2>
+  <ul class="bkchk"><li><h3>健康の確認（必須）</h3><p>ご予約前に必ずご確認ください。該当する項目がある方、または満60歳以上でPADI講習を受ける方は、医師の診断書が必要です。</p><div class="go"><a href="/ja/health">健康チェックリスト</a></div></li><li><h3>キャンセルと返金</h3><p>ツアー日の8日前までのキャンセルは、予約金を全額返金します。PADI講習の教材費は、教材の登録後は返金できません。</p><div class="go"><a href="/ja/refund">キャンセルポリシー</a></div></li><li id="day"><h3>1日のスケジュール</h3><p>慶良間諸島の場合、午前7時にお迎え、午後3時30分にホテルへお送りします。</p><div class="go"><a href="/ja/tour-fun#day">1日の流れを詳しく見る</a></div></li><li><h3>料金</h3><p>コース料金と器材レンタル料金は料金ページに掲載しています。</p><div class="go"><a href="/ja/price">料金</a></div></li><li><h3>飛行機の搭乗</h3><p>1日に複数回潜った後は、18時間以上あけてからの搭乗をおすすめします。帰国日にはダイビングの予定を入れないでください。</p><div class="go"><a href="/ja/faq#g2">搭乗の目安を詳しく見る</a></div></li><li><h3>免責同意書と保険</h3><p>免責同意書はダイビング前にスマートフォンで記入します。個人のダイビング保険（DANなど）への加入を強くおすすめします。</p><div class="go"><a href="/ja/waiver-form">免責同意書の記入</a></div></li></ul>
+</div></section>
+<section class="band"><div class="wrap">
+  <h2>必要なときに開いてご覧ください</h2>
+  <details class="fold" id="plan"><summary>料金の見積もり</summary><div class="fold-in">
+  <p class="note">コース、人数、日数、レンタルを選ぶと、合計と予約金、残金が表示されます。</p>
   <form class="card" id="calc" onsubmit="return false" style="max-width:680px">
     <label for="c-course">コース</label>
     <select id="c-course"></select>
@@ -104,28 +89,27 @@
     <p class="toast" id="c-toast" role="status" hidden>お問い合わせ内容をコピーしました。開いたLINEのトーク画面に貼り付けてください。</p>
     <p class="note" style="margin-top:8px">LINEが開かない場合は、LINEで<b>@203zwhso</b>を検索してください。</p>
   </form>
-</div></section>
-<section class="band" id="day"><div class="wrap bsum">
-  <div>
-    <h2>1日のスケジュール</h2>
-    <p class="note">慶良間諸島のボートダイビングの場合です。ボートは3ダイブ後に戻るため、途中で降りることはできません。本島エリアは距離によって送迎時間とスケジュールが変わります。</p>
-    <p class="note">スケジュールは目安で、現地の状況により一部変わることがあります。</p>
-  </div>
-  <ol class="sched">
-    <li><b>07:00</b> <span>那覇のホテルでお迎え</span></li>
-    <li><b>07:30</b> <span>港に到着、器材のセッティングとブリーフィング</span></li>
-    <li><b>08:00</b> <span>慶良間諸島へ出港</span></li>
-    <li><b>09:00</b> <span>慶良間に到着、1本目</span></li>
-    <li><b>10:00</b> <span>次のポイントへ移動、2本目</span></li>
-    <li><b>11:00</b> <span>ボートで昼食</span></li>
-    <li><b>12:00</b> <span>3本目</span></li>
-    <li><b>14:30</b> <span>港に帰着、ログ付け</span></li>
-    <li><b>15:30</b> <span>ホテル着</span></li>
-  </ol>
-</div></section>
-<section class="band plan" id="pickup"><div class="wrap bsum">
-  <div class="box" style="background:#fff"><h3>送迎エリア</h3><p>那覇・国際通り周辺のホテル</p><h3 style="margin-top:18px">その他のエリアのホテル</h3><p>集合場所へ直接お越しください。慶良間諸島は那覇の三重城港、その他のエリアはご予約時にお知らせします。</p><h3 style="margin-top:18px">お問い合わせ</h3><p class="note" style="margin-top:4px">アプリが開かない場合は、下の名前またはIDで検索してください。</p><ul class="ids" aria-label="連絡先ID"><li><span class="k">LINE</span> <span class="v">@203zwhso</span> <button type="button" class="cp" data-copy="FLARE Dive n Travel">コピー</button></li><li><span class="k">LINE ID</span> <span class="v">@203zwhso</span> <button type="button" class="cp" data-copy="@203zwhso">コピー</button></li><li><span class="k">メール</span> <span class="v">padi261547@gmail.com</span> <button type="button" class="cp" data-copy="padi261547@gmail.com">コピー</button></li></ul></div>
-  <div class="box" style="background:#fff"><h3>おすすめホテル</h3><p>送迎に便利な国際通り周辺のホテルです。名前をタップするとGoogleマップが開きます。</p><ul class="hotels"><li><a href="https://maps.app.goo.gl/fv5Pz4wspKC5cGJx9" target="_blank" rel="noopener noreferrer">ホテルアベスト那覇国際通り</a></li><li><a href="https://maps.app.goo.gl/gPDKEZthrLavDnVVA" target="_blank" rel="noopener noreferrer">アルモントホテル那覇県庁前</a></li><li><a href="https://maps.app.goo.gl/4jNj14BUwER7gUhV8" target="_blank" rel="noopener noreferrer">ホテルグレイスリー那覇</a></li><li><a href="https://maps.app.goo.gl/xiFQZgSc6AHDCKHQ8" target="_blank" rel="noopener noreferrer">ホテルコレクティブ</a></li><li><a href="https://maps.app.goo.gl/kyNPUSa92k4MefGU8" target="_blank" rel="noopener noreferrer">HOTEL LANTANA Naha Kokusai Street</a></li><li><a href="https://maps.app.goo.gl/qGm2rxyKvRrPsPQG7" target="_blank" rel="noopener noreferrer">ホテルJALシティ那覇</a></li><li><a href="https://maps.app.goo.gl/BX1RFiaJvR8bbqNC7" target="_blank" rel="noopener noreferrer">ホテルアートステイ那覇</a></li><li><a href="https://maps.app.goo.gl/FZGes7kuFwzHBTd88" target="_blank" rel="noopener noreferrer">JR九州ホテル ブラッサム那覇</a></li><li><a href="https://maps.app.goo.gl/g8JfAhFstn5wJv4d7" target="_blank" rel="noopener noreferrer">STRATA Naha</a></li><li>マイプレイス ゲストハウス</li></ul><p class="note" style="margin-top:0">それ以外(北谷、恩納、北部、空港より南など)にお泊まりの方は集合場所まで直接お越しください。慶良間諸島ツアーの集合は那覇の三重城港、その他のエリアはご予約時にご案内します。</p><p>お迎えは通常午前7時ごろと早いため、ホテルの朝食に間に合わないことがあります。朝食と昼食は前日にコンビニで買っておくことをおすすめします。</p></div>
+  </div></details>
+  <details class="fold" id="pickup"><summary>送迎エリアとおすすめホテル</summary><div class="fold-in">
+  <p><b>送迎エリア：</b>那覇・国際通り周辺のホテル。午前7時前後に出発しますので、朝食と昼食は前日にコンビニでご用意いただくことをおすすめします。</p>
+  <p><b>その他のエリアのホテル：</b>集合場所へ直接お越しください。慶良間諸島は那覇の三重城港、その他のエリアはご予約時にご案内します。</p>
+  <h3>おすすめホテル</h3><p>送迎に便利な国際通り周辺のホテルです。名前をタップするとGoogleマップが開きます。</p><ul class="hotels"><li><a href="https://maps.app.goo.gl/fv5Pz4wspKC5cGJx9" target="_blank" rel="noopener noreferrer">ホテルアベスト那覇国際通り</a></li><li><a href="https://maps.app.goo.gl/gPDKEZthrLavDnVVA" target="_blank" rel="noopener noreferrer">アルモントホテル那覇県庁前</a></li><li><a href="https://maps.app.goo.gl/4jNj14BUwER7gUhV8" target="_blank" rel="noopener noreferrer">ホテルグレイスリー那覇</a></li><li><a href="https://maps.app.goo.gl/xiFQZgSc6AHDCKHQ8" target="_blank" rel="noopener noreferrer">ホテルコレクティブ</a></li><li><a href="https://maps.app.goo.gl/kyNPUSa92k4MefGU8" target="_blank" rel="noopener noreferrer">HOTEL LANTANA Naha Kokusai Street</a></li><li><a href="https://maps.app.goo.gl/qGm2rxyKvRrPsPQG7" target="_blank" rel="noopener noreferrer">ホテルJALシティ那覇</a></li><li><a href="https://maps.app.goo.gl/BX1RFiaJvR8bbqNC7" target="_blank" rel="noopener noreferrer">ホテルアートステイ那覇</a></li><li><a href="https://maps.app.goo.gl/FZGes7kuFwzHBTd88" target="_blank" rel="noopener noreferrer">JR九州ホテル ブラッサム那覇</a></li><li><a href="https://maps.app.goo.gl/g8JfAhFstn5wJv4d7" target="_blank" rel="noopener noreferrer">STRATA Naha</a></li><li>マイプレイス ゲストハウス</li></ul>
+  </div></details>
+  <details class="fold"><summary>LINEお問い合わせテンプレートと連絡先</summary><div class="fold-in">
+  <div class="askb" id="ask"><p class="resp"><b>ツアー中は返信が遅れることがあります</b> 午前7時〜午後3時30分ごろは海に出ていて、すぐにメッセージを確認できません。メッセージを残していただければ、ツアー後に順番にお返事します。</p>
+<p class="note">下のテンプレートをコピーし、空欄を埋めて送っていただければ、まとめてお答えできます。</p>
+<textarea class="ask-t" readonly rows="8" aria-label="問い合わせテンプレート">[FLARE DIVE お問い合わせ]
+ご希望の日程: 
+人数: 
+コース(慶良間ファンダイビング / PADI講習 / フリーダイビング / チームツアー): 
+ライセンスのレベルと経験本数: 
+最後のダイビング: 
+ホテル名: 
+器材レンタル(フル / 一部 / なし): </textarea>
+<div class="cta-row"><button class="btn sub ask-copy" type="button">テンプレートをコピー</button><a class="btn kakao ln" href="https://page.line.me/203zwhso"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 4 3.5 7.3 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5 1.1-.5 5.9-3.5 8-5.9C21.4 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>LINEで送る</a></div>
+<p class="toast ask-toast" hidden>コピーしました。LINEに貼り付けてください。</p></div>
+  <h3>お問い合わせ</h3><p class="note">アプリが開かない場合は、下の名前またはIDで検索してください。</p><ul class="ids" aria-label="連絡先ID"><li><span class="k">LINE</span> <span class="v">@203zwhso</span> <button type="button" class="cp" data-copy="FLARE Dive n Travel">コピー</button></li><li><span class="k">LINE ID</span> <span class="v">@203zwhso</span> <button type="button" class="cp" data-copy="@203zwhso">コピー</button></li><li><span class="k">メール</span> <span class="v">padi261547@gmail.com</span> <button type="button" class="cp" data-copy="padi261547@gmail.com">コピー</button></li></ul>
+  </div></details>
 </div></section>
 </main>
 <aside class="cbox" aria-label="直接のお問い合わせ"><div class="wrap"><div><h2>直接のお問い合わせ</h2><p>AIアシスタントが24時間ご質問にお答えします。インストラクターと直接話したい方はLINEでご連絡ください。<br>ご予約済みの方は予約番号を添えていただくとすぐに確認できます。ツアー中(午前7時〜午後3時30分ごろ)は返信が遅れることがあります。</p></div><div class="cbtns"><button type="button" class="cbtn ai" data-chat="">AIチャット</button><a class="cbtn k ln" href="https://page.line.me/203zwhso" target="_blank" rel="noopener noreferrer"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 4 3.5 7.3 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5 1.1-.5 5.9-3.5 8-5.9C21.4 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>LINE</a><a class="cbtn" href="https://wa.me/818022206583" target="_blank" rel="noopener noreferrer">WhatsApp</a><a class="cbtn" href="https://www.instagram.com/flare_dive_travel/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>Instagram</a><a class="cbtn" href="mailto:padi261547@gmail.com"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>メール</a></div></div></aside>
@@ -187,7 +171,12 @@ $('c-copy').addEventListener('click',()=>copy().then(ok=>{$('c-toast').textConte
 $('c-send').addEventListener('click',()=>copy().then(ok=>{$('c-toast').textContent='お問い合わせ内容をコピーしました。開いたLINEのトーク画面に貼り付けてください。';window.fdTrack&&fdTrack('copy_inquiry_template',{type:'calculator_send'});$('c-toast').hidden=!ok;if(!ok)sel();setTimeout(()=>{location.href=K;},ok?900:2500);}));
 calc();
 }
-</script><script>
+</script><script>{
+const f=()=>{const t=location.hash.length>1&&document.getElementById(location.hash.slice(1)),d=t&&t.closest('details');if(d){d.open=true;d.scrollIntoView({behavior:'instant'});}return d;};
+addEventListener('hashchange',f);
+// 공석 달력이 늦게 그려지면 아래 칸이 밀리므로, 손님이 화면을 움직이기 전까지 위치를 다시 맞춥니다.
+if(f()&&window.ResizeObserver){const o=new ResizeObserver(f),s=()=>o.disconnect();o.observe(document.querySelector('.avail'));['wheel','touchstart','pointerdown','keydown'].forEach(e=>addEventListener(e,s,{once:true,passive:true}));setTimeout(s,5000);}
+}</script><script>
 document.addEventListener('click',e=>{const b=e.target.closest('button.cp');if(!b)return;const v=b.dataset.copy;
 const ok=()=>{const t=b.textContent;b.textContent='コピーしました';setTimeout(()=>b.textContent=t,1500)};
 if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(v).then(ok,()=>prompt('これをコピーしてください',v));else prompt('これをコピーしてください',v);});

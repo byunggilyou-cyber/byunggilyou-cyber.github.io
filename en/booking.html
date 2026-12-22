@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Book Okinawa Diving · Availability Calendar, Naha Pick-up - FLARE DIVE</title>
-<meta name="description" content="Book Okinawa diving in 4 steps with our availability calendar. ¥20,000 deposit per person, hotel pick-up around Kokusai Street in Naha, the Kerama daily schedule, a price estimator and WhatsApp contact.">
+<meta name="description" content="Book Okinawa diving in 4 steps with our availability calendar and booking form. ¥20,000 deposit per person, hotel pick-up around Kokusai Street in Naha, a price estimator and booking with the AI assistant.">
 <link rel="alternate" hreflang="ko" href="https://flaredive.com/booking">
 <link rel="alternate" hreflang="en" href="https://flaredive.com/en/booking">
 <link rel="alternate" hreflang="ja" href="https://flaredive.com/ja/booking">
@@ -15,7 +15,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="FLARE DIVE Okinawa">
 <meta property="og:title" content="Book Okinawa Diving · Availability Calendar, Naha Pick-up - FLARE DIVE">
-<meta property="og:description" content="Book Okinawa diving in 4 steps with our availability calendar. ¥20,000 deposit per person, hotel pick-up around Kokusai Street in Naha, the Kerama daily schedule, a price estimator and WhatsApp contact.">
+<meta property="og:description" content="Book Okinawa diving in 4 steps with our availability calendar and booking form. ¥20,000 deposit per person, hotel pick-up around Kokusai Street in Naha, a price estimator and booking with the AI assistant.">
 <meta property="og:url" content="https://flaredive.com/en/booking">
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://flaredive.com/img/og.jpg">
@@ -43,45 +43,30 @@
   <a class="btn kakao wa" href="https://wa.me/818022206583"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>Contact</a>
 </div></header>
 <main>
-<div class="pt"><div class="wrap"><h1>Booking</h1><p>Booking with FLARE DIVE takes 4 steps: check availability, fill in the booking form, pay the deposit (¥20,000 per person), and receive confirmation. We do not accept bookings for the next day or the same day.</p>
-<div class="cta-row" style="margin-top:14px"><a class="btn" href="/en/booking-form">Fill in the booking form</a><button type="button" class="btn sub" data-chat="I would like to book through chat.">Book with the AI assistant</button></div>
-<p class="note" style="margin-top:10px">For detailed scheduling or group inquiries, message us directly on <a href="https://wa.me/818022206583" style="color:var(--teal-d)">WhatsApp</a>.</p></div></div>
-<section class="band plan" id="avail"><div class="wrap">
-  <div class="head"><h2>Availability Calendar</h2><p>Tap a date to see the programs available that day. We guide only one group per day, so days with another tour are shown as full.</p></div>
-  <div class="avail" data-src="/api/avail" data-product="all"></div>
-</div></section>
+<div class="pt"><div class="wrap"><h1>Booking</h1><p>Send us the booking form. After we check it, we email you the payment details. We do not accept bookings for the next day or the same day.</p>
+<div class="bkcta"><a class="btn bkbig" href="/en/booking-form">Fill in the booking form</a><button type="button" class="btn sub" id="ai-book" data-chat="I would like to book through chat.">Book with the AI assistant</button></div></div></div>
 <section class="band"><div class="wrap">
   <h2>How booking works</h2>
-  <ol class="steps">
-    <li><b>Check availability</b><br><span class="c" style="font-size:14px;color:#555">Find your date on the <a href="#avail" style="color:var(--teal-d)">availability calendar</a> above or ask the AI assistant.</span></li>
-    <li><b>Fill in the booking form</b><br><span style="font-size:14px;color:#555">Book through the <a href="/en/booking-form" style="color:var(--teal-d)">booking form</a> or a chat with the AI assistant: your level, a health pre-check, rental sizes and so on. Please read the <a href="/en/health" style="color:var(--teal-d)">health checklist</a> before you start.</span></li>
-    <li><b>Deposit payment</b><br><span style="font-size:14px;color:#555">We email you a Square payment link for ¥20,000 per person. For PADI courses the same amount is charged as the eLearning materials fee, which cannot be refunded once registered. Please pay within 24 hours of receiving the link, or the provisional booking is cancelled automatically.</span></li>
-    <li><b>Booking confirmed</b><br><span style="font-size:14px;color:#555">Once payment is received, we send a confirmation email and a guide. In case of an unexpected accident, we strongly recommend personal dive insurance (DAN or travel insurance that covers diving).</span></li>
+  <ol class="steps bksteps">
+    <li><b>Check availability</b><p>Check your date on the calendar below.</p></li>
+    <li><b>Fill in the booking form</b><p>It takes about 2 minutes.</p></li>
+    <li><b>Pay the deposit</b><p>¥20,000 per person. If it is not paid within 24 hours of our email, the booking is cancelled automatically.</p></li>
+    <li><b>Booking confirmed</b><p>We send a confirmation email and a guide.</p></li>
   </ol>
-  <div class="chk3">
-    <div><b>Health check</b> <span>You must check the <a href="/en/health">diver health checklist</a> before booking. A doctor's clearance is required if any item applies, or if you are 60 or over and taking a PADI course.</span></div>
-    <div><b>Liability release</b> <span>Before diving, fill in the <a href="/en/waiver-form">liability release and medical questionnaire</a> on your phone. It takes about 5 minutes.</span></div>
-    <div class="warn"><b>Flying after diving</b> <span>The general guideline is at least 12 hours after a single dive a day, and at least 18 hours after multiple dives or multiple days of diving. Please do not plan diving on your departure day.</span></div>
-  </div>
-  <div class="links" style="margin-top:16px"><a class="l" href="/en/refund">Refund policy</a> <a class="l" href="/en/health">Diver health checklist</a></div>
 </div></section>
-<section class="band"><div class="wrap" style="max-width:760px">
-  <h2>First message on WhatsApp</h2>
-  <div class="askb" id="ask"><p class="resp"><b>Replies may be delayed during tours</b> From 7:00 a.m. to about 3:30 p.m. we are out at sea and cannot check messages right away. Leave a message and we will reply in order after the tour.</p>
-<p class="note">Copy the template below, fill in the blanks and send it, and we can answer everything at once.</p>
-<textarea class="ask-t" readonly rows="8" aria-label="Inquiry template">[FLARE DIVE inquiry]
-Preferred dates: 
-Number of people: 
-Course (Kerama fun diving / PADI course / freediving / team tour): 
-Certification level and number of logged dives: 
-Last dive: 
-Hotel name: 
-Equipment rental (full / partial / none): </textarea>
-<div class="cta-row"><button class="btn sub ask-copy" type="button">Copy template</button><a class="btn kakao wa" href="https://wa.me/818022206583"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>Send on WhatsApp</a></div>
-<p class="toast ask-toast" hidden>Copied. Please paste it into WhatsApp or LINE.</p></div>
+<section class="band plan" id="avail"><div class="wrap">
+  <div class="head"><h2>Availability Calendar</h2><p>Tap a date to see which programs are available. We guide only one group per day.</p></div>
+  <div class="avail" data-src="/api/avail" data-product="all"></div>
+  <div class="bkcta"><a class="btn bkbig" href="/en/booking-form">Fill in the booking form</a></div>
 </div></section>
-<section class="band plan" id="plan"><div class="wrap">
-  <div class="head"><h2>Price Estimate</h2><p>Choose a course, number of people, days and rental to see the total, the deposit and the balance due after diving. You can copy the result and send it to us on WhatsApp.</p></div>
+<section class="band"><div class="wrap">
+  <h2>Please Check Before Booking</h2>
+  <ul class="bkchk"><li><h3>Health check (required)</h3><p>Please be sure to read this before booking. If any item applies to you, or if you are 60 or older and taking a PADI course, you need a doctor's medical clearance.</p><div class="go"><a href="/en/health">Health checklist</a></div></li><li><h3>Cancellation and refunds</h3><p>Cancel up to 8 days before the tour date for a full deposit refund. For PADI courses, the materials fee cannot be refunded once the materials are registered.</p><div class="go"><a href="/en/refund">Refund policy</a></div></li><li id="day"><h3>Daily Schedule</h3><p>For the Kerama Islands, pick-up is at 7:00 a.m. and hotel drop-off at 3:30 p.m.</p><div class="go"><a href="/en/tour-fun#day">See the daily schedule</a></div></li><li><h3>Price</h3><p>Course prices and equipment rental prices are on the price page.</p><div class="go"><a href="/en/price">Prices</a></div></li><li><h3>Flying after diving</h3><p>After multiple dives in a day, we recommend waiting at least 18 hours before flying. Please do not plan diving on your departure day.</p><div class="go"><a href="/en/faq#g2">See the flying guidelines</a></div></li><li><h3>Liability release and insurance</h3><p>You fill in the liability release on your phone before diving. We strongly recommend personal dive insurance (DAN or travel insurance that covers diving).</p><div class="go"><a href="/en/waiver-form">Fill in the release form</a></div></li></ul>
+</div></section>
+<section class="band"><div class="wrap">
+  <h2>More Help When You Need It</h2>
+  <details class="fold" id="plan"><summary>Price Estimate</summary><div class="fold-in">
+  <p class="note">Choose the course, number of people, days and rental to see the total, the deposit and the balance.</p>
   <form class="card" id="calc" onsubmit="return false" style="max-width:680px">
     <label for="c-course">Course</label>
     <select id="c-course"></select>
@@ -104,28 +89,27 @@ Equipment rental (full / partial / none): </textarea>
     <p class="toast" id="c-toast" role="status" hidden>Your inquiry has been copied. Please paste it into the WhatsApp chat that opens.</p>
     <p class="note" style="margin-top:8px">If WhatsApp does not open, message <b>+81-80-2220-6583</b> on WhatsApp.</p>
   </form>
-</div></section>
-<section class="band" id="day"><div class="wrap bsum">
-  <div>
-    <h2>Daily Schedule</h2>
-    <p class="note">Based on Kerama Islands boat diving. The boat returns after 3 dives; you cannot get off partway. For main island areas, pick-up time and schedule depend on the distance.</p>
-    <p class="note">The schedule is approximate and may change in part depending on local conditions.</p>
-  </div>
-  <ol class="sched">
-    <li><b>07:00</b> <span>Hotel pick-up in Naha</span></li>
-    <li><b>07:30</b> <span>Arrive at port, set up gear and dive briefing</span></li>
-    <li><b>08:00</b> <span>Depart for the Kerama Islands</span></li>
-    <li><b>09:00</b> <span>Arrive in Kerama, dive 1</span></li>
-    <li><b>10:00</b> <span>Move to the next site, dive 2</span></li>
-    <li><b>11:00</b> <span>Lunch on the boat</span></li>
-    <li><b>12:00</b> <span>Dive 3</span></li>
-    <li><b>14:30</b> <span>Back at port, logbooks</span></li>
-    <li><b>15:30</b> <span>Hotel drop-off</span></li>
-  </ol>
-</div></section>
-<section class="band plan" id="pickup"><div class="wrap bsum">
-  <div class="box" style="background:#fff"><h3>Pick-up area</h3><p>Hotels around Kokusai Street, Naha</p><h3 style="margin-top:18px">Hotels in other areas</h3><p>Please come directly to the meeting point: Mie-gusuku (三重城) Port in Naha for the Kerama Islands; for other areas we tell you when you book.</p><h3 style="margin-top:18px">Contact</h3><p class="note" style="margin-top:4px">If the app does not open, search for the name or ID below.</p><ul class="ids" aria-label="Contact IDs"><li><span class="k">WhatsApp</span> <span class="v">+81-80-2220-6583</span> <button type="button" class="cp" data-copy="FLARE Dive n Travel">Copy</button></li><li><span class="k">LINE ID</span> <span class="v">@203zwhso</span> <button type="button" class="cp" data-copy="@203zwhso">Copy</button></li><li><span class="k">Email</span> <span class="v">padi261547@gmail.com</span> <button type="button" class="cp" data-copy="padi261547@gmail.com">Copy</button></li></ul></div>
-  <div class="box" style="background:#fff"><h3>Recommended Hotels</h3><p>Hotels around Kokusai Street, convenient for pick-up. Tap a name to open Google Maps.</p><ul class="hotels"><li><a href="https://maps.app.goo.gl/fv5Pz4wspKC5cGJx9" target="_blank" rel="noopener noreferrer">Hotel Abest Naha Kokusai-dori</a></li><li><a href="https://maps.app.goo.gl/gPDKEZthrLavDnVVA" target="_blank" rel="noopener noreferrer">Almont Hotel Naha Kenchomae</a></li><li><a href="https://maps.app.goo.gl/4jNj14BUwER7gUhV8" target="_blank" rel="noopener noreferrer">Hotel Gracery Naha</a></li><li><a href="https://maps.app.goo.gl/xiFQZgSc6AHDCKHQ8" target="_blank" rel="noopener noreferrer">Hotel Collective</a></li><li><a href="https://maps.app.goo.gl/kyNPUSa92k4MefGU8" target="_blank" rel="noopener noreferrer">HOTEL LANTANA Naha Kokusai Street</a></li><li><a href="https://maps.app.goo.gl/qGm2rxyKvRrPsPQG7" target="_blank" rel="noopener noreferrer">Hotel JAL City Naha</a></li><li><a href="https://maps.app.goo.gl/BX1RFiaJvR8bbqNC7" target="_blank" rel="noopener noreferrer">Hotel Art Stay Naha</a></li><li><a href="https://maps.app.goo.gl/FZGes7kuFwzHBTd88" target="_blank" rel="noopener noreferrer">JR Kyushu Hotel Blossom Naha</a></li><li><a href="https://maps.app.goo.gl/g8JfAhFstn5wJv4d7" target="_blank" rel="noopener noreferrer">STRATA Naha</a></li><li>My Place Guesthouse</li></ul><p class="note" style="margin-top:0">If you stay elsewhere (Chatan, Onna, the north, south of the airport, etc.), please come directly to the meeting point. Kerama Islands tours meet at Mie-gusuku (三重城) Port in Naha; for other areas we tell you the meeting point when you book.</p><p>Pick-up is early, usually around 7:00 a.m., so you may miss hotel breakfast. We recommend buying breakfast and lunch at a convenience store the day before.</p></div>
+  </div></details>
+  <details class="fold" id="pickup"><summary>Pick-up area and recommended hotels</summary><div class="fold-in">
+  <p><b>Pick-up area:</b> hotels around Kokusai Street, Naha. We leave around 7:00 a.m., so we recommend buying breakfast and lunch at a convenience store the day before.</p>
+  <p><b>Other hotels:</b> please come directly to the meeting point: Mie-gusuku (三重城) Port in Naha for the Kerama Islands; for other areas we tell you when you book.</p>
+  <h3>Recommended Hotels</h3><p>Hotels around Kokusai Street, convenient for pick-up. Tap a name to open Google Maps.</p><ul class="hotels"><li><a href="https://maps.app.goo.gl/fv5Pz4wspKC5cGJx9" target="_blank" rel="noopener noreferrer">Hotel Abest Naha Kokusai-dori</a></li><li><a href="https://maps.app.goo.gl/gPDKEZthrLavDnVVA" target="_blank" rel="noopener noreferrer">Almont Hotel Naha Kenchomae</a></li><li><a href="https://maps.app.goo.gl/4jNj14BUwER7gUhV8" target="_blank" rel="noopener noreferrer">Hotel Gracery Naha</a></li><li><a href="https://maps.app.goo.gl/xiFQZgSc6AHDCKHQ8" target="_blank" rel="noopener noreferrer">Hotel Collective</a></li><li><a href="https://maps.app.goo.gl/kyNPUSa92k4MefGU8" target="_blank" rel="noopener noreferrer">HOTEL LANTANA Naha Kokusai Street</a></li><li><a href="https://maps.app.goo.gl/qGm2rxyKvRrPsPQG7" target="_blank" rel="noopener noreferrer">Hotel JAL City Naha</a></li><li><a href="https://maps.app.goo.gl/BX1RFiaJvR8bbqNC7" target="_blank" rel="noopener noreferrer">Hotel Art Stay Naha</a></li><li><a href="https://maps.app.goo.gl/FZGes7kuFwzHBTd88" target="_blank" rel="noopener noreferrer">JR Kyushu Hotel Blossom Naha</a></li><li><a href="https://maps.app.goo.gl/g8JfAhFstn5wJv4d7" target="_blank" rel="noopener noreferrer">STRATA Naha</a></li><li>My Place Guesthouse</li></ul>
+  </div></details>
+  <details class="fold"><summary>WhatsApp inquiry template and contact details</summary><div class="fold-in">
+  <div class="askb" id="ask"><p class="resp"><b>Replies may be delayed during tours</b> From 7:00 a.m. to about 3:30 p.m. we are out at sea and cannot check messages right away. Leave a message and we will reply in order after the tour.</p>
+<p class="note">Copy the template below, fill in the blanks and send it, and we can answer everything at once.</p>
+<textarea class="ask-t" readonly rows="8" aria-label="Inquiry template">[FLARE DIVE inquiry]
+Preferred dates: 
+Number of people: 
+Course (Kerama fun diving / PADI course / freediving / team tour): 
+Certification level and number of logged dives: 
+Last dive: 
+Hotel name: 
+Equipment rental (full / partial / none): </textarea>
+<div class="cta-row"><button class="btn sub ask-copy" type="button">Copy template</button><a class="btn kakao wa" href="https://wa.me/818022206583"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>Send on WhatsApp</a></div>
+<p class="toast ask-toast" hidden>Copied. Please paste it into WhatsApp or LINE.</p></div>
+  <h3>Contact</h3><p class="note">If the app does not open, search for the name or ID below.</p><ul class="ids" aria-label="Contact IDs"><li><span class="k">WhatsApp</span> <span class="v">+81-80-2220-6583</span> <button type="button" class="cp" data-copy="FLARE Dive n Travel">Copy</button></li><li><span class="k">LINE ID</span> <span class="v">@203zwhso</span> <button type="button" class="cp" data-copy="@203zwhso">Copy</button></li><li><span class="k">Email</span> <span class="v">padi261547@gmail.com</span> <button type="button" class="cp" data-copy="padi261547@gmail.com">Copy</button></li></ul>
+  </div></details>
 </div></section>
 </main>
 <aside class="cbox" aria-label="Contact us directly"><div class="wrap"><div><h2>Contact us directly</h2><p>Our AI assistant answers your questions 24 hours a day. To talk with the instructor directly, message us on WhatsApp.<br>If you have booked, include your booking number so we can check right away. Replies may be delayed during tours (about 7:00 a.m.–3:30 p.m.).</p></div><div class="cbtns"><button type="button" class="cbtn ai" data-chat="">AI chat</button><a class="cbtn k wa" href="https://wa.me/818022206583" target="_blank" rel="noopener noreferrer"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>WhatsApp</a><a class="cbtn l" href="https://page.line.me/203zwhso" target="_blank" rel="noopener noreferrer">LINE</a><a class="cbtn" href="https://www.instagram.com/flare_dive_travel/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>Instagram</a><a class="cbtn" href="mailto:padi261547@gmail.com"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Email</a></div></div></aside>
@@ -187,7 +171,12 @@ $('c-copy').addEventListener('click',()=>copy().then(ok=>{$('c-toast').textConte
 $('c-send').addEventListener('click',()=>copy().then(ok=>{$('c-toast').textContent='Your inquiry has been copied. Please paste it into the WhatsApp chat that opens.';window.fdTrack&&fdTrack('copy_inquiry_template',{type:'calculator_send'});$('c-toast').hidden=!ok;if(!ok)sel();setTimeout(()=>{location.href=K;},ok?900:2500);}));
 calc();
 }
-</script><script>
+</script><script>{
+const f=()=>{const t=location.hash.length>1&&document.getElementById(location.hash.slice(1)),d=t&&t.closest('details');if(d){d.open=true;d.scrollIntoView({behavior:'instant'});}return d;};
+addEventListener('hashchange',f);
+// 공석 달력이 늦게 그려지면 아래 칸이 밀리므로, 손님이 화면을 움직이기 전까지 위치를 다시 맞춥니다.
+if(f()&&window.ResizeObserver){const o=new ResizeObserver(f),s=()=>o.disconnect();o.observe(document.querySelector('.avail'));['wheel','touchstart','pointerdown','keydown'].forEach(e=>addEventListener(e,s,{once:true,passive:true}));setTimeout(s,5000);}
+}</script><script>
 document.addEventListener('click',e=>{const b=e.target.closest('button.cp');if(!b)return;const v=b.dataset.copy;
 const ok=()=>{const t=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=t,1500)};
 if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(v).then(ok,()=>prompt('Please copy this',v));else prompt('Please copy this',v);});

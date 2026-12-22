@@ -107,7 +107,7 @@ idx=f'''<section class="hero">
       {COND}
       {INC_LINE}
       <div class="cta-row">{KB()}</div>
-      <p class="links"><a href="price.html">요금 세부 조건</a> <a href="booking.html#day">하루 일정</a> <a href="column-kerama.html">케라마 다이빙 가이드</a></p>
+      <p class="links"><a href="price.html">요금 세부 조건</a> <a href="tour-fun.html#day">하루 일정</a> <a href="column-kerama.html">케라마 다이빙 가이드</a></p>
     </div>
   </div>
   {OTHERS}
@@ -288,34 +288,41 @@ else:
     panels=''.join(f'<div class="hpanel">{_hotel_ul(pt)}</div>' for pt in _ON)
     HOTEL_BLOCK=f'<div class="htabs">{radios}{panels}</div>'
 HOTEL_AFF_NOTE='<p class="note aff">"요금 보기"는 제휴 링크입니다. 이 링크로 예약하시면 플레어다이브가 예약 사이트로부터 소정의 수수료를 받습니다. 손님이 내시는 요금은 같습니다.</p>' if _ON else ''
-bk=f'''<div class="pt"><div class="wrap"><h1>예약하기</h1><p>플레어다이브 예약은 공석 확인, 예약 양식 작성, 예약금(1인 ¥20,000) 결제, 예약 확정의 4단계로 진행합니다. 투어 전날과 당일 예약은 받지 않습니다.</p>
-<div class="cta-row" style="margin-top:14px"><a class="btn" href="booking-form.html">예약 양식 작성하기</a><button type="button" class="btn sub" data-chat="대화로 예약하고 싶습니다.">AI 상담으로 예약하기</button></div>
-<p class="note" style="margin-top:10px">구체적인 일정 조율이나 단체 상담은 <a href="{KAKAO}" style="color:var(--teal-d)">카카오톡</a>으로 바로 문의해 주십시오.</p></div></div>
-<section class="band plan" id="avail"><div class="wrap">
-  <div class="head"><h2>공석 달력</h2><p>날짜를 누르면 그날 가능한 프로그램이 나옵니다. 하루 한 팀만 안내하므로, 다른 투어가 있는 날은 마감으로 표시됩니다.</p></div>
-  {avail('all')}
-</div></section>
+BIGBTN='<a class="btn bkbig" href="booking-form.html">예약 양식 작성하기</a>'
+# 다른 페이지에 자세히 나온 내용은 한 줄과 링크로만 안내합니다: (제목, 한 줄 안내, 링크 이름, 주소, 앵커)
+BKCHK=[
+ ('건강 확인 (필수)','예약 전에 반드시 확인해 주십시오. 해당 항목이 있거나 만 60세 이상으로 PADI 강습을 받으시면 의사 소견서가 필요합니다.','건강 체크리스트','health.html',''),
+ ('취소와 환불','투어일 8일 전까지 취소하시면 예약금을 전액 환불합니다. PADI 강습의 교재 대금은 교재를 등록한 뒤에는 환불되지 않습니다.','환불 정책','refund.html',''),
+ ('하루 일정','케라마 제도 기준 오전 7시 픽업, 오후 3시 30분 숙소 드롭입니다.','하루 일정 자세히 보기','tour-fun.html#day','day'),
+ ('요금','코스별 요금과 장비 렌탈 요금은 가격안내에 있습니다.','가격안내','price.html',''),
+ ('비행기 탑승','하루 여러 번 다이빙한 뒤에는 최소 18시간이 지나서 타시길 권합니다. 귀국일에는 다이빙 일정을 잡지 마십시오.','탑승 기준 자세히 보기','faq.html#g2',''),
+ ('면책서류와 보험','면책서류는 다이빙 전에 휴대폰으로 작성합니다. 개인 다이빙 보험(DAN 등) 가입을 강력히 권장합니다.','면책서류 작성','waiver-form.html',''),
+]
+BKCHK_HTML='<ul class="bkchk">'+''.join(f'<li{f" id={chr(34)}{i}{chr(34)}" if i else ""}><h3>{t}</h3><p>{d}</p><div class="go"><a href="{u}">{l}</a></div></li>' for t,d,l,u,i in BKCHK)+'</ul>'
+bk=f'''<div class="pt"><div class="wrap"><h1>예약하기</h1><p>예약 양식을 보내 주시면 확인 후 메일로 결제 안내를 보내 드립니다. 투어 전날과 당일 예약은 받지 않습니다.</p>
+<div class="bkcta">{BIGBTN}<button type="button" class="btn sub" id="ai-book" data-chat="대화로 예약하고 싶습니다.">AI 상담으로 예약하기</button></div></div></div>
 <section class="band"><div class="wrap">
   <h2>예약 흐름</h2>
-  <ol class="steps">
-    <li><b>공석 확인</b><br><span class="c" style="font-size:14px;color:#555">위 <a href="#avail" style="color:var(--teal-d)">공석 달력</a>이나 AI 상담으로 원하는 날짜를 확인합니다.</span></li>
-    <li><b>예약 양식 작성</b><br><span style="font-size:14px;color:#555"><a href="booking-form.html" style="color:var(--teal-d)">예약 양식</a>이나 AI 상담 대화로 접수합니다. 레벨, 건강 사전확인, 렌탈 사이즈 등. 작성 전에 <a href="health.html" style="color:var(--teal-d)">건강 체크리스트</a>를 확인해 주십시오.</span></li>
-    <li><b>예약금 결제</b><br><span style="font-size:14px;color:#555">인원 × ¥20,000 결제 링크(Square)를 메일로 보내 드립니다. PADI 강습은 같은 금액을 교재 대금으로 받으며, 교재를 등록한 뒤에는 환불되지 않습니다. 링크를 받은 때부터 24시간 안에 결제해 주십시오. 결제가 없으면 가예약은 자동으로 취소됩니다.</span></li>
-    <li><b>예약 확정</b><br><span style="font-size:14px;color:#555">결제 확인 후 확정 메일과 안내문을 보내 드립니다. 만에 하나 있을 수 있는 사고에 대비해 개인 다이빙 보험(DAN 등) 가입을 강력히 권장합니다.</span></li>
+  <ol class="steps bksteps">
+    <li><b>공석 확인</b><p>아래 달력에서 날짜를 확인합니다.</p></li>
+    <li><b>예약 양식 작성</b><p>2분 정도 걸립니다.</p></li>
+    <li><b>예약금 결제</b><p>1인 ¥20,000. 메일을 받고 24시간 안에 결제하지 않으시면 자동으로 취소됩니다.</p></li>
+    <li><b>예약 확정</b><p>확정 메일과 안내문을 보내 드립니다.</p></li>
   </ol>
-  <div class="chk3">
-    <div><b>건강 확인</b> <span>예약 전에 <a href="health.html">다이버 건강 체크리스트</a>를 반드시 확인해 주십시오. 해당 항목이 있거나 만 60세 이상으로 PADI 강습을 받으시는 경우 의사 소견서가 필요합니다.</span></div>
-    <div><b>면책서류</b> <span>다이빙 전에 휴대폰으로 <a href="waiver-form.html">면책서류와 건강 질문서</a>를 작성합니다. 5분 정도 걸립니다.</span></div>
-    <div class="warn"><b>다이빙 후 비행기 탑승</b> <span>일반 권고는 하루 1회 다이빙 후 최소 12시간, 여러 번 또는 여러 날 다이빙 후 최소 18시간입니다. 귀국일에는 다이빙 일정을 잡지 마십시오.</span></div>
-  </div>
-  <div class="links" style="margin-top:16px"><a class="l" href="refund.html">환불 정책</a> <a class="l" href="health.html">다이버 건강 체크리스트</a></div>
 </div></section>
-<section class="band"><div class="wrap" style="max-width:760px">
-  <h2>카카오톡 첫 문의</h2>
-  {ask_box()}
+<section class="band plan" id="avail"><div class="wrap">
+  <div class="head"><h2>공석 달력</h2><p>날짜를 누르면 그날 가능한 프로그램이 나옵니다. 하루 한 팀만 안내합니다.</p></div>
+  {avail('all')}
+  <div class="bkcta">{BIGBTN}</div>
 </div></section>
-<section class="band plan" id="plan"><div class="wrap">
-  <div class="head"><h2>예상 요금 계산</h2><p>코스와 인원, 일수, 렌탈을 고르면 총액과 예약금, 다이빙 후 정산할 잔금을 바로 계산합니다. 계산한 내용은 그대로 복사해 카카오톡으로 보내실 수 있습니다.</p></div>
+<section class="band"><div class="wrap">
+  <h2>예약 전에 확인해 주십시오</h2>
+  {BKCHK_HTML}
+</div></section>
+<section class="band"><div class="wrap">
+  <h2>필요하실 때 펼쳐 보십시오</h2>
+  <details class="fold" id="plan"><summary>예상 요금 계산</summary><div class="fold-in">
+  <p class="note">코스와 인원, 일수, 렌탈을 고르시면 총액과 예약금, 잔금이 나옵니다.</p>
   <form class="card" id="calc" onsubmit="return false" style="max-width:680px">
     <label for="c-course">코스</label>
     <select id="c-course"></select>
@@ -338,33 +345,28 @@ bk=f'''<div class="pt"><div class="wrap"><h1>예약하기</h1><p>플레어다이
     <p class="toast" id="c-toast" role="status" hidden>문의 내용이 복사되었습니다. 열리는 카카오톡 채팅창에 붙여 넣어 주십시오.</p>
     <p class="note" style="margin-top:8px">카카오톡이 열리지 않으면 카카오톡에서 채널 <b>{KAKAO_NAME}</b>을 검색해 주십시오.</p>
   </form>
-</div></section>
-<section class="band" id="day"><div class="wrap bsum">
-  <div>
-    <h2>하루 일정</h2>
-    <p class="note">케라마 제도 보트 다이빙 기준입니다. 보트에서 3회 다이빙 후 돌아오며, 중도 하선은 불가합니다. 본섬 지역은 이동 거리에 따라 픽업 시간과 일정이 달라집니다.</p>
-    <p class="note">대략적인 일정이며, 현지 상황에 따라 일부 변경될 수 있습니다.</p>
-  </div>
-  <ol class="sched">
-    <li><b>07:00</b><span>나하 숙소 픽업</span></li>
-    <li><b>07:30</b><span>항구 도착, 장비 세팅 및 다이빙 브리핑</span></li>
-    <li><b>08:00</b><span>케라마 제도로 출항</span></li>
-    <li><b>09:00</b><span>케라마 도착, 1회 다이빙</span></li>
-    <li><b>10:00</b><span>포인트 이동, 2회 다이빙</span></li>
-    <li><b>11:00</b><span>보트에서 점심 식사</span></li>
-    <li><b>12:00</b><span>3회 다이빙</span></li>
-    <li><b>14:30</b><span>항구 도착, 로그 작성</span></li>
-    <li><b>15:30</b><span>숙소 드롭</span></li>
-  </ol>
-</div></section>
-<section class="band plan" id="pickup"><div class="wrap bsum">
-  <div class="box" style="background:#fff"><h3>픽업 가능 지역</h3><p>나하 국제거리 주변 숙소</p><h3 style="margin-top:18px">그 외 지역 숙소</h3><p>집합 장소로 직접 오시면 됩니다. 케라마 제도는 나하 미에구스쿠(三重城) 항구, 다른 지역은 예약 때 안내합니다.</p><h3 style="margin-top:18px">연락처</h3><p class="note" style="margin-top:4px">앱이 열리지 않을 때는 아래 이름이나 ID로 직접 검색해 주십시오.</p>{contact_ids()}</div>
-  <div class="box" style="background:#fff"><h3>추천 숙소</h3><p>{HOTEL_INTRO}</p>{HOTEL_BLOCK}{HOTEL_AFF_NOTE}<p class="note" style="margin-top:0">국제거리 주변이 아닌 숙소(차탄, 온나손, 북부, 공항 남쪽 등)에 묵으시면 픽업 없이 집합 장소로 직접 오시면 됩니다. 케라마 제도 투어는 나하 미에구스쿠(三重城) 항구에서 모이며, 다른 지역은 예약 때 따로 안내합니다.</p><p>픽업은 대체로 오전 7시 전후로 이른 편이라 호텔 조식은 어려울 수 있습니다. 전날 편의점에서 아침과 점심을 준비해 두시길 권합니다.</p></div>
+  </div></details>
+  <details class="fold" id="pickup"><summary>픽업 지역과 추천 숙소</summary><div class="fold-in">
+  <p><b>픽업 가능 지역:</b> 나하 국제거리 주변 숙소. 오전 7시 전후에 출발하므로 아침과 점심은 전날 편의점에서 준비해 두시길 권합니다.</p>
+  <p><b>그 외 지역 숙소:</b> 집합 장소로 직접 오시면 됩니다. 케라마 제도는 나하 미에구스쿠(三重城) 항구, 다른 지역은 예약 때 안내합니다.</p>
+  <h3>추천 숙소</h3><p>{HOTEL_INTRO}</p>{HOTEL_BLOCK}{HOTEL_AFF_NOTE}
+  </div></details>
+  <details class="fold"><summary>카카오톡 문의 양식과 연락처</summary><div class="fold-in">
+  {ask_box()}
+  <h3>연락처</h3><p class="note">앱이 열리지 않을 때는 아래 이름이나 ID로 직접 검색해 주십시오.</p>{contact_ids()}
+  </div></details>
 </div></section>'''
 CALC=[ # id, 이름, 1인 요금(1일), 최소 인원, 일수 고정(None=입력), 렌탈 포함 여부, 싱글차지, 프라이빗
  ('kerama','케라마 제도 펀다이빙 (보트 3회/일)',25000,1,None,False,5000,10000),
  *[(f'padi{i}',f'{a} ({b})',v,1,1,True,10000 if i==0 else 0,0) for i,(a,b,c,y,v) in enumerate(PADI)],
  ('free','보트 프리다이빙 종일',23000,4,None,None,0,0)]
+# 다른 페이지에서 /booking#plan, #pickup, #ask 로 들어오면 접힌 칸을 열어 보여 줍니다.
+FOLDJS='''<script>{
+const f=()=>{const t=location.hash.length>1&&document.getElementById(location.hash.slice(1)),d=t&&t.closest('details');if(d){d.open=true;d.scrollIntoView({behavior:'instant'});}return d;};
+addEventListener('hashchange',f);
+// 공석 달력이 늦게 그려지면 아래 칸이 밀리므로, 손님이 화면을 움직이기 전까지 위치를 다시 맞춥니다.
+if(f()&&window.ResizeObserver){const o=new ResizeObserver(f),s=()=>o.disconnect();o.observe(document.querySelector('.avail'));['wheel','touchstart','pointerdown','keydown'].forEach(e=>addEventListener(e,s,{once:true,passive:true}));setTimeout(s,5000);}
+}</script>'''
 bkjs='''<script>
 {
 const C='''+json.dumps([dict(id=a,n=b,p=c,min=d,fix=e,rent=f,single=g,priv=h) for a,b,c,d,e,f,g,h in CALC],ensure_ascii=False)+''';
@@ -417,8 +419,8 @@ $('c-copy').addEventListener('click',()=>copy().then(ok=>{$('c-toast').textConte
 $('c-send').addEventListener('click',()=>copy().then(ok=>{$('c-toast').textContent='문의 내용이 복사되었습니다. 열리는 카카오톡 채팅창에 붙여 넣어 주십시오.';window.fdTrack&&fdTrack('copy_inquiry_template',{type:'calculator_send'});$('c-toast').hidden=!ok;if(!ok)sel();setTimeout(()=>{location.href=K;},ok?900:2500);}));
 calc();
 }
-</script>'''+COPYJS+ASKJS
-save('booking.html',page('오키나와 다이빙 예약 · 공석 달력, 나하 픽업 - 플레어다이브','오키나와 다이빙 예약 4단계와 공석 달력. 예약금 1인 20,000엔, 나하 국제거리 주변 숙소 픽업, 케라마 하루 일정, 예상 요금 계산기와 카카오톡 문의를 안내합니다.',bk,'예약하기',bkjs+AVJS))
+</script>'''+FOLDJS+COPYJS+ASKJS
+save('booking.html',page('오키나와 다이빙 예약 · 공석 달력, 나하 픽업 - 플레어다이브','오키나와 다이빙 예약 4단계와 공석 달력, 예약 양식. 예약금 1인 20,000엔, 나하 국제거리 주변 숙소 픽업, 예상 요금 계산과 AI 상담 예약을 안내합니다.',bk,'예약하기',bkjs+AVJS))
 
 # ---------- about
 SPEC=['Peak Performance Buoyancy','Digital Underwater Photographer','Enriched Air Diver','Deep Diver','Drift Diver','Night Diver','Sidemount Diver','Equipment Specialist','Project AWARE','AWARE Coral Reef Conservation']
