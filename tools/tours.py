@@ -66,11 +66,24 @@ sub('tour-fun.html','오키나와 펀다이빙 · 케라마 제도 보트 다이
   <h2>케라마 제도 보트 다이빙</h2>
   <p>케라마 제도는 오키나와 본섬에서 서쪽으로 약 40km 떨어진 해상국립공원으로, 나하 항구에서 보트로 약 1시간 거리입니다. 그날 일행의 레벨과 날씨에 맞춰 포인트를 고르며, 연중 다이빙할 수 있습니다.</p>
   {KSTR_HTML}
+  <h3 id="day">하루 일정</h3>
+  <p>보트에서 3회 다이빙 후 돌아옵니다. 대략적인 일정이며, 현지 상황에 따라 일부 변경될 수 있습니다. 본섬 지역은 이동 거리에 따라 픽업 시간과 일정이 달라집니다.</p>
+  <ol class="sched">
+    <li><b>07:00</b><span>나하 숙소 픽업</span></li>
+    <li><b>07:30</b><span>항구 도착, 장비 세팅 및 다이빙 브리핑</span></li>
+    <li><b>08:00</b><span>케라마 제도로 출항</span></li>
+    <li><b>09:00</b><span>케라마 도착, 1회 다이빙</span></li>
+    <li><b>10:00</b><span>포인트 이동, 2회 다이빙</span></li>
+    <li><b>11:00</b><span>보트에서 점심 식사</span></li>
+    <li><b>12:00</b><span>3회 다이빙</span></li>
+    <li><b>14:30</b><span>항구 도착, 로그 작성</span></li>
+    <li><b>15:30</b><span>숙소 드롭</span></li>
+  </ol>
   <h3>보트 시설</h3>
   <ul><li>케라마 다이빙 보트에는 화장실, 민물 샤워, 탈의 공간, 개인 짐 보관 장소, 식수가 있고, 겨울에는 컵라면용 뜨거운 물도 준비되어 있습니다. 사용한 물이 바다로 흘러가므로 샴푸류는 쓸 수 없습니다. 개인 짐의 분실·도난은 책임질 수 없으니 귀중품은 각자 잘 챙겨 주십시오.</li><li>보트에서 3회 다이빙 후 항구로 돌아오며, 중도 하선은 할 수 없습니다. 점심은 보트에서 먹습니다.</li><li>나하 항구에서 약 1시간 이동하므로 멀미가 걱정되시면 멀미약을 미리 준비해 주십시오.</li><li>겨울에는 방풍 자켓(보트코트)을 원하시는 분께 무료로 빌려 드립니다. 수량이 한정되어 있으니 미리 연락해 주십시오. 5mm 웻슈트는 유료 렌탈입니다.</li></ul>
   <h3>오랜만에 다이빙하시는 분</h3>
   <p>예약 양식에 마지막 다이빙 시기와 로그 수를 적어 주시면 그에 맞춰 포인트와 진행 방식을 준비합니다. 마지막 다이빙 후 시간이 꽤 지났다면 펀다이빙과 함께 핵심 스킬을 복습하는 리프레시 프로그램(+¥5,000)을 권합니다. <a href="faq.html" style="color:var(--teal-d)">자주 묻는 질문</a>에서 자세히 보실 수 있습니다.</p>
-  <p style="margin-top:16px"><a href="column-kerama.html" style="color:var(--teal-d);font-weight:500">케라마 제도 다이빙 가이드 읽기</a> · <a href="booking.html#day" style="color:var(--teal-d);font-weight:500">하루 일정 보기</a></p>
+  <p style="margin-top:16px"><a href="column-kerama.html" style="color:var(--teal-d);font-weight:500">케라마 제도 다이빙 가이드 읽기</a></p>
 </div></section>
 <section class="band special" id="regions"><div class="wrap">
   <div class="head"><span class="eb">SPECIAL TOUR · OKINAWA MAIN ISLAND</span><h2>특별 투어 지역: 만자, 나키진·모토부, 에몬즈, 헤도</h2><p class="sp-badge">2일 이상 다이빙하시는 분, 재방문 손님 전용</p><p>플레어다이브의 본섬 지역 다이빙은 2일 이상 다이빙하시는 분과 재방문 손님께 따로 안내합니다. 일정과 레벨, 로그 수를 카카오톡으로 알려 주시면 그날 바다에 맞는 지역을 안내해 드립니다. 날씨와 일행의 경험에 맞추어 최적의 포인트로 안내합니다.</p></div>
@@ -128,7 +141,7 @@ sub('tour-free.html','오키나와 프리다이빙 투어 · 보트 종일 23,00
 <section class="band"><div class="wrap">
   <div class="card" style="max-width:640px"><p class="kw" style="color:var(--teal-d);font-weight:500">보트 · 종일</p><p class="pp" style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--navy);padding-bottom:8px"><span>1인</span> <b style="font-size:28px;color:var(--navy)">¥23,000</b></p>
     <p class="note" style="margin-top:10px">반일 코스는 별도로 문의해 주십시오.</p></div>
-  <ul class="cond" style="max-width:640px;margin-top:16px"><li><b>인원</b>4명부터 진행. 4명이 모인 일행만 접수하며, 인원이 모자랄 때 다른 손님과 맞춰 드리는 상담은 받지 않습니다.</li><li><b>스쿠버와 함께</b>스쿠버다이빙과 프리다이빙은 같은 날 함께 진행하지 않으니, 둘 다 하시려면 서로 다른 날짜로 예약해 주십시오.</li><li><b>집합</b>나하 지역 항구 (자가집합)</li><li><b>대상</b>프리다이빙 라이센스 보유자 (단체 불문)</li><li><b>진행</b>펀다이빙만 진행합니다. 강습과 수심 트레이닝용 고정 부이 설치는 하지 않습니다.</li><li><b>일정</b>케라마 펀다이빙과 같습니다 (<a href="booking.html#day" style="color:var(--teal-d)">하루 일정 보기</a>)</li></ul>
+  <ul class="cond" style="max-width:640px;margin-top:16px"><li><b>인원</b>4명부터 진행. 4명이 모인 일행만 접수하며, 인원이 모자랄 때 다른 손님과 맞춰 드리는 상담은 받지 않습니다.</li><li><b>스쿠버와 함께</b>스쿠버다이빙과 프리다이빙은 같은 날 함께 진행하지 않으니, 둘 다 하시려면 서로 다른 날짜로 예약해 주십시오.</li><li><b>집합</b>나하 지역 항구 (자가집합)</li><li><b>대상</b>프리다이빙 라이센스 보유자 (단체 불문)</li><li><b>진행</b>펀다이빙만 진행합니다. 강습과 수심 트레이닝용 고정 부이 설치는 하지 않습니다.</li><li><b>일정</b>케라마 펀다이빙과 같습니다 (<a href="tour-fun.html#day" style="color:var(--teal-d)">하루 일정 보기</a>)</li></ul>
   <p class="inc" style="margin-top:14px"><b>포함</b>부이와 웨이트, 승선료, 수중 사진 촬영</p>
   <p class="inc"><b>별도</b>프리다이빙 장비 렌탈 (사전 문의)</p>
   <p class="note" style="margin-top:8px">집합 항구와 시간은 예약 확정 후 안내해 드립니다. 일정은 대략적인 기준이며, 현지 상황에 따라 일부 변경될 수 있습니다.</p>

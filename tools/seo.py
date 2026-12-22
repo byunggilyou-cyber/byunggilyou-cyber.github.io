@@ -268,7 +268,9 @@ REDIRECTS.update({
 })
 LANG_TEMP = {}
 # 예약 양식 바로가기(폼을 바꾸면 여기 한 줄만 수정)
-FORMS = {'/booking/form': '/booking-form', '/en/booking/form': '/en/booking-form', '/ja/booking/form': '/ja/booking-form'}
+FORMS = {'/booking/form': '/booking-form', '/en/booking/form': '/en/booking-form', '/ja/booking/form': '/ja/booking-form',
+         # AI 상담 예약 바로가기: 예약하기 페이지에서 상담 창이 예약 대화로 열림(chat.js)
+         '/ai-booking': '/booking?chat=book', '/en/ai-booking': '/en/booking?chat=book', '/ja/ai-booking': '/ja/booking?chat=book'}
 
 
 MANIFEST = json.dumps({'name': '플레어다이브 오키나와', 'short_name': '플레어다이브', 'lang': 'ko', 'start_url': '/', 'display': 'browser',

@@ -608,7 +608,7 @@ function route(url) {
   try { p = decodeURIComponent(url.pathname); } catch { p = url.pathname; }
   const bare = p.length > 1 ? p.replace(/\/+$/, '') : p;
   const q = url.search;
-  if (SF.FORMS[bare]) return go(SF.FORMS[bare], 302);
+  if (SF.FORMS[bare]) return go(SF.FORMS[bare] + (SF.FORMS[bare].includes('?') ? q.replace('?', '&') : q), 302); // utm 등은 그대로 넘김
   if (SF.REDIRECTS[bare]) return go(SF.REDIRECTS[bare] + (SF.REDIRECTS[bare].includes('.') ? '' : q));
   if (SF.LANG_TEMP[bare]) return go(SF.LANG_TEMP[bare], 302);
   for (const [pre, to] of SF.PREFIX) if (p.startsWith(pre)) return go(to);

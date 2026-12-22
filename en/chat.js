@@ -286,6 +286,15 @@
       var q = b.getAttribute('data-chat');
       if (q) ask(q);
     });
+    // /ai-booking 으로 들어오면(/booking?chat=book) 예약 버튼을 누른 것처럼 예약 대화를 바로 시작합니다.
+    // 새로고침할 때 다시 묻지 않도록 주소에서 chat=book 을 지웁니다.
+    var ab = document.getElementById('ai-book'), u = new URL(location.href);
+    if (ab && u.searchParams.get('chat') === 'book') {
+      u.searchParams.delete('chat');
+      window.history.replaceState(null, '', u);
+      open();
+      ask(ab.getAttribute('data-chat'));
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
