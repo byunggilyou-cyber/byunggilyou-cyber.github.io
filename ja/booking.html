@@ -36,32 +36,30 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body class="bkp">
 <header><div class="hd">
   <a class="logo" href="/ja/"><img src="/img/logo.jpg" alt="FLARE Dive&amp;Travel" width="126" height="43"><small>インストラクター 兪炳吉</small></a>
   <nav aria-label="メインメニュー"><a href="/ja/about">紹介</a><a href="/ja/tour">ダイビングツアー</a><a href="/ja/price" class="price">料金</a><a href="/ja/booking" aria-current="page">ご予約</a><a href="/ja/faq">よくある質問</a></nav><div class="lsw" aria-label="Language"><a href="/booking" hreflang="ko" lang="ko">한국어</a><a href="/en/booking" hreflang="en" lang="en">English</a><a href="/ja/booking" hreflang="ja" lang="ja" aria-current="true">日本語</a></div>
   <a class="btn kakao ln" href="https://page.line.me/203zwhso"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 4 3.5 7.3 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5 1.1-.5 5.9-3.5 8-5.9C21.4 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>お問い合わせ</a>
 </div></header>
 <main>
-<div class="pt"><div class="wrap"><h1>ご予約</h1><p>予約フォームをお送りいただくと、内容を確認してお支払いのご案内をメールでお送りします。前日・当日のご予約は承っておりません。</p>
-<div class="bkcta"><a class="btn bkbig" href="/ja/booking-form">予約フォームに入力する</a><button type="button" class="btn sub" id="ai-book" data-chat="チャットで予約したいです。">AIアシスタントで予約する</button></div></div></div>
-<section class="band"><div class="wrap">
-  <h2>予約の流れ</h2>
-  <ol class="steps bksteps">
-    <li><b>空き状況を確認</b><p>下のカレンダーで日程をご確認ください。</p></li>
-    <li><b>予約フォームに入力</b><p>2分ほどで終わります。</p></li>
-    <li><b>予約金のお支払い</b><p>1名¥20,000。メール受信後24時間以内にお支払いがない場合は、自動的にキャンセルとなります。</p></li>
-    <li><b>ご予約確定</b><p>確定メールとご案内をお送りします。</p></li>
-  </ol>
-</div></section>
+<div class="pt"><div class="wrap"><h1>ご予約</h1><p>空き状況をご確認のうえ、ご予約ください。前日・当日のご予約は承っておりません。</p></div></div>
 <section class="band plan" id="avail"><div class="wrap">
   <div class="head"><h2>空き状況カレンダー</h2><p>日付を押すと、その日に可能なプログラムが表示されます。1日1組のみご案内します。</p></div>
   <div class="avail" data-src="/api/avail" data-product="all"></div>
-  <div class="bkcta"><a class="btn bkbig" href="/ja/booking-form">予約フォームに入力する</a></div>
 </div></section>
 <section class="band"><div class="wrap">
   <h2>ご予約前にご確認ください</h2>
   <ul class="bkchk"><li><h3>健康の確認（必須）</h3><p>ご予約前に必ずご確認ください。該当する項目がある方、または満60歳以上でPADI講習を受ける方は、医師の診断書が必要です。</p><div class="go"><a href="/ja/health">健康チェックリスト</a></div></li><li><h3>キャンセルと返金</h3><p>ツアー日の8日前までのキャンセルは、予約金を全額返金します。PADI講習の教材費は、教材の登録後は返金できません。</p><div class="go"><a href="/ja/refund">キャンセルポリシー</a></div></li><li id="day"><h3>1日のスケジュール</h3><p>慶良間諸島の場合、午前7時にお迎え、午後3時30分にホテルへお送りします。</p><div class="go"><a href="/ja/tour-fun#day">1日の流れを詳しく見る</a></div></li><li><h3>料金</h3><p>コース料金と器材レンタル料金は料金ページに掲載しています。</p><div class="go"><a href="/ja/price">料金</a></div></li><li><h3>飛行機の搭乗</h3><p>1日に複数回潜った後は、18時間以上あけてからの搭乗をおすすめします。帰国日にはダイビングの予定を入れないでください。</p><div class="go"><a href="/ja/faq#g2">搭乗の目安を詳しく見る</a></div></li><li><h3>免責同意書と保険</h3><p>免責同意書はダイビング前にスマートフォンで記入します。個人のダイビング保険（DANなど）への加入を強くおすすめします。</p><div class="go"><a href="/ja/waiver-form">免責同意書の記入</a></div></li></ul>
+</div></section>
+<section class="band"><div class="wrap">
+  <h2>予約の流れ</h2>
+  <ol class="steps bksteps">
+    <li><b>空き状況を確認</b><p>上のカレンダーで日程をご確認ください。</p></li>
+    <li><b>予約フォームに入力</b><p>2分ほどで終わります。</p></li>
+    <li><b>予約金のお支払い</b><p>1名¥20,000。メール受信後24時間以内にお支払いがない場合は、自動的にキャンセルとなります。</p></li>
+    <li><b>ご予約確定</b><p>確定メールとご案内をお送りします。</p></li>
+  </ol>
 </div></section>
 <section class="band"><div class="wrap">
   <h2>必要なときに開いてご覧ください</h2>
@@ -118,7 +116,7 @@
   <div><b>お問い合わせ</b><div class="cbtns"><a class="cbtn k ln" href="https://page.line.me/203zwhso" target="_blank" rel="noopener noreferrer"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 4 3.5 7.3 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5 1.1-.5 5.9-3.5 8-5.9C21.4 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>LINE</a><a class="cbtn" href="https://wa.me/818022206583" target="_blank" rel="noopener noreferrer">WhatsApp</a><a class="cbtn" href="https://www.instagram.com/flare_dive_travel/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>Instagram</a><a class="cbtn" href="mailto:padi261547@gmail.com"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>メール</a></div><p class="fid">LINE @203zwhso · 電話 +81-80-2220-6583</p></div>
   <div><b>その他</b> <a href="https://www.youtube.com/channel/UCfcu0dgi0GXDbDYLTdf3WcA">YouTube</a><a href="/ja/faq">よくある質問</a><a href="/ja/refund">キャンセルポリシー</a><a href="/ja/health">ダイバー健康チェックリスト</a><a href="/ja/waiver-form">免責同意書</a><a href="/ja/legal">特定商取引法に基づく表記・プライバシーポリシー</a></div>
 </div></footer>
-<div class="mbar" aria-label="クイックメニュー"><button type="button" class="btn mb-ai" data-chat="">AIチャット · 空き状況</button><a class="btn kakao ln" href="https://page.line.me/203zwhso"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 4 3.5 7.3 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5 1.1-.5 5.9-3.5 8-5.9C21.4 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>LINE</a></div>
+<div class="mbar bkbar" role="group" aria-label="ご予約"><a class="btn bkgo" href="/ja/booking-form">予約フォームに入力する</a><button type="button" class="btn mb-ai" id="ai-book" data-chat="チャットで予約したいです。">AIアシスタントで予約する</button></div>
 <script>
 {
 const C=[{"id": "kerama", "n": "慶良間諸島ファンダイビング(1日ボート3ダイブ)", "p": 25000, "min": 1, "fix": null, "rent": false, "single": 5000, "priv": 10000}, {"id": "padi0", "n": "PADIオープンウォーター・ダイバー(2日間)", "p": 65000, "min": 1, "fix": 1, "rent": true, "single": 10000, "priv": 0}, {"id": "padi1", "n": "PADIアドバンスド・オープンウォーター・ダイバー(2日間)", "p": 78000, "min": 1, "fix": 1, "rent": true, "single": 0, "priv": 0}, {"id": "free", "n": "ボートフリーダイビング(1日)", "p": 23000, "min": 4, "fix": null, "rent": null, "single": 0, "priv": 0}];

@@ -990,9 +990,6 @@
   "<b>건강 확인</b> <span>예약 전에 <a href=\"/health\">다이버 건강 체크리스트</a>를 반드시 확인해 주십시오. 해당 항목이 있거나 만 60세 이상으로 PADI 강습을 받으시는 경우 의사 소견서가 필요합니다.</span>": "<b>Health check</b> <span>You must check the <a href=\"/health\">diver health checklist</a> before booking. A doctor's clearance is required if any item applies, or if you are 60 or over and taking a PADI course.</span>",
   "<a href=\"/price\">요금 세부 조건</a> <a href=\"/tour-fun#day\">하루 일정</a> <a href=\"/column-kerama\">케라마 다이빙 가이드</a>": "<a href=\"/price\">Price details</a> <a href=\"/tour-fun#day\">Daily schedule</a> <a href=\"/column-kerama\">Kerama diving guide</a>",
   "오키나와 다이빙 예약 4단계와 공석 달력, 예약 양식. 예약금 1인 20,000엔, 나하 국제거리 주변 숙소 픽업, 예상 요금 계산과 AI 상담 예약을 안내합니다.": "Book Okinawa diving in 4 steps with our availability calendar and booking form. ¥20,000 deposit per person, hotel pick-up around Kokusai Street in Naha, a price estimator and booking with the AI assistant.",
-  "예약 양식을 보내 주시면 확인 후 메일로 결제 안내를 보내 드립니다. 투어 전날과 당일 예약은 받지 않습니다.": "Send us the booking form. After we check it, we email you the payment details. We do not accept bookings for the next day or the same day.",
-  "<a class=\"btn bkbig\" href=\"/booking-form\">예약 양식 작성하기</a>": "<a class=\"btn bkbig\" href=\"/booking-form\">Fill in the booking form</a>",
-  "아래 달력에서 날짜를 확인합니다.": "Check your date on the calendar below.",
   "2분 정도 걸립니다.": "It takes about 2 minutes.",
   "<b>예약금 결제</b>": "<b>Pay the deposit</b>",
   "1인 ¥20,000. 메일을 받고 24시간 안에 결제하지 않으시면 자동으로 취소됩니다.": "¥20,000 per person. If it is not paid within 24 hours of our email, the booking is cancelled automatically.",
@@ -1024,7 +1021,10 @@
   "케라마 제도 기준으로 오전 7시 전후 나하 숙소 픽업, 보트에서 3회 다이빙, 오후 3시 30분 전후 숙소 드롭입니다. 대략적인 일정이며 현지 상황에 따라 일부 변경될 수 있습니다.  <a href=\"/tour-fun#day\">하루 일정</a>": "For the Kerama Islands: hotel pick-up in Naha around 7:00 a.m., 3 dives from the boat, and drop-off at your hotel around 3:30 p.m. This is approximate and may change depending on local conditions.  <a href=\"/tour-fun#day\">Daily schedule</a>",
   "보트에서 3회 다이빙 후 돌아옵니다. 대략적인 일정이며, 현지 상황에 따라 일부 변경될 수 있습니다. 본섬 지역은 이동 거리에 따라 픽업 시간과 일정이 달라집니다.": "The boat returns after 3 dives. The schedule is approximate and may change in part depending on local conditions. For main island areas, pick-up time and schedule depend on the distance.",
   "<a href=\"/column-kerama\" style=\"color:var(--teal-d);font-weight:500\">케라마 제도 다이빙 가이드 읽기</a>": "<a href=\"/column-kerama\" style=\"color:var(--teal-d);font-weight:500\">Read the Kerama Islands diving guide</a>",
-  "<b>일정</b> 케라마 펀다이빙과 같습니다 (<a href=\"/tour-fun#day\" style=\"color:var(--teal-d)\">하루 일정 보기</a>)": "<b>Schedule</b> Same as Kerama fun diving (<a href=\"/tour-fun#day\" style=\"color:var(--teal-d)\">see the daily schedule</a>)"
+  "<b>일정</b> 케라마 펀다이빙과 같습니다 (<a href=\"/tour-fun#day\" style=\"color:var(--teal-d)\">하루 일정 보기</a>)": "<b>Schedule</b> Same as Kerama fun diving (<a href=\"/tour-fun#day\" style=\"color:var(--teal-d)\">see the daily schedule</a>)",
+  "공석을 먼저 확인하신 뒤 예약해 주십시오. 투어 전날과 당일 예약은 받지 않습니다.": "Please check availability first, then book. We do not accept bookings for the next day or the same day.",
+  "위 달력에서 날짜를 확인합니다.": "Check your date on the calendar above.",
+  "<a class=\"btn bkgo\" href=\"/booking-form\">예약 양식 작성하기</a>": "<a class=\"btn bkgo\" href=\"/booking-form\">Fill in the booking form</a>"
  },
  "code": {
   ";\n  $('c-sum').innerHTML=h;\n  const hotel=$('c-hotel').value.trim();\n  text=['[플레어다이브 예약 문의]',": [

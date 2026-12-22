@@ -1,3 +1,4 @@
+import re
 # 메인·가격·예약·소개·FAQ 페이지 (build.py에서 exec. page, save, PRICES, INCL, OTHERS, ptable, ESC 사용)
 KB=lambda t='카카오톡 문의하기',cls='': f'<a class="btn kakao{cls}" href="{KAKAO}">{ICON_KAKAO}{t}</a>'
 
@@ -288,7 +289,6 @@ else:
     panels=''.join(f'<div class="hpanel">{_hotel_ul(pt)}</div>' for pt in _ON)
     HOTEL_BLOCK=f'<div class="htabs">{radios}{panels}</div>'
 HOTEL_AFF_NOTE='<p class="note aff">"요금 보기"는 제휴 링크입니다. 이 링크로 예약하시면 플레어다이브가 예약 사이트로부터 소정의 수수료를 받습니다. 손님이 내시는 요금은 같습니다.</p>' if _ON else ''
-BIGBTN='<a class="btn bkbig" href="booking-form.html">예약 양식 작성하기</a>'
 # 다른 페이지에 자세히 나온 내용은 한 줄과 링크로만 안내합니다: (제목, 한 줄 안내, 링크 이름, 주소, 앵커)
 BKCHK=[
  ('건강 확인 (필수)','예약 전에 반드시 확인해 주십시오. 해당 항목이 있거나 만 60세 이상으로 PADI 강습을 받으시면 의사 소견서가 필요합니다.','건강 체크리스트','health.html',''),
@@ -299,25 +299,24 @@ BKCHK=[
  ('면책서류와 보험','면책서류는 다이빙 전에 휴대폰으로 작성합니다. 개인 다이빙 보험(DAN 등) 가입을 강력히 권장합니다.','면책서류 작성','waiver-form.html',''),
 ]
 BKCHK_HTML='<ul class="bkchk">'+''.join(f'<li{f" id={chr(34)}{i}{chr(34)}" if i else ""}><h3>{t}</h3><p>{d}</p><div class="go"><a href="{u}">{l}</a></div></li>' for t,d,l,u,i in BKCHK)+'</ul>'
-bk=f'''<div class="pt"><div class="wrap"><h1>예약하기</h1><p>예약 양식을 보내 주시면 확인 후 메일로 결제 안내를 보내 드립니다. 투어 전날과 당일 예약은 받지 않습니다.</p>
-<div class="bkcta">{BIGBTN}<button type="button" class="btn sub" id="ai-book" data-chat="대화로 예약하고 싶습니다.">AI 상담으로 예약하기</button></div></div></div>
-<section class="band"><div class="wrap">
-  <h2>예약 흐름</h2>
-  <ol class="steps bksteps">
-    <li><b>공석 확인</b><p>아래 달력에서 날짜를 확인합니다.</p></li>
-    <li><b>예약 양식 작성</b><p>2분 정도 걸립니다.</p></li>
-    <li><b>예약금 결제</b><p>1인 ¥20,000. 메일을 받고 24시간 안에 결제하지 않으시면 자동으로 취소됩니다.</p></li>
-    <li><b>예약 확정</b><p>확정 메일과 안내문을 보내 드립니다.</p></li>
-  </ol>
-</div></section>
+# 순서(12/22 유님): 공석 달력 → 예약 전 확인 → 예약 흐름 → 접힌 칸. 예약 버튼은 화면 하단에 항상 떠 있음(BKBAR).
+bk=f'''<div class="pt"><div class="wrap"><h1>예약하기</h1><p>공석을 먼저 확인하신 뒤 예약해 주십시오. 투어 전날과 당일 예약은 받지 않습니다.</p></div></div>
 <section class="band plan" id="avail"><div class="wrap">
   <div class="head"><h2>공석 달력</h2><p>날짜를 누르면 그날 가능한 프로그램이 나옵니다. 하루 한 팀만 안내합니다.</p></div>
   {avail('all')}
-  <div class="bkcta">{BIGBTN}</div>
 </div></section>
 <section class="band"><div class="wrap">
   <h2>예약 전에 확인해 주십시오</h2>
   {BKCHK_HTML}
+</div></section>
+<section class="band"><div class="wrap">
+  <h2>예약 흐름</h2>
+  <ol class="steps bksteps">
+    <li><b>공석 확인</b><p>위 달력에서 날짜를 확인합니다.</p></li>
+    <li><b>예약 양식 작성</b><p>2분 정도 걸립니다.</p></li>
+    <li><b>예약금 결제</b><p>1인 ¥20,000. 메일을 받고 24시간 안에 결제하지 않으시면 자동으로 취소됩니다.</p></li>
+    <li><b>예약 확정</b><p>확정 메일과 안내문을 보내 드립니다.</p></li>
+  </ol>
 </div></section>
 <section class="band"><div class="wrap">
   <h2>필요하실 때 펼쳐 보십시오</h2>
@@ -420,7 +419,11 @@ $('c-send').addEventListener('click',()=>copy().then(ok=>{$('c-toast').textConte
 calc();
 }
 </script>'''+FOLDJS+COPYJS+ASKJS
-save('booking.html',page('오키나와 다이빙 예약 · 공석 달력, 나하 픽업 - 플레어다이브','오키나와 다이빙 예약 4단계와 공석 달력, 예약 양식. 예약금 1인 20,000엔, 나하 국제거리 주변 숙소 픽업, 예상 요금 계산과 AI 상담 예약을 안내합니다.',bk,'예약하기',bkjs+AVJS))
+BKBAR='<div class="mbar bkbar" role="group" aria-label="예약하기"><a class="btn bkgo" href="booking-form.html">예약 양식 작성하기</a><button type="button" class="btn mb-ai" id="ai-book" data-chat="대화로 예약하고 싶습니다.">AI 상담으로 예약하기</button></div>'
+bkpage=page('오키나와 다이빙 예약 · 공석 달력, 나하 픽업 - 플레어다이브','오키나와 다이빙 예약 4단계와 공석 달력, 예약 양식. 예약금 1인 20,000엔, 나하 국제거리 주변 숙소 픽업, 예상 요금 계산과 AI 상담 예약을 안내합니다.',bk,'예약하기',bkjs+AVJS)
+bkpage,_n=re.subn(r'<div class="mbar".*?</div>',lambda m:BKBAR,bkpage,flags=re.S)
+assert _n==1 and '<body>' in bkpage
+save('booking.html',bkpage.replace('<body>','<body class="bkp">',1))
 
 # ---------- about
 SPEC=['Peak Performance Buoyancy','Digital Underwater Photographer','Enriched Air Diver','Deep Diver','Drift Diver','Night Diver','Sidemount Diver','Equipment Specialist','Project AWARE','AWARE Coral Reef Conservation']
