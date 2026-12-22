@@ -147,7 +147,7 @@ const person=i=>{const k=keep[i]||{},c=course(),lv=LV[c.id],scuba=c.id!=='ow'&&c
  <div class="row2"><div><label class="f req" for="p-name${i}">Name</label><input type="text" id="p-name${i}" maxlength="30" value="${esc(k.name||'')}"></div>
  <div><label class="f req">Gender</label>${ch('sex',[['m','Male'],['f','Female']],k.sex)}</div></div>
  <label class="f req">Age</label>${ch('age',[['u45','Under 45'],['45','45–59'],['60','60 or older']],age)}
- <label class="f req">Health pre-check</label><p class="hint" style="margin:0 0 4px">Choose every item that applies. If none, choose "None of these". (<a href="/en/health" target="_blank">Details</a>)</p>
+ <label class="f req">Health pre-check</label><p class="hint" style="margin:0 0 4px"><b>For your safety, you must complete this check.</b> Choose every item that applies. If none, choose "None of these". (<a href="/en/health" target="_blank">Details</a>)</p>
  <div class="medbox">${cb('med',MED,med)}<div class="m45" ${age==='45'||age==='60'?'':'hidden'}><p class="hint" style="margin:6px 0 2px">Age 45 or older only</p>${cb('med',MED45,med)}</div>${cb('med',[['none','None of these']],med)}</div>
  <label class="f req">Certification</label>${ch('level',lv,k.level||lv[0][0])}
  ${scuba?`<label class="f">Certifying agency</label>${ch('org',[['padi','PADI'],['ssi','SSI'],['naui','NAUI'],['cmas','CMAS'],['etc','Other']],k.org)}
@@ -176,8 +176,9 @@ const pwarn=i=>{const p=read(i),c=course(),w=[];
  if(c.id==='special'&&p.level!=='aow')w.push(['warn','Main island special tours require Advanced or above in some areas. The instructor will check.']);
  if(c.id==='ow'&&p.level==='ow')w.push(['warn','If you already have Open Water, Advanced or fun diving may suit you better. The instructor will check.']);
  if(p.last==='2y')w.push(['warn','If you have not dived for over 2 years, we will discuss a refresher (+¥5,000).']);
- const doc=p.med.some(m=>m!=='none'&&m!=='pregnant');
- if(doc)w.push(['warn','You need a doctor’s medical clearance. Take the medical questionnaire to a doctor, get written approval to dive, and bring it on the day. The instructor will check before sending the payment link.']);
+ const doc=p.med.some(m=>m!=='none'&&m!=='pregnant'),doc60=(c.id==='ow'||c.id==='aow')&&p.age==='60';
+ if(doc60)w.push(['warn','For PADI courses, anyone aged 60 or over must have a doctor’s clearance even if no health item applies, and courses are open up to age 65. Without it, we cannot run the course on the day.']);
+ if(doc||doc60)w.push(['warn','A doctor’s clearance is required. Please take the medical questionnaire to a doctor and bring the signed form on the day. It must be in Korean, Japanese or English; for any other language, please have the PADI medical form signed. The instructor will check and then send the payment link.']);
  if(p.mode==='rent'&&p.h&&p.w&&p.s&&(+p.w>110||+p.h<140||+p.h>195||+p.s<220||+p.s>300))w.push(['warn','This may be outside our rental sizes (wetsuits up to 110 kg). The instructor will check.']);
  return w;};
 // required fields

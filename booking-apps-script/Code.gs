@@ -92,6 +92,7 @@ function line_(id, course, date, n, lang) {
 function btn_(url, label) { return '<p><a href="' + url + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">' + label + '</a></p>'; }
 
 // 건강 사전확인 (PADI 다이버 메디컬 질문서 10346K 기준 요약). 하나라도 해당하면 의사 소견서 필요.
+// PADI 강습(오픈워터·어드밴스드)은 만 60세 이상이면 해당 항목이 없어도 소견서 필수, 만 65세까지 (유님 12/22). 펀다이빙은 PADI 기준 그대로.
 var MED = { heart: '심장·폐·호흡 질환, 천식, 흉통', diabetes: '당뇨(약·식이 조절)', surgery: '최근 12개월 수술, 눈·귀·부비동 질환이나 수술',
   neuro: '의식 상실·실신·간질·발작·머리 부상·편두통', mental: '정신 건강·중독 치료, 공황, 학습·발달 장애', back: '허리·척추 질환, 탈장, 궤양, 위장 질환(역류·장염·탈수 등)', meds: '처방약 복용(피임약 제외)',
   fitness: '200m 수영·1.6km 걷기가 어렵거나, 최근 12개월 건강 문제로 운동을 못 함', pregnant: '임신 중', smoke: '흡연(만 45세 이상)', chol: '고콜레스테롤(만 45세 이상)', bp: '고혈압(만 45세 이상)', family: '50세 이전 심장 질환 가족력(만 45세 이상)' };
@@ -250,9 +251,9 @@ function submit_(b) {
           : L_(lang, { ko: '<p>강사가 내용을 확인한 뒤 ' + (bank_(n, lang, c.n) ? '예약금 입금 안내를' : depWord_(c.n, 'ko') + ' 결제 링크를') + ' 메일로 보내 드립니다. 투어 중에는 답변이 오후 늦게 갈 수 있습니다. 안내 메일을 받은 때부터 24시간 안에 ' + (bank_(n, lang, c.n) ? '입금' : '결제') + '하시면 예약이 확정됩니다.</p>',
             en: '<p>The instructor will check the details and then email you the ' + depWord_(c.n, 'en') + ' payment link. During tours, replies may come late in the afternoon. Pay within 24 hours of receiving that email to confirm your booking.</p>',
             ja: '<p>インストラクターが内容を確認したあと、' + depWord_(c.n, 'ja') + 'の決済リンクをメールでお送りします。ツアー中は返信が夕方になることがあります。案内メールを受け取ってから24時間以内にお支払いいただくとご予約が確定します。</p>' })) +
-        padiNote_(c.n, lang) + (people.some(needDoctor_) ? L_(lang, { ko: '<p><b>의사 소견서가 필요한 참가자가 있습니다.</b> 건강 질문서를 병원에 가져가 다이빙 가능 소견을 받아 투어 당일 지참해 주십시오. <a href="' + site_(lang) + '/health">다이버 건강 체크리스트</a></p>',
-          en: '<p><b>At least one participant needs a doctor\'s clearance.</b> Please take the medical questionnaire to a doctor and bring the signed form on the tour day. <a href="' + site_(lang) + '/health">Diver health checklist</a></p>',
-          ja: '<p><b>医師の診断書が必要な参加者がいます。</b>病歴診断書を医療機関にお持ちいただき、ダイビング可の署名を受けてツアー当日にご持参ください。<a href="' + site_(lang) + '/health">ダイバー健康チェックリスト</a></p>' }) : ''), lang) });
+        padiNote_(c.n, lang) + (people.some(needDoctor_) ? L_(lang, { ko: '<p><b>의사 소견서가 필요한 참가자가 있습니다.</b> 건강 질문서를 병원에 가져가 다이빙 가능 소견을 받아 투어 당일 반드시 지참해 주십시오. 소견서는 한국어·일본어·영어로 받으시고, 그 밖의 언어는 PADI 메디컬 양식에 받아 주십시오. 소견서가 없으면 당일 참가하실 수 없습니다. <a href="' + site_(lang) + '/health">다이버 건강 체크리스트</a></p>',
+          en: '<p><b>At least one participant needs a doctor\'s clearance.</b> Please take the medical questionnaire to a doctor and be sure to bring the signed form on the tour day. It must be in Korean, Japanese or English; for any other language, please have the PADI medical form signed. Without it, you cannot take part on the day. <a href="' + site_(lang) + '/health">Diver health checklist</a></p>',
+          ja: '<p><b>医師の診断書が必要な参加者がいます。</b>病歴診断書を医療機関にお持ちいただき、ダイビング可の署名を受けてツアー当日に必ずご持参ください。診断書は日本語・韓国語・英語のものに限り、その他の言語の場合はPADIの病歴診断書の書式で受けてください。お持ちでない場合、当日ご参加いただけません。<a href="' + site_(lang) + '/health">ダイバー健康チェックリスト</a></p>' }) : ''), lang) });
     return { ok: true, id: id, status: status, payUrl: payUrl, team: bank_(n, lang, c.n), depositText: depText_(n, lang, c.n), reasons: reasons.length ? reasons.length : 0 };
   } finally { lock.releaseLock(); }
 }
@@ -678,6 +679,7 @@ function bookingEdit_(q) {
       var people = q.people.slice(0, 12).map(function (x, i) { return cleanPerson_(x || {}, old[+x.from] || old[i] || {}); });
       if (!people.length) return { ok: false, error: 'bad_people' };
       if (people.some(function (p) { return !p.name; })) return { ok: false, error: 'bad_name' };
+      people.forEach(function (p) { p.doc60 = doc60_(p, r.v['코스']); });   // 앱에서 나이를 고쳐도 강습 60세 기준을 다시 적용
       o.people = people;
       setCell_(r, '인원', people.length);
       setCell_(r, '참가자', people.map(personText_).join('\n'));
@@ -763,7 +765,7 @@ function eventsOf_(ids, s, e) {
 function rawView_(raw) {
   var o; try { o = JSON.parse(raw || '{}'); } catch (x) { return raw ? [{ title: '원본', rows: [['내용', String(raw)]] }] : []; }
   var out = [], SEX = { m: '남', f: '여' }, RENT = { yes: '풀렌탈', part: '일부 렌탈', no: '필요 없음', later: '나중에 입력', ask: '미정(상담)' };
-  var known = ['name', 'sex', 'age', 'age60', 'org', 'level', 'logs', 'last', 'lastPlace', 'rent', 'gear', 'items', 'h', 'w', 's', 'med'];
+  var known = ['name', 'sex', 'age', 'age60', 'org', 'level', 'logs', 'last', 'lastPlace', 'rent', 'gear', 'items', 'h', 'w', 's', 'med', 'doc60'];
   (o.people || []).forEach(function (p, i) {
     var med = (p.med || []).map(function (k) { return k === 'none' ? '해당 없음' : (MED[k] || k); });
     var rows = [['이름', p.name], ['성별', SEX[p.sex] || p.sex], ['나이', AGE[p.age] || (p.age60 ? '만 60세 이상' : p.age)],
@@ -1039,7 +1041,7 @@ function personCheck_(p, i, course, n, errs, reasons, blocks) {
   if (!String(p.name || '').trim()) errs.push(pre + '이름');
   if (p.sex !== 'm' && p.sex !== 'f') errs.push(pre + '성별');
   if (!AGE[p.age]) errs.push(pre + '나이대');
-  p.age60 = p.age === '60';
+  p.age60 = p.age === '60'; p.doc60 = doc60_(p, c && c.n);
   var med = (p.med || []).filter(function (k) { return k === 'none' || MED[k]; });
   if (!med.length) errs.push(pre + '건강 사전확인 (해당 항목 또는 "해당 없음")');
   if (med.indexOf('none') >= 0 && med.length > 1) errs.push(pre + '건강 사전확인 ("해당 없음"과 다른 항목을 함께 고름)');
@@ -1084,8 +1086,9 @@ function blockL_(x, lang) {
   };
   return (who ? who + ': ' : '') + ((T[t] || {})[lang] || t);
 }
-function needDoctor_(p) { return (p.med || []).some(function (k) { return k !== 'none' && k !== 'pregnant'; }); }
-function docWhy_(p) { var m = (p.med || []).filter(function (k) { return k !== 'none'; }).map(function (k) { return MED[k]; }); return m.join(', '); }
+function doc60_(p, cn) { return p.age === '60' && padi_(cn); }
+function needDoctor_(p) { return !!p.doc60 || (p.med || []).some(function (k) { return k !== 'none' && k !== 'pregnant'; }); }
+function docWhy_(p) { var m = (p.med || []).filter(function (k) { return k !== 'none'; }).map(function (k) { return MED[k]; }); if (p.doc60) m.unshift('PADI 강습 만 60세 이상, 만 65세 이하인지 확인'); return m.join(', '); }
 function medText_(p) { return p.name + ': ' + (AGE[p.age] || '') + ' / ' + (needDoctor_(p) ? '소견서 필요 - ' + docWhy_(p) : '해당 없음'); }
 function personText_(p) { return [p.name, p.sex === 'm' ? '남' : p.sex === 'f' ? '여' : '', AGE[p.age] || (p.age60 ? '만 60세 이상' : ''), ORG[p.org] || '', LV[p.level] || '', LOGS[p.logs] || '', LAST[p.last] || '', p.lastPlace ? '마지막 장소 ' + p.lastPlace : ''].filter(String).join(' / '); }
 function rentText_(p) { return p.name + ': ' + (p.rent === 'yes' ? '풀렌탈 ' + p.h + 'cm ' + p.w + 'kg ' + p.s + 'mm' : p.rent === 'part' ? '일부(' + (p.items || '') + ') ' + p.h + 'cm ' + p.w + 'kg ' + p.s + 'mm' : p.rent === 'no' ? '필요 없음' : p.rent === 'later' ? '나중에 입력' : '미정(상담)'); }
