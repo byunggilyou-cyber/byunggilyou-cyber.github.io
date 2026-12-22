@@ -23,7 +23,7 @@ COL=dict(
 <tr><td>개방 수역 실습</td><td>현지, 비치</td><td>실제 바다에서 배운 스킬을 다시 해 보고, 바닷속을 둘러보며 다이빙에 익숙해집니다.</td></tr>
 </tbody></table></div>
 <p>이론 공부를 마치지 않으면 바다 실습을 시작할 수 없습니다. 예약하시면 교재 등록 안내를 보내 드리니, 출발 1~2주 전부터 여유 있게 시작하십시오.</p>
-<figure class="afig"><img src="img/columns/okinawa-open-water-skills-1.jpg" alt="오키나와 바다 모래 바닥에서 실습 중인 다이버 세 명" width="1200" height="900" loading="lazy"><figcaption>바다 실습 중인 다이버들 (손님 얼굴은 가렸습니다)</figcaption></figure>
+<figure class="afig"><img src="img/columns/okinawa-open-water-skills-1.jpg" alt="오키나와 바다 모래 바닥에서 실습 중인 다이버 세 명" width="1200" height="900" loading="lazy"><figcaption>바다 실습 중인 다이버들</figcaption></figure>
 <p>2일차를 비치 대신 보트 다이빙으로 바꿀 수 있습니다(1인 ¥7,500 추가). 보트로 나가면 더 넓은 바다를 볼 수 있지만, 처음이라 긴장되시면 비치에서 차분히 마치는 쪽을 권합니다.</p>'''),
   ('cost','비용: 65,000엔에 포함되는 것','''<p>플레어다이브의 오픈워터 과정은 1인 65,000엔입니다. 다른 곳과 비교하실 때는 금액보다 포함 항목을 먼저 보십시오. 교재비와 발급비를 따로 받는 곳이 많습니다.</p>
 <ul>
