@@ -65,6 +65,16 @@ function langOf_(v) { try { return JSON.parse(v['원본'] || '{}').lang || 'ko';
 function padi_(cn) { return /^PADI/.test(String(cn || '')); }
 function bank_(n, lang, cn) { return n >= CFG.TEAM_MIN && lang === 'ko' && !padi_(cn); }
 function depWord_(cn, lang) { return padi_(cn) ? L_(lang, { ko: '교재 대금', en: 'eLearning materials fee', ja: '教材費' }) : L_(lang, { ko: '예약금', en: 'deposit', ja: '予約金' }); }
+// 안전 우선 진행 판단과 당일 취소 기준 (유님 12/22). 결제 안내 메일은 짧게, 확정 메일은 full=true로 전체를 씁니다. 칼럼·환불 정책과 같은 문구입니다.
+// PADI 강습은 예약금이 아니라 교재 대금이라 예약금 환불 문장을 뺍니다.
+function seaText_(lang, cn, full) {
+  var a = padi_(cn)
+    ? { ko: '투어 진행 여부는 손님의 안전을 최우선으로 판단합니다. 당일 일기 예보와 현장의 실제 바다 상황을 함께 확인하고, 안전하게 진행하기 어렵다고 판단되면 저희가 먼저 일정을 취소합니다.', en: 'We decide whether a tour goes ahead with your safety as the top priority. We check that day\'s forecast together with the actual sea on site, and if we judge that it cannot be done safely, we cancel it ourselves.', ja: 'ツアー実施の可否は、お客様の安全を最優先に判断します。当日の天気予報と現地の実際の海況をあわせて確認し、安全な実施が難しいと判断した場合は、当店から中止をご案内します。' }
+    : { ko: '투어 진행 여부는 손님의 안전을 최우선으로 판단합니다. 당일 일기 예보와 현장의 실제 바다 상황을 함께 확인하고, 안전하게 진행하기 어렵다고 판단되면 저희가 먼저 투어를 취소하고 예약금을 전액 환불해 드립니다.', en: 'We decide whether a tour goes ahead with your safety as the top priority. We check that day\'s forecast together with the actual sea on site, and if we judge that it cannot be done safely, we cancel the tour ourselves and refund your full deposit.', ja: 'ツアー実施の可否は、お客様の安全を最優先に判断します。当日の天気予報と現地の実際の海況をあわせて確認し、安全な実施が難しいと判断した場合は、当店からツアーを中止し、予約金を全額返金します。' };
+  var b = { ko: '날씨 앱이나 AI의 답변은 넓은 지역의 예보를 바탕으로 하므로 그날 포인트의 실제 바다와 다를 수 있습니다. 예보를 보고 걱정되실 때는 취소를 결정하시기 전에 먼저 문의해 주십시오. 현장 상황과 판단 이유를 설명해 드리겠습니다.', en: 'Weather apps and AI answers are based on forecasts for a wide area, so they can differ from the actual sea at that day\'s dive site. If a forecast worries you, please ask us before you decide to cancel. We will explain the conditions on site and the reasons for our decision.', ja: '天気アプリやAIの回答は広い地域の予報をもとにしているため、当日のポイントの実際の海とは異なることがあります。予報を見てご心配なときは、キャンセルを決める前にまずお問い合わせください。現地の状況と判断の理由をご説明します。' };
+  var d = { ko: '투어를 진행하기로 한 날에는 보트와 강사가 이미 준비되어 있습니다. 이때 개인 판단으로 당일 취소하시면 투어 요금 100%가 청구되니 양해 부탁드립니다.', en: 'On a day we have decided to go ahead, the boat and instructor are already prepared. If you cancel that day by your own decision, 100% of the tour fee is charged. Thank you for your understanding.', ja: 'ツアーの実施を決めた日は、ボートとインストラクターの準備がすでに整っています。その際にお客様のご判断で当日キャンセルされた場合は、ツアー料金の100%を申し受けますので、ご理解をお願いいたします。' };
+  return (full ? [a, b, d] : [a, d]).map(function (o) { return L_(lang, o); }).join(lang === 'ja' ? '' : ' ');
+}
 function padiNote_(cn, lang) { return padi_(cn) ? '<p style="background:#fff6e0;padding:10px 12px;border-radius:8px"><b>' + L_(lang, { ko: '교재 대금 안내', en: 'About the materials fee', ja: '教材費について' }) + '</b><br>' + L_(lang, { ko: 'PADI 강습은 예약금 대신 1인 ¥20,000의 교재 대금(PADI eLearning)을 받습니다. 결제가 확인되면 교재를 등록해 드리며, 교재 특성상 등록한 뒤에는 환불되지 않습니다. 등록한 교재는 다른 PADI 샵이나 강사와 강습할 때도 그대로 사용할 수 있습니다.', en: 'For PADI courses we charge a ¥20,000 eLearning materials fee per person instead of a deposit. Once payment is confirmed we register your eLearning, and because of the nature of digital materials it cannot be refunded after registration. You can still use it with any other PADI dive shop or instructor.', ja: 'PADIコースでは予約金の代わりに、お一人様¥20,000の教材費(PADI eLearning)をいただきます。お支払い確認後に教材を登録し、デジタル教材の性質上、登録後は返金できません。登録した教材は他のPADIショップ・インストラクターでの講習にもそのままお使いいただけます。' }) + '</p>' : ''; }
 function shop_(lang) { return lang === 'ko' ? CFG.SHOP : 'FLARE DIVE'; }
 function site_(lang) { return CFG.SITE + (lang === 'ko' ? '' : '/' + lang); }
@@ -268,7 +278,7 @@ function sendBankInfo_(r) {
       '<p>4인 이상 팀은 예약금을 한국 계좌로 받습니다. 아래 계좌로 <b>' + num_(krw) + '원</b>(' + n + '명 × 50,000원)을 ' + CFG.HOLD_HOURS + '시간 안에 입금해 주십시오. 입금이 확인되면 예약이 확정됩니다.</p>' +
       '<p style="background:#f4f7f8;padding:12px 14px;border-radius:8px">' + esc_(acct).replace(/\n/g, '<br>') + '<br>입금자명: <b>' + esc_(payer) + '</b></p>' +
       '<p>투어 요금은 다이빙을 마친 뒤 엔화로 전액 결제해 주십시오. 예약금은 투어가 끝나면 입금하신 한국 계좌로 그대로 돌려 드립니다. 다른 계좌로 받으시려면 알려 주십시오.</p>' +
-      '<p style="color:#666;font-size:13px">' + CFG.HOLD_HOURS + '시간 안에 입금이 확인되지 않으면 가예약이 취소됩니다. 취소와 환불 기준은 홈페이지 환불 정책을 따릅니다.</p>') });
+      '<p style="color:#666;font-size:13px">' + CFG.HOLD_HOURS + '시간 안에 입금이 확인되지 않으면 가예약이 취소됩니다. 취소와 환불 기준은 홈페이지 환불 정책을 따릅니다.</p><p>' + seaText_('ko', v['코스']) + '</p>') });
   MailApp.sendEmail({ to: CFG.OWNER_EMAIL, subject: '[입금 대기] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + n + '명 ' + num_(krw) + '원',
     htmlBody: wrap_('<p>팀 예약금 입금 안내를 보냈습니다. 입금자명 <b>' + esc_(payer) + '</b>, 금액 <b>' + num_(krw) + '원</b>.</p>' +
       '<p>은행 앱에서 입금을 확인하신 뒤 아래 버튼을 눌러 주십시오. 손님께 확정 메일과 면책서류 링크가 갑니다.</p>' +
@@ -296,14 +306,14 @@ function sendPayLink_(r) {
           ja: '<p>下のリンクから' + dw + ' <b>¥' + num_(amount) + '</b>(' + n + '名 × ¥20,000)をお支払いいただくと、ご予約が確定します。' + CFG.HOLD_HOURS + '時間以内にお支払いがない場合、仮予約はキャンセルとなります。' + (n >= CFG.TEAM_MIN ? '残りのツアー料金はダイビング後に日本円でお支払いください。' : '') + '</p>' }) +
         padiNote_(cn, lang) + btn_(url, L_(lang, { en: 'Pay the ' + dw, ja: dw + 'を支払う' })) +
         L_(lang, { en: '<p style="color:#666;font-size:13px">The card holder does not need to match the booking name; we match payments by booking number. Refunds follow the refund policy on our website.</p>',
-          ja: '<p style="color:#666;font-size:13px">カード名義がご予約者と異なっても問題ありません。予約番号で確認します。返金はホームページのキャンセルポリシーに従います。</p>' }), lang) });
+          ja: '<p style="color:#666;font-size:13px">カード名義がご予約者と異なっても問題ありません。予約番号で確認します。返金はホームページのキャンセルポリシーに従います。</p>' }) + '<p>' + seaText_(lang, cn) + '</p>', lang) });
     return url;
   }
   MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] ' + dw + ' 결제 안내 ' + v['예약번호'],
     htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, 예약 내용을 확인했습니다.</p><p>예약번호 <b>' + v['예약번호'] + '</b><br>' + esc_(v['코스']) + ' · ' + fmt_(v['시작일']) + ' · ' + n + '명</p>' +
       '<p>아래 링크에서 ' + dw + ' <b>¥' + num_(amount) + '</b>(' + n + '명 × ¥20,000)을 결제하시면 예약이 확정됩니다. ' + CFG.HOLD_HOURS + '시간 안에 결제가 없으면 가예약이 취소됩니다.</p>' +
       '<p><a href="' + url + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">' + dw + ' 결제하기</a></p>' + padiNote_(cn, lang) +
-      '<p style="color:#666;font-size:13px">카드 명의가 예약자와 달라도 괜찮습니다. 예약번호로 확인합니다. 환불 규정은 홈페이지 환불 정책을 따릅니다.</p>') });
+      '<p style="color:#666;font-size:13px">카드 명의가 예약자와 달라도 괜찮습니다. 예약번호로 확인합니다. 환불 규정은 홈페이지 환불 정책을 따릅니다.</p><p>' + seaText_('ko', v['코스']) + '</p>') });
   return url;
 }
 
@@ -422,7 +432,8 @@ function confirmHtml_(v, lang) {
     : T({ ko: '수온이 낮은 시기(26℃ 미만)에는 5mm 웻슈트가 유료 렌탈입니다. 방풍 자켓(보트코트)은 무료로 빌려 드리지만 수량이 정해져 있으니 미리 말씀해 주십시오.', en: 'When the water is below 26°C, 5 mm wetsuits are a paid rental. Boat coats are free to borrow but limited, so let us know in advance.', ja: '水温26℃未満の時期、5mmウェットスーツは有料レンタルです。ボートコートは無料でお貸ししますが数に限りがあるため事前にお知らせください。' }));
   notes.push(T({ ko: '건강: 예약 후 건강에 변화가 있었다면 ' + a(site + '/health', '다이버 건강 체크리스트') + '를 다시 확인해 주십시오. 해당 항목이 있으면 투어 전에 의사 소견서가 필요합니다.', en: 'Health: if anything has changed, please check the ' + a(site + '/health', 'diver medical checklist') + ' again. If any item applies, you need a doctor\'s sign-off before diving.', ja: '健康: ご予約後に体調の変化があった場合は' + a(site + '/health', 'ダイバー健康チェックリスト') + 'を再度ご確認ください。該当項目があれば医師の診断書が必要です。' }));
   notes.push(T({ ko: '보험: 투어 요금에는 손님 개인의 다이빙 보험이 포함되어 있지 않습니다. 만에 하나 있을 수 있는 사고에 대비해 개인 다이빙 보험(DAN 등) 가입을 강력히 권장합니다.', en: 'Insurance: personal dive insurance is not included. We strongly recommend your own dive insurance (DAN or similar).', ja: '保険: ツアー料金にお客様個人のダイビング保険は含まれていません。万一に備え、個人のダイビング保険(DANなど)へのご加入を強くおすすめします。' }));
-  notes.push(T({ ko: '취소·환불: 투어일 8일 전까지 취소하시면 전액 환불, 7일 전부터는 ' + depWord_(cn, 'ko') + '이 환불되지 않습니다' + (padi ? '(교재 대금은 등록 후 환불 불가)' : '') + '. ' + a(site + '/refund', '환불 규정 보기'), en: 'Cancellation: full refund up to 8 days before the tour; from 7 days before, the ' + depWord_(cn, 'en') + ' is not refunded' + (padi ? ' (the eLearning fee is non-refundable once registered)' : '') + '. ' + a(site + '/refund', 'Cancellation policy'), ja: 'キャンセル: ツアー8日前までは全額返金、7日前からは' + depWord_(cn, 'ja') + 'は返金できません' + (padi ? '(教材費は登録後返金不可)' : '') + '。' + a(site + '/refund', 'キャンセル規定') }));
+  notes.push(T({ ko: '취소·환불: 투어일 8일 전까지 취소하시면 전액 환불, 7일 전부터는 ' + depWord_(cn, 'ko') + '이 환불되지 않습니다' + (padi ? '(교재 대금은 등록 후 환불 불가)' : '') + '. 전날·당일 취소와 연락 없는 불참은 투어 요금 전액이 청구됩니다. ' + a(site + '/refund', '환불 규정 보기'), en: 'Cancellation: full refund up to 8 days before the tour; from 7 days before, the ' + depWord_(cn, 'en') + ' is not refunded' + (padi ? ' (the eLearning fee is non-refundable once registered)' : '') + '. Cancelling the day before or on the day, or not showing up, is charged the full tour fee. ' + a(site + '/refund', 'Cancellation policy'), ja: 'キャンセル: ツアー8日前までは全額返金、7日前からは' + depWord_(cn, 'ja') + 'は返金できません' + (padi ? '(教材費は登録後返金不可)' : '') + '。前日・当日のキャンセルと無断不参加はツアー料金の全額を申し受けます。' + a(site + '/refund', 'キャンセル規定') }));
+  notes.push(T({ ko: '안전과 당일 취소: ', en: 'Safety and same-day cancellation: ', ja: '安全と当日キャンセル: ' }) + seaText_(lang, cn, true));
   h += ul_(notes);
   h += h_(T({ ko: '다음 안내', en: 'What happens next', ja: '今後のご案内' }));
   h += '<p>' + T({ ko: '집합 시간과 장소는 투어 전날 다시 알려 드립니다. 궁금한 점은 이 메일에 답장하시거나 ', en: 'We will send the meeting time and place the day before. For any questions, reply to this email or message us on ', ja: '集合時間と場所はツアー前日に改めてご案内します。ご不明な点はこのメールへの返信か' }) + a(chat, chatName) + T({ ko: '으로 연락해 주십시오.', en: '.', ja: 'でご連絡ください。' }) + '</p>';
