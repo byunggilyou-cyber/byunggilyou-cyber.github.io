@@ -15,7 +15,7 @@
  *  7) 예약 관리 앱(/admin, 유님 전용): 캘린더 목록·일정·예약 한 건을 읽어 주고, 앱에서 적은 예약금·결제 링크·연락 메신저·메모를
  *     '관리 기록' 탭에 저장합니다. Square 결제 링크는 10분 점검 때 결제 여부를 확인합니다. 캘린더는 바꾸지 않습니다.
  *
- *  8) 새 예약·결제·확정·기한 만료·카톡 연결·면책서류 도착을 유님 텔레그램으로 알립니다. 건강 내용·연락처는 넣지 않습니다.
+ *  8) 새 예약·결제·확정·기한 만료·카톡 연결·면책서류 도착·투어 7일 전 미입력(렌탈 사이즈·숙소)을 유님 텔레그램으로 알립니다. 건강 내용·연락처는 넣지 않습니다.
  *
  * 홈페이지 서버(Cloudflare Worker)만 이 스크립트를 부를 수 있도록, 요청마다 비밀 값(WORKER_KEY)을 확인합니다.
  * 비밀 값과 Square 열쇠는 코드가 아니라 '프로젝트 설정 → 스크립트 속성'에 넣습니다.
@@ -547,6 +547,7 @@ function dailyReminders() {
       if (!v['미입력 알림']) {
         MailApp.sendEmail(CFG.OWNER_EMAIL, '[미입력 7일 전] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + start,
           '투어 7일 전인데 아직 비어 있습니다: ' + v['추가 입력 필요'] + '\n전화 ' + v['전화'] + ' / 이메일 ' + v['이메일']);
+        tg_('[미입력 · 투어 7일 전] ' + tgLine_(v) + '\n아직 비어 있음: ' + v['추가 입력 필요']);
         setCell_(r, '미입력 알림', new Date());
       }
       continue;
@@ -1146,7 +1147,7 @@ function waiverDone_(w) {
   var cache = CacheService.getScriptCache(), key = 'wv:' + url.split('/')[5];
   if (cache.get(key)) return { ok: true };
   cache.put(key, '1', 21600);
-  var sent = tg_('[면책서류 도착] ' + name + (w.check ? '\n확인이 필요한 항목이 있습니다. 서류를 열어 보십시오.' : '') + '\n' + url);
+  var sent = tg_((w.check ? '⚠️ [면책서류 확인 필요] ' + name + '\n투어 전에 서류를 열어 확인해 주십시오.' : '[면책서류 도착] ' + name) + '\n' + url);
   return { ok: true, sent: sent };
 }
 
