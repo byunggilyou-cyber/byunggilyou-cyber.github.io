@@ -567,7 +567,10 @@ function dailyReminders() {
 //  - 관리 기록: 일정 한 건(= 방문 한 번)마다 한 줄. 예약금 방식·결제 링크·연락 메신저·메모.
 //  - 손님: 나중에 손님 데이터베이스로 쓸 탭. 관리 기록의 '손님 ID'로 방문 기록을 묶습니다(방문 횟수·지난 투어·대화 메모·사진 폴더).
 var NOTE_SHEET = '관리 기록';
-var NOTE_COLS = ['일정 ID', '예약번호', '손님 ID', '날짜', '제목', '예약금 방식', '예약금', '결제 링크', '결제 확인', '연락 메신저', '메신저 아이디', '메모', '수정 시각', '주문 ID', '라이센스 확인'];
+var NOTE_COLS = ['일정 ID', '예약번호', '손님 ID', '날짜', '제목', '예약금 방식', '예약금', '결제 링크', '결제 확인', '연락 메신저', '메신저 아이디', '메모', '수정 시각', '주문 ID', '라이센스 확인', '캘린더', '잔금', '잔금 방식', '잔금 받은 날'];
+// 잔금(투어 마지막 날 받는 돈): 앱에 적으면 이 탭과 캘린더 일정 설명 한 줄(잔금 받음: …)에 함께 남깁니다. 머니포워드에 옮길 때 이 탭을 씁니다.
+var BAL_WAYS = ['현금', '카드(Square)', '계좌 이체', 'PayPay', '기타'];
+var BAL_LINE = /^잔금 받음: .*$/m;
 var GUEST_SHEET = '손님';
 var GUEST_COLS = ['손님 ID', '이름', '영문 이름', '연락처', '이메일', '연락 메신저', '메신저 아이디', '국적·언어', '레벨·자격', '첫 방문', '메모', '사진 폴더', '만든 시각'];
 var PAY_WAYS = ['Square', '현금', '계좌 이체(엔)', '한국 계좌(원)', '기타', '없음'];
@@ -590,7 +593,7 @@ function admin_(req) {
       var t = textOf_(x.desc), bid = ((x.title + '\n' + t).match(/FD-\d{6}-[A-Z0-9]{4}/) || [])[0] || '';
       x.bid = bid;
       x.desc = bid && (t.indexOf(MEMO_LINE) >= 0 || /^예약번호 FD-/.test(t)) ? memoOf_(t) : t;
-      x.desc = x.desc.slice(0, 4000);
+      x.desc = x.desc.replace(/^잔금 받음: .*(\n|$)/mg, '').replace(/^\s+|\s+$/g, '').slice(0, 4000);
       x.note = notes[x.id] ? notes[x.id].v : null;
       list.push(x);
     });
@@ -822,6 +825,9 @@ function noteSave_(n) {
   var way = PAY_WAYS.indexOf(n.payWay) >= 0 ? n.payWay : '';
   var msg = MESSENGERS.indexOf(n.messenger) >= 0 ? n.messenger : '';
   var lic = LICENSE_WAYS.indexOf(n.license) >= 0 ? n.license : '';
+  var balWay = BAL_WAYS.indexOf(n.balWay) >= 0 ? n.balWay : '';
+  var bal = clip(n.balance, 40).trim(), balDate = /^\d{4}-\d{2}-\d{2}$/.test(n.balDate || '') ? n.balDate : '';
+  var cal = clip(n.cal, 200);
   var link = clip(n.payLink, 500).trim();
   if (link && !/^https:\/\/[\w.-]+\//.test(link)) return { ok: false, error: 'bad_link' };
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -833,14 +839,34 @@ function noteSave_(n) {
     var row = { '일정 ID': eid, '예약번호': clip(n.bookingId, 20), '손님 ID': v['손님 ID'] || '', '날짜': clip(n.date, 10), '제목': clip(n.title, 200),
       '예약금 방식': way, '예약금': clip(n.amount, 40), '결제 링크': link, '결제 확인': linkChanged ? '' : (v['결제 확인'] || ''),
       '연락 메신저': msg, '메신저 아이디': clip(n.messengerId, 200), '메모': clip(n.memo, 5000), '라이센스 확인': lic, '수정 시각': new Date(),
+      '캘린더': cal || v['캘린더'] || '', '잔금': bal, '잔금 방식': bal ? balWay : '', '잔금 받은 날': bal ? (balDate || clip(n.date, 10)) : '',
       '주문 ID': linkChanged ? '' : (v['주문 ID'] || '') };
     var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
     var arr = head.map(function (h) { return row.hasOwnProperty(h) ? row[h] : (cur ? cur.v[h] : ''); });
     if (cur) sh.getRange(cur.row, 1, 1, arr.length).setValues([arr]); else sh.appendRow(arr);
     var saved = notesMap_()[eid];
+    var balText = bal ? '잔금 받음: ' + bal + (balWay ? ' · ' + balWay : '') + ' · ' + saved.v['잔금 받은 날'] : '';
+    var oldText = v['잔금'] ? '잔금 받음: ' + v['잔금'] + (v['잔금 방식'] ? ' · ' + v['잔금 방식'] : '') + ' · ' + (v['잔금 받은 날'] || '') : '';
+    var calWarn = '';
+    if (balText !== oldText) { if (!balanceToEvent_(saved.v['캘린더'], eid, balText)) calWarn = 'calendar'; }
     if (way === 'Square' && link && !/^결제 완료/.test(saved.v['결제 확인'] || '')) payCheck_(saved);
-    return { ok: true, note: saved.v };
+    return { ok: true, note: saved.v, warn: calWarn };
   } finally { lock.releaseLock(); }
+}
+// 캘린더 일정 설명에 '잔금 받음: …' 한 줄을 넣거나 바꿉니다(text가 비면 지웁니다).
+// 예약 일정은 메모 표시선 바로 아래(설명을 다시 써도 남는 자리), 그 밖의 일정은 설명 맨 끝에 둡니다.
+function balanceToEvent_(calId, eid, text) {
+  var ev = null, ids = calId ? [calId] : Object.keys(CFG.CAL).map(function (k) { return CFG.CAL[k]; });
+  for (var i = 0; i < ids.length && !ev; i++) { try { ev = CalendarApp.getCalendarById(ids[i]).getEventById(eid); } catch (x) {} }
+  if (!ev) return false;
+  var t = textOf_(ev.getDescription()).replace(/^잔금 받음: .*(\n|$)/mg, '').replace(/\s+$/, '');
+  var k = t.indexOf(MEMO_LINE);
+  if (text) {
+    if (k >= 0) t = t.slice(0, k + MEMO_LINE.length) + '\n' + text + t.slice(k + MEMO_LINE.length);
+    else t = (t ? t + '\n\n' : '') + text;
+  }
+  ev.setDescription(t);
+  return true;
 }
 // Square 결제 링크 → 주문 → 결제 여부. 결과를 '결제 확인' 칸에 적습니다.
 function payCheck_(n) {

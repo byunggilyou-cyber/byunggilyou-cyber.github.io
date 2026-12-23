@@ -572,7 +572,8 @@ async function handleAdmin(request, env, url) {
     else {
       const t = (k, n) => String((b && b[k]) ?? '').slice(0, n);
       payload = { op: 'note', note: { eventId, bookingId: t('bookingId', 20), date: t('date', 10), title: t('title', 200), payWay: t('payWay', 20), amount: t('amount', 40),
-        payLink: t('payLink', 500), messenger: t('messenger', 20), messengerId: t('messengerId', 200), license: t('license', 20), memo: t('memo', 5000) } };
+        payLink: t('payLink', 500), messenger: t('messenger', 20), messengerId: t('messengerId', 200), license: t('license', 20), memo: t('memo', 5000),
+        cal: t('cal', 200), balance: t('balance', 40), balWay: t('balWay', 20), balDate: t('balDate', 10) } };
     }
   } else if (request.method !== 'GET') return json({ error: 'method' }, 405, { allow: 'GET' });
   if (payload) {
