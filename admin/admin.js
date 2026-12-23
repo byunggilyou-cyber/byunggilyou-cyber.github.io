@@ -20,6 +20,7 @@
   const BANANA = '5';
   const STATS = [['all', '전체'], ['ok', '확정만'], ['tent', '가예약만']];
   const PAY_WAYS = ['Square', '현금', '계좌 이체(엔)', '한국 계좌(원)', '기타', '없음'];
+  const BAL_WAYS = ['현금', '카드(Square)', '계좌 이체', 'PayPay', '기타'];
   const LICENSE_WAYS = ['미확인', '메일로 받음', '카카오톡으로 받음', '현장에서 확인 예정', '현장에서 확인함', '해당 없음(오픈워터)'];
   const MESSENGERS = ['카카오톡', '이메일', '왓츠앱', '인스타그램 DM', '라인', '전화', '기타'];
 
@@ -406,6 +407,18 @@
     const msg = select(MESSENGERS, n['연락 메신저']);
     const mid = input(n['메신저 아이디'], '아이디·번호·주소');
     const lic = select(LICENSE_WAYS, n['라이센스 확인']);
+    // 잔금: 투어 마지막 날 받은 금액. 저장하면 캘린더 일정에도 한 줄로 남습니다.
+    const b0 = splitMoney(n['잔금']);
+    const bunit = document.createElement('select');
+    for (const [u, t] of UNITS) { const o = document.createElement('option'); o.value = u; o.textContent = t; bunit.append(o); }
+    bunit.value = b0.unit;
+    const bal = input(b0.num ? Number(b0.num).toLocaleString('ko-KR') : '', '받은 잔금, 예: 52,000');
+    bal.inputMode = 'numeric';
+    bal.addEventListener('blur', () => { const d = bal.value.replace(/[^\d.]/g, ''); bal.value = d ? Number(d).toLocaleString('ko-KR') : ''; });
+    const balRow = document.createElement('div'); balRow.className = 'money'; balRow.append(bunit, bal);
+    const balVal = () => { const d = bal.value.replace(/[^\d.]/g, ''); return d ? bunit.value + Number(d).toLocaleString('ko-KR') : ''; };
+    const balWay = select(BAL_WAYS, n['잔금 방식']);
+    const balDate = input(n['잔금 받은 날'] || ev.days[ev.days.length - 1], '', 'date');
     const memo = document.createElement('textarea'); memo.rows = 4; memo.value = n['메모'] || ''; memo.placeholder = '손님에 대해 적어 둘 것 (요청, 대화 내용, 특이 사항 등)';
     const save = document.createElement('button'); save.type = 'button'; save.className = 'save'; save.textContent = '저장';
     const linkF = field('Square 결제 링크', link);
@@ -416,16 +429,17 @@
       payState.className = 'paystate' + (/^결제 완료/.test(n['결제 확인'] || '') ? ' paid' : '');
     };
     way.addEventListener('change', showPay); link.addEventListener('input', showPay);
-    el.append(h, field('예약금 방식', way), field('예약금', amountRow), linkF, payRow, field('연락 메신저', msg), field('메신저 아이디', mid), field('라이센스 확인', lic), field('메모', memo), save);
+    el.append(h, field('예약금 방식', way), field('예약금', amountRow), linkF, payRow, field('연락 메신저', msg), field('메신저 아이디', mid), field('라이센스 확인', lic), field('잔금', balRow), field('잔금 받은 방법', balWay), field('잔금 받은 날', balDate), field('메모', memo), save);
     showPay();
     const apply = (note) => { ev.note = note; Object.assign(n, note); showPay(); render(); };
     save.addEventListener('click', async () => {
       save.disabled = true; save.textContent = '저장 중…';
       try {
         const j = await api('note', { method: 'POST', body: JSON.stringify({ eventId: ev.id, bookingId: bookingId || '', date: ev.days[0], title: ev.title,
-          payWay: way.value, amount: amountVal(), payLink: link.value.trim(), messenger: msg.value, messengerId: mid.value, license: lic.value, memo: memo.value }) });
+          payWay: way.value, amount: amountVal(), payLink: link.value.trim(), messenger: msg.value, messengerId: mid.value, license: lic.value, memo: memo.value,
+          cal: ev.cal, balance: balVal(), balWay: balWay.value, balDate: balDate.value }) });
         apply(j.note || {});
-        toast('저장했습니다.');
+        toast(j.warn === 'calendar' ? '저장했습니다. 다만 캘린더 일정에는 잔금을 적지 못했습니다.' : '저장했습니다.');
       } catch (err) {
         if (err.code !== 'login') toast(err.code === 'bad_link' ? '결제 링크는 https:// 로 시작하는 주소여야 합니다.' : '저장하지 못했습니다. 다시 시도해 주십시오.');
       } finally { save.disabled = false; save.textContent = '저장'; }
