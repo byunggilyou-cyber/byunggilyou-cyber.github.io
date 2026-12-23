@@ -569,7 +569,7 @@ function dailyReminders() {
 //  - 관리 기록: 일정 한 건(= 방문 한 번)마다 한 줄. 예약금 방식·결제 링크·연락 메신저·메모.
 //  - 손님: 나중에 손님 데이터베이스로 쓸 탭. 관리 기록의 '손님 ID'로 방문 기록을 묶습니다(방문 횟수·지난 투어·대화 메모·사진 폴더).
 var NOTE_SHEET = '관리 기록';
-var NOTE_COLS = ['일정 ID', '예약번호', '손님 ID', '날짜', '제목', '예약금 방식', '예약금', '결제 링크', '결제 확인', '연락 메신저', '메신저 아이디', '메모', '수정 시각', '주문 ID', '라이센스 확인', '캘린더', '잔금', '잔금 방식', '잔금 받은 날'];
+var NOTE_COLS = ['일정 ID', '예약번호', '손님 ID', '날짜', '제목', '예약금 방식', '예약금', '결제 링크', '결제 확인', '연락 메신저', '메신저 아이디', '메모', '수정 시각', '주문 ID', '라이센스 확인', '캘린더', '잔금', '잔금 방식', '잔금 받은 날', '잔금 결제 ID', '잔금 거래번호'];
 // 잔금(투어 마지막 날 받는 돈): 앱에 적으면 이 탭과 캘린더 일정 설명 한 줄(잔금 받음: …)에 함께 남깁니다. 머니포워드에 옮길 때 이 탭을 씁니다.
 var BAL_WAYS = ['현금', '카드(Square)', '계좌 이체', 'PayPay', '기타'];
 var BAL_LINE = /^잔금 받음: .*$/m;
@@ -630,6 +630,8 @@ function admin_(req) {
       return sendConfirmMail_(mr);
     } finally { ml.releaseLock(); }
   }
+  if (req.op === 'squarefind') return squareFind_(req);
+  if (req.op === 'squarelink') return squareLink_(req);
   if (req.op === 'paycheck') {
     var lock = LockService.getScriptLock(); lock.waitLock(20000);
     try {
@@ -842,18 +844,24 @@ function noteSave_(n) {
       '예약금 방식': way, '예약금': clip(n.amount, 40), '결제 링크': link, '결제 확인': linkChanged ? '' : (v['결제 확인'] || ''),
       '연락 메신저': msg, '메신저 아이디': clip(n.messengerId, 200), '메모': clip(n.memo, 5000), '라이센스 확인': lic, '수정 시각': new Date(),
       '캘린더': cal || v['캘린더'] || '', '잔금': bal, '잔금 방식': bal ? balWay : '', '잔금 받은 날': bal ? (balDate || clip(n.date, 10)) : '',
+      // 카드(Square)가 아니게 바뀌면 연결해 둔 스퀘어 결제를 풉니다.
+      '잔금 결제 ID': bal && balWay === '카드(Square)' ? (v['잔금 결제 ID'] || '') : '', '잔금 거래번호': bal && balWay === '카드(Square)' ? (v['잔금 거래번호'] || '') : '',
       '주문 ID': linkChanged ? '' : (v['주문 ID'] || '') };
     var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
     var arr = head.map(function (h) { return row.hasOwnProperty(h) ? row[h] : (cur ? cur.v[h] : ''); });
     if (cur) sh.getRange(cur.row, 1, 1, arr.length).setValues([arr]); else sh.appendRow(arr);
     var saved = notesMap_()[eid];
-    var balText = bal ? '잔금 받음: ' + bal + (balWay ? ' · ' + balWay : '') + ' · ' + saved.v['잔금 받은 날'] : '';
-    var oldText = v['잔금'] ? '잔금 받음: ' + v['잔금'] + (v['잔금 방식'] ? ' · ' + v['잔금 방식'] : '') + ' · ' + (v['잔금 받은 날'] || '') : '';
+    var balText = balLine_(saved.v), oldText = cur ? balLine_(v) : '';
     var calWarn = '';
     if (balText !== oldText) { if (!balanceToEvent_(saved.v['캘린더'], eid, balText)) calWarn = 'calendar'; }
     if (way === 'Square' && link && !/^결제 완료/.test(saved.v['결제 확인'] || '')) payCheck_(saved);
     return { ok: true, note: saved.v, warn: calWarn };
   } finally { lock.releaseLock(); }
+}
+// 캘린더 일정 설명에 남기는 잔금 한 줄. 스퀘어 결제를 연결했으면 거래번호(머니포워드 분개의 'お取引 No.')도 붙입니다.
+function balLine_(v) {
+  if (!v['잔금']) return '';
+  return '잔금 받음: ' + v['잔금'] + (v['잔금 방식'] ? ' · ' + v['잔금 방식'] : '') + (v['잔금 거래번호'] ? ' No.' + v['잔금 거래번호'] : '') + ' · ' + (v['잔금 받은 날'] || '');
 }
 // 캘린더 일정 설명에 '잔금 받음: …' 한 줄을 넣거나 바꿉니다(text가 비면 지웁니다).
 // 예약 일정은 메모 표시선 바로 아래(설명을 다시 써도 남는 자리), 그 밖의 일정은 설명 맨 끝에 둡니다.
@@ -1053,6 +1061,143 @@ function square_(method, path, body) {
   if (res.getResponseCode() >= 300) { Logger.log(res.getContentText()); return null; }
   return j;
 }
+
+// ===================== 스퀘어 결제 찾기 · 월말 정리 =====================
+// 현장 카드 결제(Square POS)에는 손님 이름이 남지 않습니다. 앱에서 잔금을 '카드(Square)'로 적을 때
+// 그날 결제 중 금액이 같은 것을 보여 주고, 유님이 고르면 결제 ID·거래번호를 '관리 기록'에 저장합니다.
+// 거래번호(receipt_number, 4자리)는 머니포워드 스퀘어 분개 메모의 'お取引 No.'와 같습니다.
+function squarePays_(from, to) {   // from 이상 to 미만 (yyyy-MM-dd, 일본 시간)
+  var out = [], cursor = '';
+  var b = new Date(from + 'T00:00:00+09:00').toISOString(), e = new Date(to + 'T00:00:00+09:00').toISOString();
+  for (var p = 0; p < 30; p++) {
+    var res = square_('get', '/payments?location_id=' + CFG.SQUARE_LOCATION + '&begin_time=' + encodeURIComponent(b) + '&end_time=' + encodeURIComponent(e) +
+      '&sort_order=ASC&limit=100' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
+    if (!res) return null;
+    (res.payments || []).forEach(function (x) { if (x.status === 'COMPLETED') out.push(payView_(x)); });
+    cursor = res.cursor || '';
+    if (!cursor) break;
+  }
+  return out;
+}
+function payView_(x) {
+  var m = x.amount_money || {}, c = x.card_details && x.card_details.card;
+  return { id: x.id, no: x.receipt_number || '', amount: m.amount || 0, currency: m.currency || 'JPY', refunded: (x.refunded_money || {}).amount || 0,
+    time: Utilities.formatDate(new Date(x.created_at), CFG.TZ, 'yyyy-MM-dd HH:mm'), note: String(x.note || '').slice(0, 200),
+    pos: x.source_type === 'CARD' && !/FD-\d{6}-/.test(x.note || ''), card: c ? ((c.card_brand || '') + ' ' + (c.last_4 || '')).trim() : (x.source_type || '') };
+}
+function yen_(s) { var t = String(s || ''); if (/₩|\$|원|달러/.test(t)) return NaN; var d = t.replace(/[^\d]/g, ''); return d ? Number(d) : NaN; }
+function squareFind_(req) {
+  var date = String(req.date || ''), eid = String(req.eventId || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, error: 'bad_date' };
+  if (!prop_('SQUARE_TOKEN')) return { ok: false, error: 'no_square' };
+  var pays = squarePays_(addDays_(date, -1), addDays_(date, 2));
+  if (!pays) return { ok: false, error: 'square_failed' };
+  var map = notesMap_(), used = {};
+  Object.keys(map).forEach(function (k) { var v = map[k].v; if (v['잔금 결제 ID'] && k !== eid) used[v['잔금 결제 ID']] = v['제목'] || v['예약번호'] || '다른 일정'; });
+  var want = yen_(req.amount);
+  pays.forEach(function (p) { p.same = p.amount === want; p.usedBy = used[p.id] || ''; p.day = p.time.slice(0, 10) === date; });
+  pays.sort(function (a, b) { return (b.same - a.same) || (b.day - a.day) || (a.time < b.time ? -1 : 1); });
+  return { ok: true, pays: pays.slice(0, 30) };
+}
+function squareLink_(req) {
+  var eid = String(req.eventId || ''), pid = String(req.payId || '');
+  if (!/^[\w-]{10,64}$/.test(pid) && pid !== '') return { ok: false, error: 'bad_request' };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var n = notesMap_()[eid]; if (!n) return { ok: false, error: 'not_found' };
+    var set = function (k, val) { n.sh.getRange(n.row, n.head.indexOf(k) + 1).setValue(val); n.v[k] = val; };
+    var before = balLine_(n.v);
+    if (!pid) { set('잔금 결제 ID', ''); set('잔금 거래번호', ''); }
+    else {
+      var j = square_('get', '/payments/' + encodeURIComponent(pid)); if (!j || !j.payment) return { ok: false, error: 'square_failed' };
+      var p = payView_(j.payment);
+      // 다른 예약에 연결돼 있던 같은 결제는 풉니다(한 결제 = 한 예약).
+      var all = notesMap_();
+      Object.keys(all).forEach(function (k) {
+        var o = all[k]; if (k === eid || o.v['잔금 결제 ID'] !== p.id) return;
+        ['잔금 결제 ID', '잔금 거래번호'].forEach(function (c) { o.sh.getRange(o.row, o.head.indexOf(c) + 1).setValue(''); o.v[c] = ''; });
+        balanceToEvent_(o.v['캘린더'], k, balLine_(o.v));
+      });
+      set('잔금 결제 ID', p.id); set('잔금 거래번호', p.no);
+      if (!n.v['잔금'] && p.currency === 'JPY') set('잔금', '¥' + p.amount.toLocaleString('ko-KR'));
+      if (!n.v['잔금 방식']) set('잔금 방식', '카드(Square)');
+      if (!n.v['잔금 받은 날']) set('잔금 받은 날', p.time.slice(0, 10));
+    }
+    set('수정 시각', new Date());
+    var warn = '';
+    if (balLine_(n.v) !== before && !balanceToEvent_(n.v['캘린더'], eid, balLine_(n.v))) warn = 'calendar';
+    return { ok: true, note: notesMap_()[eid].v, warn: warn };
+  } finally { lock.releaseLock(); }
+}
+
+// 매달 1일 아침: 지난달 정리 메일 (머니포워드 입력용).
+// 1) 현금·계좌 이체·PayPay로 받은 돈만 CSV로 (카드 결제는 스퀘어에서 머니포워드로 자동으로 들어가므로 넣지 않습니다 = 이중 기록 방지)
+// 2) 스퀘어 카드 결제와 앱 기록 대조: 누구 것인지 모르는 결제, 결제를 연결하지 않은 카드 잔금
+var BOOK_WAYS = { '현금': 1, '계좌 이체': 1, 'PayPay': 1, '계좌 이체(엔)': 1 };
+function monthlyBooks() {
+  var now = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM');
+  var y = +now.slice(0, 4), m = +now.slice(5, 7) - 1; if (m === 0) { y--; m = 12; }
+  monthlyBooksFor(y + '-' + ('0' + m).slice(-2));
+}
+function monthlyBooksFor(ym, noMail) {
+  ym = ym || Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM');
+  var from = ym + '-01', to = addDays_(Utilities.formatDate(new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0), CFG.TZ, 'yyyy-MM-dd'), 1);
+  var in_ = function (d) { d = String(d || '').slice(0, 10); return d >= from && d < to; };
+  var map = notesMap_(), rows = [], cardNotes = [], linked = {};
+  Object.keys(map).forEach(function (k) {
+    var v = map[k].v;
+    if (v['잔금'] && in_(v['잔금 받은 날'])) {
+      if (BOOK_WAYS[v['잔금 방식']]) rows.push([v['잔금 받은 날'], '잔금', v['잔금 방식'], v['잔금'], v['예약번호'] || '', v['제목'] || '']);
+      else if (v['잔금 방식'] === '카드(Square)') cardNotes.push(v);
+    }
+    if (v['잔금 결제 ID']) linked[v['잔금 결제 ID']] = v;
+    if (v['예약금'] && BOOK_WAYS[v['예약금 방식']] && in_(v['날짜'])) rows.push([v['날짜'], '예약금', v['예약금 방식'], v['예약금'], v['예약번호'] || '', v['제목'] || '']);
+  });
+  rows.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+  var pays = squarePays_(from, to) || [], total = 0, refund = 0, unknown = [];
+  pays.forEach(function (p) {
+    total += p.amount; refund += p.refunded;
+    var bid = (p.note.match(/FD-\d{6}-[A-Z0-9]{4}/) || [])[0];
+    if (!linked[p.id] && !bid) unknown.push(p);
+  });
+  var noLink = cardNotes.filter(function (v) { return !v['잔금 결제 ID']; });
+  var q = function (s) { s = String(s == null ? '' : s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  var csv = '\ufeff' + [['날짜', '구분', '받은 방법', '금액', '통화', '예약번호', '일정 제목']].concat(rows.map(function (r) {
+    var cur = /₩|원/.test(r[3]) ? 'KRW' : /\$/.test(r[3]) ? 'USD' : 'JPY';
+    return [r[0], r[1], r[2], String(r[3]).replace(/[^\d.]/g, ''), cur, r[4], r[5]];
+  })).map(function (r) { return r.map(q).join(','); }).join('\r\n');
+  var name = '플레어 ' + ym + ' 현금·계좌 입금.csv';
+  var blob = Utilities.newBlob(csv, 'text/csv', name);
+  var fileUrl = '';
+  try {
+    var parents = DriveApp.getFileById(prop_('SHEET_ID')).getParents();
+    if (parents.hasNext()) fileUrl = parents.next().createFile(blob).getUrl();
+  } catch (x) { Logger.log(x); }
+  var e = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var yen = function (n) { return '¥' + Number(n || 0).toLocaleString('ko-KR'); };
+  var h = '<p>' + ym + ' 정리입니다.</p>' +
+    '<h3>1. 머니포워드에 직접 넣을 것 (현금·계좌 이체·PayPay) ' + rows.length + '건</h3>' +
+    (rows.length ? '<table border="1" cellpadding="4" style="border-collapse:collapse;font-size:13px"><tr><th>날짜</th><th>구분</th><th>방법</th><th>금액</th><th>예약</th></tr>' +
+      rows.map(function (r) { return '<tr><td>' + e(r[0]) + '</td><td>' + e(r[1]) + '</td><td>' + e(r[2]) + '</td><td>' + e(r[3]) + '</td><td>' + e(r[4] || r[5]) + '</td></tr>'; }).join('') + '</table>' : '<p>없음</p>') +
+    '<p style="font-size:13px;color:#555">같은 내용을 CSV로 첨부했습니다' + (fileUrl ? ' (<a href="' + fileUrl + '">드라이브에도 저장</a>)' : '') + '. 카드(Square) 결제는 머니포워드에 자동으로 들어가므로 넣지 않았습니다. 은행 연동 등으로 이미 들어간 입금이 있으면 그 건은 빼고 넣어 주십시오.</p>' +
+    '<h3>2. 스퀘어 카드 결제 대조</h3>' +
+    '<p>스퀘어 결제 ' + pays.length + '건, 합계 ' + yen(total) + (refund ? ' (환불 ' + yen(refund) + ')' : '') + '. 머니포워드의 같은 달 스퀘어 매출 합계와 같은지 확인해 주십시오.</p>' +
+    '<p><b>누구 것인지 모르는 결제 ' + unknown.length + '건</b> (예약번호도 없고 앱에서 연결하지 않은 결제)</p>' +
+    (unknown.length ? '<ul>' + unknown.map(function (p) { return '<li>' + e(p.time) + ' · ' + yen(p.amount) + ' · No.' + e(p.no) + (p.note ? ' · ' + e(p.note) : '') + '</li>'; }).join('') + '</ul>' : '') +
+    '<p><b>카드로 적었지만 스퀘어 결제를 연결하지 않은 잔금 ' + noLink.length + '건</b></p>' +
+    (noLink.length ? '<ul>' + noLink.map(function (v) { return '<li>' + e(v['잔금 받은 날']) + ' · ' + e(v['잔금']) + ' · ' + e(v['제목'] || v['예약번호']) + '</li>'; }).join('') + '</ul>' : '') +
+    '<p style="font-size:13px;color:#555">예약 관리 앱에서 그 예약을 열고 \'스퀘어 결제 찾기\'로 연결하시면 다음 정리부터 빠집니다.</p>';
+  if (noMail === true) { Logger.log(h); Logger.log(csv); return; }
+  MailApp.sendEmail({ to: CFG.OWNER_EMAIL, subject: '[월말 정리] ' + ym + ' 현금·계좌 입금 ' + rows.length + '건, 확인할 카드 결제 ' + (unknown.length + noLink.length) + '건', htmlBody: wrap_(h), attachments: [blob] });
+}
+/** 한 번만 실행: 매달 1일 아침 8시 월말 정리 메일을 예약합니다. */
+function installMonthly() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'monthlyBooks') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('monthlyBooks').timeBased().onMonthDay(1).atHour(8).inTimezone(CFG.TZ).create();
+  Logger.log('매달 1일 8시 월말 정리 예약됨');
+}
+/** 시험: 이번 달 정리를 메일 없이 실행 기록에만 남깁니다. */
+function monthlyBooksTest() { monthlyBooksFor('', true); }
 
 // ===================== 시트 도우미 =====================
 function sheet_() {

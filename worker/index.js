@@ -560,6 +560,17 @@ async function handleAdmin(request, env, url) {
     const id = String((b && b.id) || '').toUpperCase();
     if (!/^FD-\d{6}-[A-Z0-9]{4}$/.test(id)) return json({ error: 'bad_request' }, 400);
     payload = { op: 'confirm', id, mail: !!b.mail, payWay: String(b.payWay || '').slice(0, 30) };
+  } else if (op === 'squarefind' || op === 'squarelink') {
+    // 잔금 카드 결제: 그날 스퀘어 결제 찾기, 고른 결제를 '우리 기록'에 연결
+    if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
+    if (!hostAllowed(request)) return json({ error: 'forbidden' }, 403);
+    let b;
+    try { b = await request.json(); } catch { return json({ error: 'bad_request' }, 400); }
+    const eventId = String((b && b.eventId) || '').slice(0, 300);
+    if (!eventId) return json({ error: 'bad_request' }, 400);
+    payload = op === 'squarefind'
+      ? { op, eventId, date: String(b.date || '').slice(0, 10), amount: String(b.amount || '').slice(0, 40) }
+      : { op, eventId, payId: String(b.payId || '').slice(0, 64) };
   } else if (op === 'note' || op === 'paycheck') {
     // 앱에서 적는 '우리 기록' 저장과 Square 결제 확인 (같은 사이트에서 온 요청만)
     if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
