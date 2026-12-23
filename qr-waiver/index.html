@@ -629,6 +629,12 @@ async function buildPdf(){
   return await pdf.saveAsBase64();
 }
 
+// 강사 텔레그램 알림: 이름과 저장된 서류 주소, 확인 필요 여부만 보냅니다. 실패해도 제출은 이미 끝난 상태라 화면에는 영향이 없습니다.
+function notifyOwner(url){
+  try{ fetch('/api/waiver-done',{method:'POST', keepalive:true, headers:{'content-type':'application/json'},
+    body:JSON.stringify({name:S.info.name, url, check:medNeedsDoctor()||isYouth()})}).catch(()=>{}); }catch(e){}
+}
+
 async function doSubmit(){
   const b=$('#sub'); b.disabled=true; $('#msg').textContent=t('making');
   try{
@@ -638,6 +644,7 @@ async function doSubmit(){
     S.docs['10346']=S.docs.__med;
     const pdf=await buildPdf();
     const r=await gs('submit',{pdf, name:S.info.name, email:S.info.email, lang:S.lang, youth10_11:isYouth(), ageYears:age(), courses:Object.keys(S.courses).filter(k=>S.courses[k])});
+    notifyOwner(r.url);
     localStorage.removeItem('fdw');
     $('#app').innerHTML=`<div class="card"><h2>${t('done')}</h2><p>${t('doneBody')}</p><p><b>${esc(S.info.email)}</b></p><p class="muted">${esc(r.file)}</p>
       <button class="btn" onclick="restartAll(false)">${t('newApp')}</button></div>`;

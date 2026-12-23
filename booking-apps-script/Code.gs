@@ -15,12 +15,16 @@
  *  7) 예약 관리 앱(/admin, 유님 전용): 캘린더 목록·일정·예약 한 건을 읽어 주고, 앱에서 적은 예약금·결제 링크·연락 메신저·메모를
  *     '관리 기록' 탭에 저장합니다. Square 결제 링크는 10분 점검 때 결제 여부를 확인합니다. 캘린더는 바꾸지 않습니다.
  *
+ *  8) 새 예약·결제·확정·기한 만료·카톡 연결·면책서류 도착을 유님 텔레그램으로 알립니다. 건강 내용·연락처는 넣지 않습니다.
+ *
  * 홈페이지 서버(Cloudflare Worker)만 이 스크립트를 부를 수 있도록, 요청마다 비밀 값(WORKER_KEY)을 확인합니다.
  * 비밀 값과 Square 열쇠는 코드가 아니라 '프로젝트 설정 → 스크립트 속성'에 넣습니다.
  *   WORKER_KEY     : setup()이 자동으로 만듭니다. 실행 로그에 나온 값을 Cloudflare 비밀 값 BOOKING_KEY 에 넣습니다
  *   SQUARE_TOKEN   : Square 개발자 화면에서 발급한 Production 액세스 토큰
  *   APPROVE_SECRET : 승인 버튼 서명용 (setup()이 자동으로 만듭니다)
  *   AVAIL_URL      : 공석 자동 계산 웹 앱 주소 (…/exec)
+ *   TELEGRAM_TOKEN : 텔레그램 봇 토큰 (유님이 BotFather에서 받아 직접 입력). 없으면 텔레그램 알림만 보내지 않습니다
+ *   TELEGRAM_CHAT  : 알림을 받을 대화방 번호 (telegramConnect()가 자동으로 넣습니다)
  */
 var CFG = {
   TZ: 'Asia/Tokyo',
@@ -114,9 +118,11 @@ function doPost(e) {
     if (req.action === 'update') return out_(update_(req.id, req.email, req.update || {}));
     if (req.action === 'handoff') return out_(handoff_(req.handoff || {}));
     if (req.action === 'admin') return out_(admin_(req));
+    if (req.action === 'waiver') return out_(waiverDone_(req.waiver || {}));
     return out_({ ok: false, error: 'bad_action' });
   } catch (err) {
     MailApp.sendEmail(CFG.OWNER_EMAIL, '[예약 양식 오류] ' + String(err).slice(0, 80), String(err && err.stack || err));
+    tg_('[시스템 오류] 예약 접수 처리 중 오류가 났습니다. 자세한 내용은 메일을 확인해 주십시오.');
     return out_({ ok: false, error: 'server' });
   }
 }
@@ -136,7 +142,7 @@ function doGet(e) {
     var q = findRow_(p.id);
     if (!q) return html_('예약을 찾지 못했습니다.');
     if (q.v['상태'] !== '입금 대기') return html_('입금 대기 상태가 아닙니다. 현재 상태: ' + q.v['상태']);
-    confirm_(q);
+    confirm_(q, false, '입금 확인 · 예약 확정');
     return html_('입금을 확인했습니다. 예약 ' + p.id + '을(를) 확정하고 손님께 확정 메일을 보냈습니다.');
   }
   if (p.a === 'cancel' && p.id && p.t === sign_('cancel:' + p.id)) {
@@ -171,6 +177,7 @@ function handoff_(h) {
       '<p><b>이름</b> ' + esc_(name) + (bid ? '<br><b>예약번호</b> ' + esc_(bid) + '<br><b>예약 정보</b> ' + esc_(info) : '<br>(예약번호 없음)') + '</p>' +
       '<p><b>문의 요약</b><br>' + esc_(summary).replace(/\n/g, '<br>') + '</p>' +
       '<details><summary>대화 전체</summary><pre style="white-space:pre-wrap;font:inherit">' + esc_(log) + '</pre></details>') });
+  tg_('[카톡 연결] ' + name + '\n상담번호 ' + code + (bid ? '\n예약번호 ' + bid : '') + '\nAI 상담 중 카카오톡 문의를 요청했습니다. 요약은 메일에 있습니다.');
   return { ok: true, info: info ? true : false };
 }
 
@@ -254,6 +261,10 @@ function submit_(b) {
         padiNote_(c.n, lang) + (people.some(needDoctor_) ? L_(lang, { ko: '<p><b>의사 소견서가 필요한 참가자가 있습니다.</b> 건강 질문서를 병원에 가져가 다이빙 가능 소견을 받아 투어 당일 반드시 지참해 주십시오. 소견서는 한국어·일본어·영어로 받으시고, 그 밖의 언어는 PADI 메디컬 양식에 받아 주십시오. 소견서가 없으면 당일 참가하실 수 없습니다. <a href="' + site_(lang) + '/health">다이버 건강 체크리스트</a></p>',
           en: '<p><b>At least one participant needs a doctor\'s clearance.</b> Please take the medical questionnaire to a doctor and be sure to bring the signed form on the tour day. It must be in Korean, Japanese or English; for any other language, please have the PADI medical form signed. Without it, you cannot take part on the day. <a href="' + site_(lang) + '/health">Diver health checklist</a></p>',
           ja: '<p><b>医師の診断書が必要な参加者がいます。</b>病歴診断書を医療機関にお持ちいただき、ダイビング可の署名を受けてツアー当日に必ずご持参ください。診断書は日本語・韓国語・英語のものに限り、その他の言語の場合はPADIの病歴診断書の書式で受けてください。お持ちでない場合、当日ご参加いただけません。<a href="' + site_(lang) + '/health">ダイバー健康チェックリスト</a></p>' }) : ''), lang) });
+    tg_((reasons.length ? '[새 예약 · 확인 필요] ' : '[새 예약] ') + tgLine_(findRow_(id).v) + '\n' +
+      (reasons.length ? '확인하실 내용이 있습니다. 메일에서 내용을 보시고 승인해 주십시오.'
+        : bank_(n, lang, c.n) ? (status === '입금 대기' ? '팀 예약금 입금 안내를 보냈습니다. 입금을 확인하신 뒤 [입금 대기] 메일의 버튼을 눌러 주십시오.' : '계좌 정보가 없어 입금 안내를 보내지 못했습니다. 메일을 확인해 주십시오.')
+        : payUrl ? '결제 링크를 보냈습니다. 결제를 기다리는 중입니다.' : '결제 링크를 만들지 못했습니다. 예약을 확인해 주십시오.'));
     return { ok: true, id: id, status: status, payUrl: payUrl, team: bank_(n, lang, c.n), depositText: depText_(n, lang, c.n), reasons: reasons.length ? reasons.length : 0 };
   } finally { lock.releaseLock(); }
 }
@@ -335,14 +346,14 @@ function checkPayments() {
     var o = square_('get', '/orders/' + oid);
     var order = o && o.order;
     var paid = order && (order.state === 'COMPLETED' || ((order.tenders || []).length && order.net_amount_due_money && order.net_amount_due_money.amount === 0));
-    if (paid) { confirm_(r); continue; }
+    if (paid) { confirm_(r, false, '결제 완료 · 예약 확정'); continue; }
     var lk = linkInfo_(r.v['예약번호']);
     var age = (Date.now() - (lk.at || new Date(r.v['접수 시각']).getTime())) / 36e5;
     if (age > CFG.HOLD_HOURS) expire_(r);
   }
 }
 
-function confirm_(r, quiet) {
+function confirm_(r, quiet, label) {
   var v = r.v, lang = langOf_(v), team = bank_(+v['인원'], lang, v['코스']), dw = depWord_(v['코스'], lang);
   setCell_(r, '상태', '확정'); setCell_(r, '결제 시각', new Date());
   PropertiesService.getScriptProperties().deleteProperty('link:' + v['예약번호']);
@@ -351,6 +362,7 @@ function confirm_(r, quiet) {
     ev.setTitle(ev.getTitle().replace(/^\(가\)/, ''));
     clearColor_(ev);   // 확정 = 캘린더 원래 색
   }
+  tg_('[' + (label || '예약 확정') + '] ' + tgLine_(v) + '\n' + depWord_(v['코스'], 'ko') + ' ' + tgMoney_(v['예약금']) + (padi_(v['코스']) ? '\nPADI eLearning 교재를 등록해 주십시오.' : ''));
   if (quiet) return;   // 앱에서 '메일 없이 확정'을 고른 경우 (나중에 앱에서 보낼 수 있음)
   sendConfirmMail_(r);
   MailApp.sendEmail(CFG.OWNER_EMAIL, '[예약 확정] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + v['인원'] + '명 ' + fmt_(v['시작일']), (lang !== 'ko' ? '(' + lang.toUpperCase() + ' 손님) ' : '') + dw + '이 확인되어 확정 메일을 보냈습니다.' + (padi_(v['코스']) ? ' PADI eLearning 교재를 등록해 주십시오.' : '') + (team ? ' 투어 후 예약금 ' + num_(CFG.KRW_DEPOSIT * v['인원']) + '원을 손님 계좌로 돌려 드려야 합니다.' : ''));
@@ -469,6 +481,7 @@ function expire_(r) {
   dropLink_(v['예약번호']);
   setCell_(r, '상태', '기한 만료');
   var ev = getEvent_(v); if (ev) ev.deleteEvent();
+  tg_('[기한 만료] ' + tgLine_(v) + '\n' + CFG.HOLD_HOURS + '시간 안에 결제가 없어 가예약을 취소했습니다.');
   MailApp.sendEmail({ to: v['이메일'], name: shop_(lang), replyTo: CFG.OWNER_EMAIL, subject: '[' + shop_(lang) + '] ' + L_(lang, { ko: '가예약 취소 안내 ', en: 'Provisional booking cancelled ', ja: '仮予約キャンセルのお知らせ ' }) + v['예약번호'],
     htmlBody: wrap_('<p>' + hi_(v['대표자'], lang) + L_(lang, { ko: CFG.HOLD_HOURS + '시간 안에 ' + depWord_(v['코스'], 'ko') + ' ' + (bank_(+v['인원'], lang, v['코스']) ? '입금' : '결제') + '이 확인되지 않아 가예약을 취소했습니다. 다시 예약하시려면 홈페이지 예약 양식이나 카카오톡으로 문의해 주십시오.',
       en: 'we did not receive the deposit within ' + CFG.HOLD_HOURS + ' hours, so the provisional booking has been cancelled. To book again, please use the booking form on our website or message us on WhatsApp.',
@@ -863,6 +876,7 @@ function checkNoteLinks_() {
     var d = String(v['날짜'] || '');
     if (d && (d < from || d > to)) return;
     n++; payCheck_(x);
+    if (/^결제 완료/.test(v['결제 확인'] || '')) tg_('[결제 완료] ' + v['제목'] + (d ? '\n날짜 ' + d : '') + '\n관리 앱에 적어 두신 Square 링크가 결제되었습니다.' + (v['예약금'] ? ' 예약금 ' + tgMoney_(v['예약금']) : ''));
   });
 }
 
@@ -1103,6 +1117,55 @@ function ownerMail_(row, id) {
     : (team ? '<p>점검을 통과해 한국 계좌 입금 안내를 손님께 바로 보냈습니다. 입금 확인 버튼은 [입금 대기] 메일에 있습니다.</p>' : '<p>점검을 통과해 결제 링크를 손님께 바로 보냈습니다.</p>');
   btn += '<p style="font-size:13px"><a href="' + actUrl_() + '?a=cancel&id=' + id + '&t=' + sign_('cancel:' + id) + '" style="color:#a33">이 예약 취소하기 (가예약 일정 삭제, 손님께 메일은 안 보냄)</a></p>';
   return wrap_(btn + '<table style="border-collapse:collapse;font-size:14px">' + rows + '</table>');
+}
+
+// ===================== 텔레그램 알림 (유님 전용) =====================
+// 알림은 덤입니다. 텔레그램이 멈추거나 설정이 없어도 예약·결제 처리는 그대로 진행되도록 오류를 밖으로 내보내지 않습니다.
+// 텔레그램 서버에 남는 글이므로 건강 내용·전화·이메일은 넣지 않습니다.
+function tg_(text) {
+  try {
+    var token = prop_('TELEGRAM_TOKEN').trim(), chat = prop_('TELEGRAM_CHAT');
+    if (!token || !chat) return false;
+    var res = UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/sendMessage', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      payload: JSON.stringify({ chat_id: chat, text: String(text).slice(0, 3500), link_preview_options: { is_disabled: true } }) });
+    if (res.getResponseCode() === 200) return true;
+    Logger.log('텔레그램 전송 실패: ' + res.getResponseCode());
+  } catch (x) { Logger.log('텔레그램 전송 실패'); }   // 오류 글에 토큰이 든 주소가 섞일 수 있어 내용은 적지 않습니다
+  return false;
+}
+function tgLine_(v) {
+  var n = +v['인원'], d = fmt_(v['시작일']).split('-');
+  return v['대표자'] + (n > 1 ? ' 외 ' + (n - 1) + '명' : '') + ', ' + (d.length === 3 ? (+d[1]) + '/' + (+d[2]) : d[0]) + ' ' + v['코스'] + '\n예약번호 ' + v['예약번호'];
+}
+function tgMoney_(x) { return /^\d+$/.test(String(x)) ? '¥' + num_(x) : String(x || ''); }
+
+// 면책서류 페이지(/qr-waiver/)가 제출을 마친 뒤 홈페이지 서버를 거쳐 부릅니다.
+function waiverDone_(w) {
+  var name = String(w.name || '').replace(/\s+/g, ' ').trim().slice(0, 60), url = String(w.url || '');
+  if (!name || !/^https:\/\/drive\.google\.com\/file\/d\/[\w-]{20,80}\/view(\?usp=\w+)?$/.test(url)) return { ok: false, error: 'bad_request' };
+  var cache = CacheService.getScriptCache(), key = 'wv:' + url.split('/')[5];
+  if (cache.get(key)) return { ok: true };
+  cache.put(key, '1', 21600);
+  var sent = tg_('[면책서류 도착] ' + name + (w.check ? '\n확인이 필요한 항목이 있습니다. 서류를 열어 보십시오.' : '') + '\n' + url);
+  return { ok: true, sent: sent };
+}
+
+/** 처음 한 번 실행: 봇 대화방에서 '시작'을 누른 사람을 찾아 알림 대상으로 저장하고 시험 알림을 보냅니다. */
+function telegramConnect() {
+  var token = prop_('TELEGRAM_TOKEN').trim();
+  if (!token) { Logger.log('TELEGRAM_TOKEN 이 없습니다. 프로젝트 설정 > 스크립트 속성에 넣어 주십시오.'); return; }
+  var j;
+  try { j = JSON.parse(UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/getUpdates', { muteHttpExceptions: true }).getContentText()); }
+  catch (x) { Logger.log('텔레그램에 연결하지 못했습니다.'); return; }
+  if (!j.ok) { Logger.log('토큰이 맞지 않습니다: ' + j.description); return; }
+  var who = {};
+  (j.result || []).forEach(function (u) { var m = u.message; if (m && m.chat && m.chat.type === 'private') who[m.chat.id] = [m.chat.first_name, m.chat.last_name, m.chat.username ? '@' + m.chat.username : ''].filter(String).join(' '); });
+  var ids = Object.keys(who);
+  if (!ids.length) { Logger.log('대화방을 찾지 못했습니다. 텔레그램에서 봇을 열고 시작을 누른 뒤 다시 실행해 주십시오.'); return; }
+  // 봇 이름을 아는 다른 사람이 말을 걸었을 수 있으므로, 두 명 이상이면 자동으로 고르지 않습니다.
+  if (ids.length > 1) { Logger.log('대화방이 여러 개입니다. 맞는 번호를 TELEGRAM_CHAT 에 직접 넣어 주십시오: ' + JSON.stringify(who)); return; }
+  PropertiesService.getScriptProperties().setProperty('TELEGRAM_CHAT', ids[0]);
+  Logger.log('연결: ' + who[ids[0]] + ' / 시험 알림 ' + (tg_('[연결 완료] 플레어다이브 알림이 이 대화방으로 옵니다.') ? '보냄' : '실패'));
 }
 
 // ===================== 설치 =====================
