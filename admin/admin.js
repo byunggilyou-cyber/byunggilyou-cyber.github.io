@@ -470,7 +470,7 @@
           const b = document.createElement('button'); b.type = 'button'; b.className = 'sqpay' + (x.same ? ' same' : '') + (x.id === n['잔금 결제 ID'] ? ' on' : '');
           const top = document.createElement('b'); top.textContent = `¥${Number(x.amount).toLocaleString('ko-KR')}  ·  ${x.time.slice(5)}`;
           const sub = document.createElement('span');
-          sub.textContent = [`No.${x.no}`, x.card, x.note, x.refunded ? '환불 있음' : '', x.usedBy ? `이미 연결: ${x.usedBy}` : ''].filter(Boolean).join(' · ');
+          sub.textContent = [`No.${x.no}`, x.card, x.buyer, x.note, x.refunded ? '환불 있음' : '', x.usedBy ? `이미 연결: ${x.usedBy}` : ''].filter(Boolean).join(' · ');
           b.append(top, sub);
           b.addEventListener('click', async () => {
             if (x.usedBy && !confirm(`이 결제는 '${x.usedBy}'에 이미 연결되어 있습니다. 이 예약으로 옮길까요?`)) return;
