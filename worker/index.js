@@ -267,6 +267,22 @@ async function handleBooking(request, env) {
   }
   return json({ ok: false, error: 'bad_action' }, 400);
 }
+// 면책서류 제출 알림 (/api/waiver-done): 유님 텔레그램으로 이름과 드라이브 주소만 전달합니다. 건강 답변은 받지 않습니다.
+async function handleWaiverDone(request, env) {
+  if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
+  if (!hostAllowed(request)) return json({ error: 'forbidden' }, 403);
+  if (env.CHAT_LIMITER) {
+    const { success } = await env.CHAT_LIMITER.limit({ key: 'wv:' + (request.headers.get('cf-connecting-ip') || 'unknown') });
+    if (!success) return json({ ok: false, error: 'busy' }, 429);
+  }
+  let b;
+  try { b = await request.json(); } catch { return json({ ok: false, error: 'bad_request' }, 400); }
+  if (!b || typeof b.name !== 'string' || typeof b.url !== 'string') return json({ ok: false, error: 'bad_request' }, 400);
+  try {
+    const r = await callBooking(env, { action: 'waiver', waiver: { name: b.name.slice(0, 60), url: b.url.slice(0, 200), check: b.check === true } });
+    return json({ ok: !!(r && r.ok) });
+  } catch { return json({ ok: false, error: 'upstream' }, 502); }
+}
 // 유님 메일의 승인·입금 확인·취소 버튼 (/act): 서명은 Apps Script가 확인합니다. 여기서는 그대로 전달만 합니다.
 async function handleAct(url) {
   const a = url.searchParams.get('a') || '', id = url.searchParams.get('id') || '', t = url.searchParams.get('t') || '';
@@ -544,6 +560,17 @@ async function handleAdmin(request, env, url) {
     const id = String((b && b.id) || '').toUpperCase();
     if (!/^FD-\d{6}-[A-Z0-9]{4}$/.test(id)) return json({ error: 'bad_request' }, 400);
     payload = { op: 'confirm', id, mail: !!b.mail, payWay: String(b.payWay || '').slice(0, 30) };
+  } else if (op === 'squarefind' || op === 'squarelink') {
+    // 잔금 카드 결제: 그날 스퀘어 결제 찾기, 고른 결제를 '우리 기록'에 연결
+    if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
+    if (!hostAllowed(request)) return json({ error: 'forbidden' }, 403);
+    let b;
+    try { b = await request.json(); } catch { return json({ error: 'bad_request' }, 400); }
+    const eventId = String((b && b.eventId) || '').slice(0, 300);
+    if (!eventId) return json({ error: 'bad_request' }, 400);
+    payload = op === 'squarefind'
+      ? { op, eventId, date: String(b.date || '').slice(0, 10), amount: String(b.amount || '').slice(0, 40) }
+      : { op, eventId, payId: String(b.payId || '').slice(0, 64) };
   } else if (op === 'note' || op === 'paycheck') {
     // 앱에서 적는 '우리 기록' 저장과 Square 결제 확인 (같은 사이트에서 온 요청만)
     if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
@@ -556,7 +583,8 @@ async function handleAdmin(request, env, url) {
     else {
       const t = (k, n) => String((b && b[k]) ?? '').slice(0, n);
       payload = { op: 'note', note: { eventId, bookingId: t('bookingId', 20), date: t('date', 10), title: t('title', 200), payWay: t('payWay', 20), amount: t('amount', 40),
-        payLink: t('payLink', 500), messenger: t('messenger', 20), messengerId: t('messengerId', 200), license: t('license', 20), memo: t('memo', 5000) } };
+        payLink: t('payLink', 500), messenger: t('messenger', 20), messengerId: t('messengerId', 200), license: t('license', 20), memo: t('memo', 5000),
+        cal: t('cal', 200), balance: t('balance', 40), balWay: t('balWay', 20), balDate: t('balDate', 10) } };
     }
   } else if (request.method !== 'GET') return json({ error: 'method' }, 405, { allow: 'GET' });
   if (payload) {
@@ -642,6 +670,7 @@ export default {
     if (url.pathname === '/api/avail') return handleAvail(env, request);
     if (url.pathname === '/api/booking') return handleBooking(request, env);
     if (url.pathname === '/api/handoff') return handleHandoff(request, env);
+    if (url.pathname === '/api/waiver-done') return handleWaiverDone(request, env);
     if (url.pathname === '/act') return handleAct(url);
     if (url.pathname.startsWith('/api/admin/')) return handleAdmin(request, env, url);
     if (url.pathname === '/api/chat') {

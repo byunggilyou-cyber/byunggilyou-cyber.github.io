@@ -48,6 +48,7 @@
   .stop h2{color:#c0392b}
   .muted{color:#6b7a89;font-size:14px}
   .progress{height:5px;background:#d5dde6} .progress div{height:5px;background:#f0b44c;width:0}
+  .birthmsg{margin:-4px 0 10px;font-size:15px} .birthmsg:empty{display:none} .birthmsg .ok{color:#1e824c;font-weight:600}
   .hidden{display:none}
 </style>
 </head>
@@ -62,7 +63,7 @@ const T = {
  ko:{
   start:'시작하기', next:'다음', back:'이전', submit:'제출하기', yes:'예', no:'아니오',
   courseQ:'참가하시는 코스를 모두 체크해 주세요', fun:'펀다이빙', ow:'오픈워터 강습', cont:'연속 코스 (오픈워터 + 어드밴스드 등)', adv:'상급 강습 (어드밴스드·스페셜티 등)',
-  info:'기본 정보', name:'이름', birth:'생년월일', phone:'전화번호', email:'이메일 (서류 사본을 보내 드립니다)',
+  birthDoc:'생년월일', info:'기본 정보', name:'이름', birth:'생년월일 (숫자 8자리)', birthEx:'예: 19900521', birthBad:'생년월일을 다시 확인해 주세요. 연도 4자리, 월 2자리, 일 2자리 순서입니다. 예: 19900521', phone:'전화번호', email:'이메일 (서류 사본을 보내 드립니다)',
   emg:'비상연락처', emgName:'이름', emgRel:'관계', emgPhone:'전화번호',
   cert:'보유 라이선스 (단체·등급·번호) — 선택, 현장에서 보여 주셔도 됩니다', guardian:'보호자 정보 (18세 미만 참가자)', gName:'보호자 이름', gRel:'참가자와의 관계', gPhone:'보호자 연락처 (활동 중 연락 가능한 번호)',
   minorNote:'18세 미만 참가자입니다. 보호자께서 대신 작성하고 서명해 주세요.',
@@ -84,7 +85,7 @@ const T = {
  en:{
   start:'Start', next:'Next', back:'Back', submit:'Submit', yes:'Yes', no:'No',
   courseQ:'Check every program you will join', fun:'Fun diving', ow:'Open Water course', cont:'Combined course (Open Water + Advanced, etc.)', adv:'Continuing education (Advanced, Specialty, etc.)',
-  info:'Your information', name:'Full name', birth:'Date of birth', phone:'Phone', email:'Email (we send you a copy)',
+  birthDoc:'Date of birth', info:'Your information', name:'Full name', birth:'Date of birth (8 digits: year, month, day)', birthEx:'e.g. 19900521', birthBad:'Please check your date of birth. Enter year (4 digits), month (2), day (2), e.g. 19900521 for 21 May 1990.', phone:'Phone', email:'Email (we send you a copy)',
   emg:'Emergency contact', emgName:'Name', emgRel:'Relationship', emgPhone:'Phone',
   cert:'Certification (agency, level, number) — optional, you may show your card on site', guardian:'Parent/guardian (participants under 18)', gName:'Parent/guardian name', gRel:'Relationship', gPhone:'Parent/guardian phone (reachable during the activity)',
   minorNote:'The participant is under 18. A parent or guardian should fill in and sign the forms.',
@@ -106,7 +107,7 @@ const T = {
  ja:{
   start:'はじめる', next:'次へ', back:'戻る', submit:'送信する', yes:'はい', no:'いいえ',
   courseQ:'参加するプログラムをすべて選んでください', fun:'ファンダイビング', ow:'オープンウォーター講習', cont:'連続コース（オープンウォーター＋アドバンスなど）', adv:'継続教育（アドバンス・スペシャルティなど）',
-  info:'基本情報', name:'氏名', birth:'生年月日', phone:'電話番号', email:'メールアドレス（控えをお送りします）',
+  birthDoc:'生年月日', info:'基本情報', name:'氏名', birth:'生年月日（数字8桁）', birthEx:'例：19900521', birthBad:'生年月日をご確認ください。西暦4桁・月2桁・日2桁の順に入力してください。例：19900521', phone:'電話番号', email:'メールアドレス（控えをお送りします）',
   emg:'緊急連絡先', emgName:'氏名', emgRel:'続柄', emgPhone:'電話番号',
   cert:'お持ちのライセンス（団体・ランク・番号）— 任意、当日現地でご提示いただいても構いません', guardian:'保護者情報（18歳未満の参加者）', gName:'保護者氏名', gRel:'参加者との関係', gPhone:'保護者の連絡先（活動中に連絡が取れる番号）',
   minorNote:'18歳未満の参加者です。保護者の方がご記入・ご署名ください。',
@@ -199,6 +200,7 @@ function fileKey(form, lang){
 /* ===================== 계산 ===================== */
 function age(){ const b=S.info.birth; if(!b) return null; const d=new Date(b), n=new Date(); let a=n.getFullYear()-d.getFullYear(); if(n<new Date(n.getFullYear(),d.getMonth(),d.getDate())) a--; return a; }
 const isMinor = ()=> { const a=age(); return a!==null && a<18; };
+const isUnder10 = ()=> { const a=age(); return a!==null && a<10; };
 const isCourse = ()=> S.courses.ow||S.courses.cont||S.courses.adv;
 const isYouth = ()=> { const a=age(); return a!==null && a>=10 && a<=11 && isCourse(); };
 function docList(){
@@ -261,14 +263,13 @@ const VIEWS = {
    <button class="btn sec" onclick="go(0)">${t('back')}</button></div>`;
  },
  info(){
-  const i=S.info, f=(k,type='text',lab=t(k))=>`<label class="muted">${lab}</label><input type="${type}" data-k="${k}" value="${esc(i[k])}" oninput="S.info['${k}']=this.value;this.classList.remove('bad');save()" ${k==='birth'?'onchange="render()"':''}>`;
-  const a=age();
+  const i=S.info, f=(k,type='text',lab=t(k))=>`<label class="muted">${lab}</label><input type="${type}" data-k="${k}" value="${esc(i[k])}" oninput="S.info['${k}']=this.value;this.classList.remove('bad');save()">`;
   $('#app').innerHTML = `<div class="card"><h2>${t('info')}</h2>
-   ${f('name')}${f('birth','date')}${f('phone','tel')}${f('email','email')}
+   ${f('name')}<label class="muted" for="birthIn">${t('birth')}</label><input type="text" id="birthIn" data-k="birth" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="${t('birthEx')}" value="${esc(birthText())}" oninput="birthInput(this,event)"><p id="birthMsg" class="birthmsg">${birthMsg()}</p>${f('phone','tel')}${f('email','email')}
    <h3>${t('emg')}</h3>${f('emgName','text',t('emgName'))}${f('emgRel','text',t('emgRel'))}${f('emgPhone','tel',t('emgPhone'))}
    ${S.courses.fun?f('cert','text',t('cert')):''}
-   ${isMinor()?`<div class="warn">${t('minorNote')}</div><h3>${t('guardian')}</h3>${f('gName','text',t('gName'))}${f('gRel','text',t('gRel'))}${f('gPhone','tel',t('gPhone'))}`:''}
-   ${a!==null&&a<10?`<div class="stop">${t('under10')}</div>`:''}
+   <div id="minorBox" class="${isMinor()?'':'hidden'}"><div class="warn">${t('minorNote')}</div><h3>${t('guardian')}</h3>${f('gName','text',t('gName'))}${f('gRel','text',t('gRel'))}${f('gPhone','tel',t('gPhone'))}</div>
+   <div id="under10Box" class="stop ${isUnder10()?'':'hidden'}">${t('under10')}</div>
    <button class="btn" onclick="infoNext()">${t('next')}</button><button class="btn sec" onclick="go(1)">${t('back')}</button></div>`;
  },
  async medical(){
@@ -401,6 +402,38 @@ function ans(kind,i,v){
   log('med:'+label+'='+v); save(); const y=window.scrollY; render().then(()=>window.scrollTo(0,y));
 }
 function keepRender(){ const y=window.scrollY; render().then(()=>window.scrollTo(0,y)); }
+/* 생년월일: 숫자 8자리를 치면 1990-05-21 모양으로 보여 줌. 올바른 날짜일 때만 S.info.birth 에 저장 */
+function birthText(){ return S.info.birthRaw!==undefined ? S.info.birthRaw : (S.info.birth||''); }
+function birthIso(txt){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(txt); if(!m) return '';
+  const y=+m[1], d=new Date(y,+m[2]-1,+m[3]);
+  return y>=1900 && d.getMonth()===+m[2]-1 && d.getDate()===+m[3] && d<=new Date() ? txt : '';
+}
+function birthMsg(){
+  if (S.info.birth){
+    const [y,m,d]=S.info.birth.split('-').map(Number);
+    return `<span class="ok">✓ ${new Date(y,m-1,d).toLocaleDateString({ko:'ko-KR',en:'en-GB',ja:'ja-JP'}[S.lang],{year:'numeric',month:'long',day:'numeric'})}</span>`;
+  }
+  return birthText().length===10 ? `<span class="errmsg">${t('birthBad')}</span>` : '';
+}
+function birthInput(el, ev){
+  let v=el.value.normalize('NFKC'), pos=el.selectionStart;
+  const atEnd=pos===el.value.length;
+  if (atEnd && !/^delete/.test(ev.inputType||'')) v=v.replace(/(\D)(\d)(?=\D)/g,'$10$2');   // 1990-5- → 1990-05
+  const before=el.value.slice(0,pos).replace(/\D/g,'').length;
+  const n=v.replace(/\D/g,'').slice(0,8);
+  const out=[n.slice(0,4),n.slice(4,6),n.slice(6)].filter(Boolean).join('-');
+  if (out!==el.value){
+    el.value=out;
+    const p=atEnd ? out.length : before+(before>4?1:0)+(before>6?1:0);
+    el.setSelectionRange(p,p);
+  }
+  S.info.birthRaw=out; S.info.birth=birthIso(out); save();
+  el.classList.toggle('bad', out.length===10 && !S.info.birth);
+  $('#birthMsg').innerHTML=birthMsg();
+  $('#minorBox').classList.toggle('hidden',!isMinor());
+  $('#under10Box').classList.toggle('hidden',!isUnder10());
+}
 function infoNext(){
   const i=S.info, need=['name','birth','phone','email','emgName','emgRel','emgPhone'].concat(isMinor()?['gName','gRel','gPhone']:[]);
   const miss=need.filter(k=>!String(i[k]||'').trim());
@@ -409,7 +442,7 @@ function infoNext(){
     miss.forEach(k=>{ const el=document.querySelector(`#app input[data-k="${k}"]`); if(el) el.classList.add('bad'); });
     const first=document.querySelector('#app input.bad'); if(first){ first.scrollIntoView({block:'center'}); first.focus(); }
     let m=document.getElementById('fillMsg'); if(!m){ m=document.createElement('p'); m.id='fillMsg'; m.className='errmsg'; document.querySelector('#app .card').appendChild(m); }
-    m.textContent=t('fill'); return;
+    m.textContent=t(miss.length===1&&miss[0]==='birth'&&birthText()?'birthBad':'fill'); return;
   }
   const a=age(); if (a!==null && a<10) return go(5);
   go(3);
@@ -559,7 +592,7 @@ async function buildPdf(){
   const L=docList(); const ag=age();
   // 표지
   const cover=textPages('FLARE DIVE — '+(S.info.name||''), [
-    {text:`${t('name')}: ${S.info.name}   ${t('birth')}: ${S.info.birth} (${ag})`},
+    {text:`${t('name')}: ${S.info.name}   ${t('birthDoc')}: ${S.info.birth} (${ag})`},
     {text:`${t('phone')}: ${S.info.phone}   ${t('email')}: ${S.info.email}`},
     {text:`${t('emg')}: ${S.info.emgName} / ${S.info.emgRel} / ${S.info.emgPhone}`},
     S.info.cert?{text:`${t('cert')}: ${S.info.cert}`}:null,
@@ -596,6 +629,17 @@ async function buildPdf(){
   return await pdf.saveAsBase64();
 }
 
+// 강사 텔레그램 알림: 이름과 저장된 서류 주소, 확인 필요 여부만 보냅니다. 실패해도 제출은 이미 끝난 상태라 화면에는 영향이 없습니다.
+// 배 위처럼 전파가 약하거나 여러 명이 한꺼번에 보내 막히면, 화면이 열려 있는 동안 1분 뒤 다시 두 번까지 보냅니다.
+function notifyOwner(url){
+  try{
+    const body=JSON.stringify({name:S.info.name, url, check:medNeedsDoctor()||isYouth()});
+    const send=left=>fetch('/api/waiver-done',{method:'POST', keepalive:true, headers:{'content-type':'application/json'}, body})
+      .then(r=>r.json()).then(j=>{ if(!j.ok) throw 0; }).catch(()=>{ if(left>0) setTimeout(()=>send(left-1), 65000); });
+    send(2);
+  }catch(e){}
+}
+
 async function doSubmit(){
   const b=$('#sub'); b.disabled=true; $('#msg').textContent=t('making');
   try{
@@ -605,6 +649,7 @@ async function doSubmit(){
     S.docs['10346']=S.docs.__med;
     const pdf=await buildPdf();
     const r=await gs('submit',{pdf, name:S.info.name, email:S.info.email, lang:S.lang, youth10_11:isYouth(), ageYears:age(), courses:Object.keys(S.courses).filter(k=>S.courses[k])});
+    notifyOwner(r.url);
     localStorage.removeItem('fdw');
     $('#app').innerHTML=`<div class="card"><h2>${t('done')}</h2><p>${t('doneBody')}</p><p><b>${esc(S.info.email)}</b></p><p class="muted">${esc(r.file)}</p>
       <button class="btn" onclick="restartAll(false)">${t('newApp')}</button></div>`;
