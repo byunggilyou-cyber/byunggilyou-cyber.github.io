@@ -419,6 +419,20 @@
     const balVal = () => { const d = bal.value.replace(/[^\d.]/g, ''); return d ? bunit.value + Number(d).toLocaleString('ko-KR') : ''; };
     const balWay = select(BAL_WAYS, n['잔금 방식']);
     const balDate = input(n['잔금 받은 날'] || ev.days[ev.days.length - 1], '', 'date');
+    // 잔금을 카드(Square)로 받았으면: 그날 스퀘어 결제 중 같은 금액을 찾아 연결 (누구 결제인지 남기기)
+    const sqState = document.createElement('div'); sqState.className = 'paystate';
+    const sqFind = document.createElement('button'); sqFind.type = 'button'; sqFind.className = 'small'; sqFind.textContent = '스퀘어 결제 찾기';
+    const sqRow = document.createElement('div'); sqRow.className = 'payrow'; sqRow.append(sqState, sqFind);
+    const sqList = document.createElement('div'); sqList.className = 'sqlist';
+    const showSq = () => {
+      sqRow.hidden = balWay.value !== '카드(Square)';
+      if (sqRow.hidden) sqList.replaceChildren();
+      const no = n['잔금 거래번호'];
+      sqState.textContent = no ? `스퀘어 결제 연결됨 · No.${no}` : '어느 스퀘어 결제인지 아직 연결하지 않았습니다.';
+      sqState.className = 'paystate' + (no ? ' paid' : '');
+      sqFind.textContent = no ? '다시 찾기' : '스퀘어 결제 찾기';
+    };
+    balWay.addEventListener('change', showSq);
     const memo = document.createElement('textarea'); memo.rows = 4; memo.value = n['메모'] || ''; memo.placeholder = '손님에 대해 적어 둘 것 (요청, 대화 내용, 특이 사항 등)';
     const save = document.createElement('button'); save.type = 'button'; save.className = 'save'; save.textContent = '저장';
     const linkF = field('Square 결제 링크', link);
@@ -429,9 +443,9 @@
       payState.className = 'paystate' + (/^결제 완료/.test(n['결제 확인'] || '') ? ' paid' : '');
     };
     way.addEventListener('change', showPay); link.addEventListener('input', showPay);
-    el.append(h, field('예약금 방식', way), field('예약금', amountRow), linkF, payRow, field('연락 메신저', msg), field('메신저 아이디', mid), field('라이센스 확인', lic), field('잔금', balRow), field('잔금 받은 방법', balWay), field('잔금 받은 날', balDate), field('메모', memo), save);
-    showPay();
-    const apply = (note) => { ev.note = note; Object.assign(n, note); showPay(); render(); };
+    el.append(h, field('예약금 방식', way), field('예약금', amountRow), linkF, payRow, field('연락 메신저', msg), field('메신저 아이디', mid), field('라이센스 확인', lic), field('잔금', balRow), field('잔금 받은 방법', balWay), sqRow, sqList, field('잔금 받은 날', balDate), field('메모', memo), save);
+    showPay(); showSq();
+    const apply = (note) => { ev.note = note; Object.assign(n, note); showPay(); showSq(); render(); };
     save.addEventListener('click', async () => {
       save.disabled = true; save.textContent = '저장 중…';
       try {
@@ -443,6 +457,35 @@
       } catch (err) {
         if (err.code !== 'login') toast(err.code === 'bad_link' ? '결제 링크는 https:// 로 시작하는 주소여야 합니다.' : '저장하지 못했습니다. 다시 시도해 주십시오.');
       } finally { save.disabled = false; save.textContent = '저장'; }
+    });
+    sqFind.addEventListener('click', async () => {
+      if (!ev.note || n['잔금 방식'] !== '카드(Square)' || !n['잔금']) { toast('잔금과 받은 방법을 먼저 저장해 주십시오.'); return; }
+      sqFind.disabled = true; sqState.textContent = '스퀘어에서 찾는 중…';
+      try {
+        const j = await api('squarefind', { method: 'POST', body: JSON.stringify({ eventId: ev.id, date: balDate.value, amount: balVal() }) });
+        sqList.replaceChildren();
+        const pays = j.pays || [];
+        if (!pays.length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = '그날 앞뒤로 스퀘어 결제가 없습니다.'; sqList.append(p); }
+        for (const x of pays) {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'sqpay' + (x.same ? ' same' : '') + (x.id === n['잔금 결제 ID'] ? ' on' : '');
+          const top = document.createElement('b'); top.textContent = `¥${Number(x.amount).toLocaleString('ko-KR')}  ·  ${x.time.slice(5)}`;
+          const sub = document.createElement('span');
+          sub.textContent = [`No.${x.no}`, x.card, x.note, x.refunded ? '환불 있음' : '', x.usedBy ? `이미 연결: ${x.usedBy}` : ''].filter(Boolean).join(' · ');
+          b.append(top, sub);
+          b.addEventListener('click', async () => {
+            if (x.usedBy && !confirm(`이 결제는 '${x.usedBy}'에 이미 연결되어 있습니다. 이 예약으로 옮길까요?`)) return;
+            try {
+              const r = await api('squarelink', { method: 'POST', body: JSON.stringify({ eventId: ev.id, payId: x.id }) });
+              apply(r.note || {}); sqList.replaceChildren();
+              toast(r.warn === 'calendar' ? '연결했습니다. 다만 캘린더 일정에는 적지 못했습니다.' : `No.${x.no} 결제를 연결했습니다.`);
+            } catch (err) { if (err.code !== 'login') toast('연결하지 못했습니다. 다시 시도해 주십시오.'); }
+          });
+          sqList.append(b);
+        }
+        showSq();
+      } catch (err) {
+        if (err.code !== 'login') sqState.textContent = err.code === 'no_square' ? 'Square 열쇠가 없어 찾을 수 없습니다.' : '스퀘어에서 찾지 못했습니다. 다시 시도해 주십시오.';
+      } finally { sqFind.disabled = false; }
     });
     check.addEventListener('click', async () => {
       check.disabled = true; payState.textContent = 'Square에서 확인 중…';
