@@ -331,6 +331,8 @@ function sendPayLink_(r) {
 
 // 10분마다: 결제 확인과 기한 지난 가예약 정리
 function checkPayments() {
+  // 유님이 봇 토큰을 넣으면 다음 점검 때 자동으로 대화방을 연결하고 시험 알림을 보냅니다.
+  if (prop_('TELEGRAM_TOKEN') && !prop_('TELEGRAM_CHAT')) { try { telegramConnect(); } catch (x) { Logger.log('텔레그램 연결 실패'); } }
   try { checkNoteLinks_(); } catch (x) { Logger.log(x); }
   var sh = sheet_(), data = sh.getDataRange().getValues(), head = data[0];
   var ix = {}; head.forEach(function (h, i) { ix[h] = i; });
@@ -1188,7 +1190,7 @@ function waiverDone_(w) {
   } finally { if (locked) lock.releaseLock(); }
 }
 
-/** 처음 한 번 실행: 봇 대화방에서 '시작'을 누른 사람을 찾아 알림 대상으로 저장하고 시험 알림을 보냅니다. */
+/** 10분 점검이 자동으로 부릅니다(직접 실행해도 됩니다): 봇 대화방에서 '시작'을 누른 사람을 찾아 알림 대상으로 저장하고 시험 알림을 보냅니다. */
 function telegramConnect() {
   var token = prop_('TELEGRAM_TOKEN').trim();
   if (!token) { Logger.log('TELEGRAM_TOKEN 이 없습니다. 프로젝트 설정 > 스크립트 속성에 넣어 주십시오.'); return; }
