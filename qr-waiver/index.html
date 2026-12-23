@@ -630,9 +630,14 @@ async function buildPdf(){
 }
 
 // 강사 텔레그램 알림: 이름과 저장된 서류 주소, 확인 필요 여부만 보냅니다. 실패해도 제출은 이미 끝난 상태라 화면에는 영향이 없습니다.
+// 배 위처럼 전파가 약하거나 여러 명이 한꺼번에 보내 막히면, 화면이 열려 있는 동안 1분 뒤 다시 두 번까지 보냅니다.
 function notifyOwner(url){
-  try{ fetch('/api/waiver-done',{method:'POST', keepalive:true, headers:{'content-type':'application/json'},
-    body:JSON.stringify({name:S.info.name, url, check:medNeedsDoctor()||isYouth()})}).catch(()=>{}); }catch(e){}
+  try{
+    const body=JSON.stringify({name:S.info.name, url, check:medNeedsDoctor()||isYouth()});
+    const send=left=>fetch('/api/waiver-done',{method:'POST', keepalive:true, headers:{'content-type':'application/json'}, body})
+      .then(r=>r.json()).then(j=>{ if(!j.ok) throw 0; }).catch(()=>{ if(left>0) setTimeout(()=>send(left-1), 65000); });
+    send(2);
+  }catch(e){}
 }
 
 async function doSubmit(){

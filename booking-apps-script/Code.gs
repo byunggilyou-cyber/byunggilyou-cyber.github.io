@@ -1144,11 +1144,22 @@ function tgMoney_(x) { return /^\d+$/.test(String(x)) ? '¥' + num_(x) : String(
 function waiverDone_(w) {
   var name = String(w.name || '').replace(/\s+/g, ' ').trim().slice(0, 60), url = String(w.url || '');
   if (!name || !/^https:\/\/drive\.google\.com\/file\/d\/[\w-]{20,80}\/view(\?usp=\w+)?$/.test(url)) return { ok: false, error: 'bad_request' };
-  var cache = CacheService.getScriptCache(), key = 'wv:' + url.split('/')[5];
-  if (cache.get(key)) return { ok: true };
-  cache.put(key, '1', 21600);
-  var sent = tg_((w.check ? '⚠️ [면책서류 확인 필요] ' + name + '\n투어 전에 서류를 열어 확인해 주십시오.' : '[면책서류 도착] ' + name) + '\n' + url);
-  return { ok: true, sent: sent };
+  // 배나 차 안에서 여러 명이 동시에 제출하므로, 명단이 서로 덮어쓰지 않게 한 명씩 처리합니다.
+  var lock = LockService.getScriptLock(), locked = lock.tryLock(15000);
+  try {
+    var cache = CacheService.getScriptCache(), key = 'wv:' + url.split('/')[5];
+    if (cache.get(key)) return { ok: true };
+    var p = PropertiesService.getScriptProperties(), today = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'), day = {};
+    try { day = JSON.parse(p.getProperty('WAIVER_TODAY') || '{}'); } catch (x) {}
+    if (day.d !== today) day = { d: today, names: [] };
+    var names = day.names.concat([name + (w.check ? ' ⚠️' : '')]).slice(-60);
+    var sent = tg_((w.check ? '⚠️ ' + name + ' 면책서류 제출, 확인 필요\n서류를 열어 확인해 주십시오.' : '✅ ' + name + ' 면책서류 제출') + '\n' + url +
+      '\n\n오늘 제출 ' + names.length + '명: ' + names.join(', '));
+    if (!sent) return { ok: false, error: 'not_sent' };   // 페이지가 잠시 뒤 다시 보냅니다
+    cache.put(key, '1', 21600);
+    if (locked) p.setProperty('WAIVER_TODAY', JSON.stringify({ d: today, names: names }));   // 다음 날 첫 제출 때 새로 시작
+    return { ok: true, sent: true };
+  } finally { if (locked) lock.releaseLock(); }
 }
 
 /** 처음 한 번 실행: 봇 대화방에서 '시작'을 누른 사람을 찾아 알림 대상으로 저장하고 시험 알림을 보냅니다. */
