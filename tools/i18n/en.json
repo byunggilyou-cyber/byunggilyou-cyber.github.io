@@ -1024,7 +1024,40 @@
   "<b>일정</b> 케라마 펀다이빙과 같습니다 (<a href=\"/tour-fun#day\" style=\"color:var(--teal-d)\">하루 일정 보기</a>)": "<b>Schedule</b> Same as Kerama fun diving (<a href=\"/tour-fun#day\" style=\"color:var(--teal-d)\">see the daily schedule</a>)",
   "공석을 먼저 확인하신 뒤 예약해 주십시오. 투어 전날과 당일 예약은 받지 않습니다.": "Please check availability first, then book. We do not accept bookings for the next day or the same day.",
   "위 달력에서 날짜를 확인합니다.": "Check your date on the calendar above.",
-  "<a class=\"btn bkgo\" href=\"/booking-form\">예약 양식 작성하기</a>": "<a class=\"btn bkgo\" href=\"/booking-form\">Fill in the booking form</a>"
+  "<a class=\"btn bkgo\" href=\"/booking-form\">예약 양식 작성하기</a>": "<a class=\"btn bkgo\" href=\"/booking-form\">Fill in the booking form</a>",
+  "오키나와 스쿠버다이빙에서 가장 추천하는 바다입니다. 오픈워터 이상이면 누구나 참가할 수 있습니다.": "Our top recommendation for scuba diving in Okinawa. Open to every diver with Open Water certification or above.",
+  "스쿠버다이빙 교육과 가이드를 전문으로 하는 강사입니다": "An instructor specializing in scuba training and guiding",
+  "오키나와 스쿠버다이빙과 프리다이빙 투어입니다. 유병길 강사와 함께하는 팀이 안내합니다. 원하시는 투어를 골라 주십시오.": "Scuba diving and freediving tours in Okinawa, guided by a team led by instructor Byunggil You. Please choose your tour.",
+  "오키나와 펀다이빙 · 케라마 스쿠버다이빙 25,000엔 - 플레어다이브": "Okinawa Fun Diving · Kerama Scuba Diving ¥25,000 - FLARE DIVE",
+  "라이센스가 있는 분을 위한 보트 스쿠버다이빙입니다. 한국어로 안내하며, 나하 숙소에서 모시고 갑니다.": "Boat scuba diving for certified divers. We guide in English and pick you up at your hotel in Naha.",
+  "월별 수온과 웻슈트": "Water temperature and wetsuit by month",
+  "3mm 또는 5mm": "3mm or 5mm",
+  "일본 기상청 평년값(℃)입니다. 겨울에는 현장 수온이 20℃까지 내려가는 날도 있습니다.": "Japan Meteorological Agency averages (°C). In winter, the water can drop to 20°C on some days.",
+  "<span>시즌</span><b>1년 내내</b>": "<span>Season</span><b>All year</b>",
+  "<span>안내</span><b>한국어</b>": "<span>Guiding</span><b>In English</b>",
+  "오랜만에 다이빙해도 됩니까?": "Can I join after a long break from diving?",
+  "피해 주십시오. 케라마처럼 하루에 여러 번 다이빙한 뒤에는 18시간 이상 지나서 탑승해 주십시오. 귀국일에는 다이빙 일정을 잡지 마십시오.": "Please avoid it. After several dives in a day, as in Kerama, wait at least 18 hours before you fly. Please do not plan any diving on the day you fly home.",
+  "보트에 화장실과 샤워가 있습니까?": "Is there a toilet and shower on the boat?",
+  "<a href=\"/column-kerama\">케라마 가이드</a>": "<a href=\"/column-kerama\">Kerama guide (Korean)</a>",
+  "구글 평점 5.0 · 후기 436개": "Rated 5.0 on Google · 436 reviews",
+  "<b>23°</b><i style=\"height:69px\"></i><span>1월</span>": "<b>23°</b><i style=\"height:69px\"></i><span>Jan</span>",
+  "<b>22°</b><i style=\"height:67px\"></i><span>2월</span>": "<b>22°</b><i style=\"height:67px\"></i><span>Feb</span>",
+  "<b>22°</b><i style=\"height:67px\"></i><span>3월</span>": "<b>22°</b><i style=\"height:67px\"></i><span>Mar</span>",
+  "<b>23°</b><i style=\"height:70px\"></i><span>4월</span>": "<b>23°</b><i style=\"height:70px\"></i><span>Apr</span>",
+  "<b>25°</b><i style=\"height:75px\"></i><span>5월</span>": "<b>25°</b><i style=\"height:75px\"></i><span>May</span>",
+  "<b>27°</b><i style=\"height:82px\"></i><span>6월</span>": "<b>27°</b><i style=\"height:82px\"></i><span>Jun</span>",
+  "<b>29°</b><i style=\"height:87px\"></i><span>7월</span>": "<b>29°</b><i style=\"height:87px\"></i><span>Jul</span>",
+  "<b>29°</b><i style=\"height:88px\"></i><span>8월</span>": "<b>29°</b><i style=\"height:88px\"></i><span>Aug</span>",
+  "<b>29°</b><i style=\"height:86px\"></i><span>9월</span>": "<b>29°</b><i style=\"height:86px\"></i><span>Sep</span>",
+  "<b>27°</b><i style=\"height:82px\"></i><span>10월</span>": "<b>27°</b><i style=\"height:82px\"></i><span>Oct</span>",
+  "<b>26°</b><i style=\"height:77px\"></i><span>11월</span>": "<b>26°</b><i style=\"height:77px\"></i><span>Nov</span>",
+  "<b>24°</b><i style=\"height:73px\"></i><span>12월</span>": "<b>24°</b><i style=\"height:73px\"></i><span>Dec</span>",
+  "<a href=\"/column-okinawa-dive-points\">포인트 비교</a>": "<a href=\"/column-okinawa-dive-points\">Dive sites compared</a>",
+  "<a href=\"/column-okinawa-diving-season\">시즌 고르기</a>": "<a href=\"/column-okinawa-diving-season\">Best season</a>",
+  "<a href=\"/column-okinawa-diving-price\">가격 비교</a>": "<a href=\"/column-okinawa-diving-price\">Prices compared</a>",
+  "<a href=\"/column-choose-dive-shop\">샵 고르는 법</a>": "<a href=\"/column-choose-dive-shop\">Choosing a shop</a>",
+  "오키나와 스쿠버다이빙, 펀다이빙": "Okinawa Scuba Diving and Fun Dives",
+  "<span>비행기</span><b>18시간 뒤</b>": "<span>Flying</span><b>After 18 hours</b>"
  },
  "code": {
   ";\n  $('c-sum').innerHTML=h;\n  const hotel=$('c-hotel').value.trim();\n  text=['[플레어다이브 예약 문의]',": [
@@ -1828,6 +1861,14 @@
   [
    "<ul class=\"rvs\">.*?</ul>",
    "<ul class=\"rvs\"><li class=\"rv\"><p class=\"rv-t\">“We came as a family and spent four days (10 dives) with Flare Dive. … He speaks excellent English and is one of the nicest dive masters I have ever met. He places great emphasis on your safety and well-being, which made us feel comfortable and in good hands throughout our dives.”</p><p class=\"rv-m\"><b>Eliane G.</b> · Fun diving, family · November 2026</p></li><li class=\"rv\"><p class=\"rv-t\">“Yu is the best, he is super knowledgeable about the area and will ensure you have an awesome experience. He is also such a genuinely nice person so it is an absolute pleasure diving with him.”</p><p class=\"rv-m\"><b>Daniel T.</b> · Fun diving · November 2026</p></li><li class=\"rv\"><p class=\"rv-t\">“My divemaster You was absolutely fantastic! … I just finished my Advanced Open Water certification with him and can’t wait to come back to Okinawa and dive with him again!”</p><p class=\"rv-m\"><b>Zach S.</b> · Advanced Open Water · 2025</p></li><li class=\"rv\"><p class=\"rv-t\">“I have been on 130+ dives all over the world and he was able to point out wildlife that I had not seen before. Highly recommend diving with them.”</p><p class=\"rv-m\"><b>Derek S.</b> · Fun diving · 2025</p></li><li class=\"rv\"><p class=\"rv-t\">“He’s passionate, knowledgeable, and friendly. He is also one of the most detail-oriented and patient dive guides I’ve ever had.”</p><p class=\"rv-m\"><b>Elaine L.</b> · Fun diving · 2023</p></li><li class=\"rv\"><p class=\"rv-t\">“He took lots of photos under the water and gave all to me complimentarily as memorial gifts. Definitely I’ll be back when I visit Okinawa again.”</p><p class=\"rv-m\"><b>Koki N.</b> · Fun diving · 2022</p></li></ul>"
+  ],
+  [
+   "<ul class=\"rvs fun\">.*?</ul>",
+   "<ul class=\"rvs fun\"><li class=\"rv\"><p class=\"rv-t\">“Yu is the best, he is super knowledgeable about the area and will ensure you have an awesome experience. He is also such a genuinely nice person so it is an absolute pleasure diving with him.”</p><p class=\"rv-m\"><b>Daniel T.</b> · Fun diving · November 2026</p></li><li class=\"rv\"><p class=\"rv-t\">“I have been on 130+ dives all over the world and he was able to point out wildlife that I had not seen before. Highly recommend diving with them.”</p><p class=\"rv-m\"><b>Derek S.</b> · Fun diving · 2025</p></li></ul>"
+  ],
+  [
+   "<li class=\"ko\">.*?</li>",
+   ""
   ]
  ]
 }

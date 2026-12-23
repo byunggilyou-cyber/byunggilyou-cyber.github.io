@@ -99,7 +99,7 @@ idx=f'''<section class="hero">
 </div></section>
 
 <section class="band sec plan" id="price"><div class="wrap">
-  <div class="head"><span class="eb">FUN DIVING</span><h2>케라마 제도 펀다이빙</h2><p>오키나와에서 가장 추천하는 바다입니다. 오픈워터 이상이면 누구나 참가할 수 있습니다.</p></div>
+  <div class="head"><span class="eb">FUN DIVING</span><h2>케라마 제도 펀다이빙</h2><p>오키나와 스쿠버다이빙에서 가장 추천하는 바다입니다. 오픈워터 이상이면 누구나 참가할 수 있습니다.</p></div>
   {KSTR_HTML}
   <div class="prod">
     <div class="spots one" id="spot-list">{SPOT_BTN}</div>
@@ -124,7 +124,7 @@ idx=f'''<section class="hero">
   <div class="why">
   <figure><img src="img/okinawa-dive-instructor-you-byunggil.jpg" alt="보트 위의 유병길 강사" width="428" height="576" loading="lazy"><figcaption>대표강사 유병길 · PADI IDC Staff Instructor #261547</figcaption></figure>
   <div>
-    <h2>다이빙 교육과 가이드를 전문으로 하는 강사입니다</h2>
+    <h2>스쿠버다이빙 교육과 가이드를 전문으로 하는 강사입니다</h2>
     <p class="lead">2009년 프로 라이센스를 취득했고, 2015년부터 오키나와 바다를 안내하고 있습니다. 처음 바다를 만나는 분께는 꼼꼼하고 친절하게 가르치고, 다시 찾아 주시는 분께는 더 좋은 바다를 안내합니다. 플레어다이브는 많은 단골손님 덕분에 운영되는 센터입니다.</p>
     <ul class="pts" style="grid-template-columns:minmax(0,1fr)">
       <li><b>다시 찾는 센터</b> <span>오키나와를 다시 찾을 때 안심하고 맡길 수 있는 곳이 되고자 합니다.</span></li>

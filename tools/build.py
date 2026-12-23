@@ -350,6 +350,16 @@ details p a{color:var(--teal-d);font-weight:500}
 .aib-c{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .aib-go{background:var(--teal);color:var(--navy);font-weight:700;border:0;cursor:pointer}
 .aib-q{display:flex;gap:8px;flex-wrap:wrap}.aib-q button{font:inherit;font-size:13.5px;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:6px 12px;cursor:pointer}.aib-q button:hover{background:rgba(255,255,255,.12)}
+/* 펀다이빙: 월별 수온, 요약 칸, 칼럼 링크 */
+.wt{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(3px,1vw,12px);align-items:end;max-width:760px}
+.wt li{display:flex;flex-direction:column;align-items:center;font-size:13px;color:var(--mute)}.wt b{color:var(--navy);font-size:14px}.wt span{white-space:nowrap;letter-spacing:-.03em}
+.wt i{display:block;width:100%;max-width:36px;border-radius:4px 4px 0 0;margin:2px 0 4px}
+.wt .s3 i,.wt-k .s3::before{background:#54c4d0}.wt .sm i,.wt-k .sm::before{background:#17808c}.wt .s5 i,.wt-k .s5::before{background:#1c244b}
+.wt-k{list-style:none;margin:10px 0 6px;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:#333}.wt-k li::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.fx{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:760px}
+.fx li{background:var(--pane);border-radius:8px;padding:12px 8px;text-align:center}.fx span{display:block;font-size:13px;color:var(--mute)}.fx b{color:var(--navy);font-size:15px;line-height:1.45;word-break:keep-all}
+.art0 ul.colk{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.art0 .colk li{margin:0;width:auto}
+.colk a{display:block;font-size:14px;border:1px solid var(--teal-d);border-radius:20px;padding:6px 14px;text-decoration:none;color:var(--teal-d);background:#fff}
 /* 케라마 장점 */
 .kstr{list-style:none;margin:0 0 22px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .kstr li{background:#fff;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:8px;padding:12px 14px}
