@@ -1131,7 +1131,7 @@ function squareLink_(req) {
 }
 
 // 매달 1일 아침: 지난달 정리 메일 (머니포워드 입력용).
-// 1) 현금·계좌 이체·PayPay로 받은 돈만 CSV로 (카드 결제는 스퀘어에서 머니포워드로 자동으로 들어가므로 넣지 않습니다 = 이중 기록 방지)
+// 1) 현금·계좌 이체·PayPay로 받은 돈만 CSV 첨부로 (카드 결제는 스퀘어에서 머니포워드로 자동으로 들어가므로 넣지 않습니다 = 이중 기록 방지)
 // 2) 스퀘어 카드 결제와 앱 기록 대조: 누구 것인지 모르는 결제, 결제를 연결하지 않은 카드 잔금
 var BOOK_WAYS = { '현금': 1, '계좌 이체': 1, 'PayPay': 1, '계좌 이체(엔)': 1 };
 function monthlyBooks() {
@@ -1168,18 +1168,13 @@ function monthlyBooksFor(ym, noMail) {
   })).map(function (r) { return r.map(q).join(','); }).join('\r\n');
   var name = '플레어 ' + ym + ' 현금·계좌 입금.csv';
   var blob = Utilities.newBlob(csv, 'text/csv', name);
-  var fileUrl = '';
-  try {
-    var parents = DriveApp.getFileById(prop_('SHEET_ID')).getParents();
-    if (parents.hasNext()) fileUrl = parents.next().createFile(blob).getUrl();
-  } catch (x) { Logger.log(x); }
   var e = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var yen = function (n) { return '¥' + Number(n || 0).toLocaleString('ko-KR'); };
   var h = '<p>' + ym + ' 정리입니다.</p>' +
     '<h3>1. 머니포워드에 직접 넣을 것 (현금·계좌 이체·PayPay) ' + rows.length + '건</h3>' +
     (rows.length ? '<table border="1" cellpadding="4" style="border-collapse:collapse;font-size:13px"><tr><th>날짜</th><th>구분</th><th>방법</th><th>금액</th><th>예약</th></tr>' +
       rows.map(function (r) { return '<tr><td>' + e(r[0]) + '</td><td>' + e(r[1]) + '</td><td>' + e(r[2]) + '</td><td>' + e(r[3]) + '</td><td>' + e(r[4] || r[5]) + '</td></tr>'; }).join('') + '</table>' : '<p>없음</p>') +
-    '<p style="font-size:13px;color:#555">같은 내용을 CSV로 첨부했습니다' + (fileUrl ? ' (<a href="' + fileUrl + '">드라이브에도 저장</a>)' : '') + '. 카드(Square) 결제는 머니포워드에 자동으로 들어가므로 넣지 않았습니다. 은행 연동 등으로 이미 들어간 입금이 있으면 그 건은 빼고 넣어 주십시오.</p>' +
+    '<p style="font-size:13px;color:#555">같은 내용을 CSV로 첨부했습니다. 카드(Square) 결제는 머니포워드에 자동으로 들어가므로 넣지 않았습니다. 은행 연동 등으로 이미 들어간 입금이 있으면 그 건은 빼고 넣어 주십시오.</p>' +
     '<h3>2. 스퀘어 카드 결제 대조</h3>' +
     '<p>스퀘어 결제 ' + pays.length + '건, 합계 ' + yen(total) + (refund ? ' (환불 ' + yen(refund) + ')' : '') + '. 머니포워드의 같은 달 스퀘어 매출 합계와 같은지 확인해 주십시오.</p>' +
     '<p><b>누구 것인지 모르는 결제 ' + unknown.length + '건</b> (예약번호도 없고 앱에서 연결하지 않은 결제)</p>' +
