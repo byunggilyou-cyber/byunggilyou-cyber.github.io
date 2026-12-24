@@ -57,5 +57,5 @@ COL=dict(
   ('70세인데 다이빙할 수 있습니까?','PADI 강습은 만 65세까지만 진행합니다. 이미 자격이 있어 펀다이빙을 원하시면 건강 체크리스트를 확인하신 뒤 최근 다이빙 경험과 함께 먼저 상담해 주십시오.'),
   ('주니어 다이버는 몇 m까지 들어갈 수 있습니까?','PADI 기준으로 주니어 오픈워터 다이버는 만 10~11세 최대 12m, 만 12~14세 최대 18m입니다.'),
  ],
- related=[('health.html', '다이버 건강 체크리스트'), ('column-open-water.html', '오키나와에서 오픈워터 자격증 따기'), ('column-dive-license-levels.html', '다이빙 자격증 종류와 단계'), ('faq.html', '자주 묻는 질문')],
+ related=[('column-diving-medical-check.html', '다이버 건강 체크와 의사 소견서'), ('column-open-water.html', '오키나와에서 오픈워터 자격증 따기'), ('column-dive-license-levels.html', '다이빙 자격증 종류와 단계'), ('faq.html', '자주 묻는 질문')],
 )
