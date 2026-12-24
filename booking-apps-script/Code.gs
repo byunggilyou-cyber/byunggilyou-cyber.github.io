@@ -390,7 +390,7 @@ function confirmHtml_(v, lang) {
   h += '<p>' + T({ ko: esc_(v['대표자']) + '님, 안녕하세요. 플레어다이브입니다.', en: 'Dear ' + esc_(v['대표자']) + ',', ja: esc_(v['대표자']) + ' 様<br>FLARE DIVEです。' }) + '</p>';
   h += '<p>' + (team ? '예약금 입금을 확인했습니다. 예약이 확정되었습니다.' : T({ ko: depWord_(cn, 'ko') + ' 결제를 확인했습니다. 예약이 확정되었습니다.', en: 'We have received your ' + depWord_(cn, 'en') + '. Your booking is confirmed.', ja: depWord_(cn, 'ja') + 'のお支払いを確認しました。ご予約が確定しました。' })) + '</p>';
   h += h_(T({ ko: '예약 내용', en: 'Your booking', ja: 'ご予約内容' }));
-  var dep = String(v['예약금'] || '');
+  var dep = tgMoney_(v['예약금']);  // 시트에는 숫자(20000)로 저장되므로 ¥와 쉼표를 붙입니다.
   h += ul_([
     T({ ko: '예약번호: ', en: 'Booking number: ', ja: '予約番号: ' }) + '<b>' + esc_(v['예약번호']) + '</b>',
     T({ ko: '코스: ', en: 'Course: ', ja: 'コース: ' }) + esc_(courseL_(cn, lang)),
