@@ -199,7 +199,7 @@ function submit_(b) {
     else { var ph = String(b.phone).replace(/[^0-9]/g, ''); if (ph.length < 9 || ph.length > 15 || /^(\d)\1+$/.test(ph.slice(-8))) errs.push('전화번호 형식'); }
     if (people.length !== n) errs.push('참가자 ' + n + '명 정보');
     var blocks = [];
-    people.forEach(function (p, i) { personCheck_(p, i, b.course, n, errs, reasons, blocks); });
+    people.forEach(function (p, i) { personCheck_(p, i, b.course, n, errs, reasons, blocks, start); });
     if (!b.hotel) errs.push('숙소 (모르면 "나중에 입력")');
     if (b.hotel === 'other' && !String(b.hotelOther || '').trim()) errs.push('숙소 이름');
     if (!b.agree) errs.push('환불 정책·개인정보 처리방침 동의');
@@ -664,6 +664,8 @@ function cleanPerson_(x, old) {
   var p = {};
   Object.keys(old || {}).forEach(function (k) { p[k] = old[k]; });   // 모르는 칸은 그대로 둡니다
   p.name = t(x.name, 60); p.sex = pick(x.sex, SEXL); p.age = pick(x.age, AGE); p.age60 = p.age === '60';
+  if (x.birth !== undefined) p.birth = birth_(x.birth);
+  if (x.email !== undefined) p.email = email_(x.email);
   p.org = pick(x.org, ORG); p.level = pick(x.level, LV); p.logs = pick(x.logs, LOGS); p.last = pick(x.last, LAST);
   p.lastPlace = t(x.lastPlace, 80); p.rent = pick(x.rent, RENTL);
   var gear = (x.gear || []).filter(function (k) { return GEAR[k]; });
@@ -705,9 +707,12 @@ function bookingEdit_(q) {
     }
     if (q.people) {
       var old = o.people || [];
+      if (q.people.some(function (x) { return x && x.birth && !birth_(x.birth); })) return { ok: false, error: 'bad_birth' };
+      if (q.people.some(function (x) { return x && x.email && !email_(x.email); })) return { ok: false, error: 'bad_email' };
       var people = q.people.slice(0, 12).map(function (x, i) { return cleanPerson_(x || {}, old[+x.from] || old[i] || {}); });
       if (!people.length) return { ok: false, error: 'bad_people' };
       if (people.some(function (p) { return !p.name; })) return { ok: false, error: 'bad_name' };
+      if (padi_(r.v['코스'])) people.forEach(function (p) { if (p.birth) { p.age = ageBand_(ageAt_(p.birth, fmt_(r.v['시작일']))); p.age60 = p.age === '60'; } });
       people.forEach(function (p) { p.doc60 = doc60_(p, r.v['코스']); });   // 앱에서 나이를 고쳐도 강습 60세 기준을 다시 적용
       o.people = people;
       setCell_(r, '인원', people.length);
@@ -794,10 +799,11 @@ function eventsOf_(ids, s, e) {
 function rawView_(raw) {
   var o; try { o = JSON.parse(raw || '{}'); } catch (x) { return raw ? [{ title: '원본', rows: [['내용', String(raw)]] }] : []; }
   var out = [], SEX = { m: '남', f: '여' }, RENT = { yes: '풀렌탈', part: '일부 렌탈', no: '필요 없음', later: '나중에 입력', ask: '미정(상담)' };
-  var known = ['name', 'sex', 'age', 'age60', 'org', 'level', 'logs', 'last', 'lastPlace', 'rent', 'gear', 'items', 'h', 'w', 's', 'med', 'doc60'];
+  var known = ['name', 'sex', 'birth', 'email', 'age', 'age60', 'org', 'level', 'logs', 'last', 'lastPlace', 'rent', 'gear', 'items', 'h', 'w', 's', 'med', 'doc60'];
   (o.people || []).forEach(function (p, i) {
     var med = (p.med || []).map(function (k) { return k === 'none' ? '해당 없음' : (MED[k] || k); });
     var rows = [['이름', p.name], ['성별', SEX[p.sex] || p.sex], ['나이', AGE[p.age] || (p.age60 ? '만 60세 이상' : p.age)],
+      ['생년월일', p.birth], ['이메일', p.email],
       ['자격 단체', ORG[p.org] || p.org], ['자격', LV[p.level] || p.level], ['다이빙 횟수', LOGS[p.logs] || p.logs],
       ['마지막 다이빙', LAST[p.last] || p.last], ['마지막 장소', p.lastPlace], ['렌탈', RENT[p.rent] || p.rent],
       ['렌탈 장비', p.items || (p.gear || []).map(function (k) { return GEAR[k] || k; }).join(', ')],
@@ -946,6 +952,8 @@ function personLines_(p, i) {
   var who = [SEXL[p.sex] || '', AGE[p.age] || (p.age60 ? '만 60세 이상' : '')].filter(String).join(', ');
   var out = [head + (who ? ' (' + who + ')' : '')];
   var lic = [ORG[p.org] || '', LV[p.level] || ''].filter(String).join(' ');
+  if (p.birth) out.push('   생년월일: ' + p.birth);
+  if (p.email) out.push('   이메일: ' + p.email);
   if (lic) out.push('   자격: ' + lic);
   var dv = [LOGS[p.logs] ? '횟수 ' + LOGS[p.logs] : '', LAST[p.last] ? '마지막 ' + LAST[p.last] : '', p.lastPlace ? '장소 ' + p.lastPlace : ''].filter(String).join(' · ');
   if (dv) out.push('   다이빙: ' + dv);
@@ -1251,11 +1259,31 @@ var LV = { none: '자격 없음', ow: '오픈워터', aow: '어드밴스드 이�
 var LOGS = { '0': '0~9회', '10': '10~29회', '30': '30~49회', '50': '50회 이상' };
 var LAST = { new: '처음', '1y': '1년 이내', '2': '1~2년 전', '2y': '2년 이상 전' };
 // 참가자 한 명의 필수 항목과 점검. 양식과 AI 상담 모두 이 검사를 거칩니다.
-function personCheck_(p, i, course, n, errs, reasons, blocks) {
+// PADI 강습은 교재(eLearning) 등록에 참가자 전원의 생년월일·이메일이 필요합니다. 나이대는 생년월일로 계산합니다.
+function birth_(t) {
+  var d = String(t == null ? '' : t).replace(/[^0-9]/g, ''); if (d.length !== 8 || d < '19000101') return '';
+  var s = d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6), x = new Date(s + 'T00:00:00Z');
+  return !isNaN(x.getTime()) && x.toISOString().slice(0, 10) === s && x.getTime() < Date.now() ? s : '';
+}
+function ageAt_(b, on) { return +on.slice(0, 4) - +b.slice(0, 4) - (on.slice(5) < b.slice(5) ? 1 : 0); }
+function ageBand_(y) { return y >= 60 ? '60' : y >= 45 ? '45' : 'u45'; }
+function email_(t) { var e = String(t == null ? '' : t).replace(/^\s+|\s+$/g, '').slice(0, 120); return /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(e) ? e : ''; }
+function personCheck_(p, i, course, n, errs, reasons, blocks, start) {
   var c = COURSES[course], who = String(p.name || '').trim() || (i + 1) + '번째 참가자', pre = (i + 1) + '번째 참가자 ';
   if (!String(p.name || '').trim()) errs.push(pre + '이름');
   if (p.sex !== 'm' && p.sex !== 'f') errs.push(pre + '성별');
-  if (!AGE[p.age]) errs.push(pre + '나이대');
+  if (c && padi_(c.n)) {
+    p.birth = birth_(p.birth); p.email = email_(p.email);
+    if (!p.birth) errs.push(pre + '생년월일 (숫자 8자리)');
+    if (!p.email) errs.push(pre + '이메일');
+    if (p.birth && /^\d{4}-\d{2}-\d{2}$/.test(start)) {
+      var y = ageAt_(p.birth, start); p.age = ageBand_(y);
+      if (y > 65) blocks.push(who + ': PADI 강습은 만 65세까지 참가할 수 있습니다.');
+      if (course === 'ow' && y < 10) blocks.push(who + ': PADI 오픈워터는 만 10세부터 참가할 수 있습니다.');
+      if (course === 'aow' && y < 12) blocks.push(who + ': PADI 어드밴스드는 만 12세부터 참가할 수 있습니다.');
+    }
+  } else { delete p.birth; delete p.email; }
+  if (!AGE[p.age] && !(c && padi_(c.n))) errs.push(pre + '나이대');
   p.age60 = p.age === '60'; p.doc60 = doc60_(p, c && c.n);
   var med = (p.med || []).filter(function (k) { return k === 'none' || MED[k]; });
   if (!med.length) errs.push(pre + '건강 사전확인 (해당 항목 또는 "해당 없음")');
@@ -1294,6 +1322,9 @@ function personCheck_(p, i, course, n, errs, reasons, blocks) {
 function blockL_(x, lang) {
   var m = x.match(/^(.*?): (.*)$/), who = m ? m[1] : '', t = m ? m[2] : x;
   var T = {
+    'PADI 강습은 만 65세까지 참가할 수 있습니다.': { en: 'PADI courses are open to divers up to age 65.', ja: 'PADI講習のご参加は満65歳までです。' },
+    'PADI 오픈워터는 만 10세부터 참가할 수 있습니다.': { en: 'The PADI Open Water course is open from age 10.', ja: 'PADIオープンウォーターは満10歳からご参加いただけます。' },
+    'PADI 어드밴스드는 만 12세부터 참가할 수 있습니다.': { en: 'The PADI Advanced course is open from age 12.', ja: 'PADIアドバンスドは満12歳からご参加いただけます。' },
     '임신 중에는 다이빙할 수 없습니다.': { en: 'Diving is not possible during pregnancy.', ja: '妊娠中はダイビングできません。' },
     '케라마 펀다이빙은 오픈워터 이상 자격이 필요합니다.': { en: 'Kerama fun diving requires an Open Water certification or higher.', ja: '慶良間ファンダイビングにはオープンウォーター以上の認定が必要です。' },
     '어드밴스드 과정은 오픈워터 자격이 필요합니다.': { en: 'The Advanced course requires an Open Water certification.', ja: 'アドバンスドコースにはオープンウォーターの認定が必要です。' },
@@ -1303,9 +1334,9 @@ function blockL_(x, lang) {
 }
 function doc60_(p, cn) { return p.age === '60' && padi_(cn); }
 function needDoctor_(p) { return !!p.doc60 || (p.med || []).some(function (k) { return k !== 'none' && k !== 'pregnant'; }); }
-function docWhy_(p) { var m = (p.med || []).filter(function (k) { return k !== 'none'; }).map(function (k) { return MED[k]; }); if (p.doc60) m.unshift('PADI 강습 만 60세 이상, 만 65세 이하인지 확인'); return m.join(', '); }
+function docWhy_(p) { var m = (p.med || []).filter(function (k) { return k !== 'none'; }).map(function (k) { return MED[k]; }); if (p.doc60) m.unshift('PADI 강습 만 60세 이상' + (p.birth ? '' : ', 만 65세 이하인지 확인')); return m.join(', '); }
 function medText_(p) { return p.name + ': ' + (AGE[p.age] || '') + ' / ' + (needDoctor_(p) ? '소견서 필요 - ' + docWhy_(p) : '해당 없음'); }
-function personText_(p) { return [p.name, p.sex === 'm' ? '남' : p.sex === 'f' ? '여' : '', AGE[p.age] || (p.age60 ? '만 60세 이상' : ''), ORG[p.org] || '', LV[p.level] || '', LOGS[p.logs] || '', LAST[p.last] || '', p.lastPlace ? '마지막 장소 ' + p.lastPlace : ''].filter(String).join(' / '); }
+function personText_(p) { return [p.name, p.sex === 'm' ? '남' : p.sex === 'f' ? '여' : '', AGE[p.age] || (p.age60 ? '만 60세 이상' : ''), ORG[p.org] || '', LV[p.level] || '', LOGS[p.logs] || '', LAST[p.last] || '', p.lastPlace ? '마지막 장소 ' + p.lastPlace : '', p.birth ? '생년월일 ' + p.birth : '', p.email || ''].filter(String).join(' / '); }
 function rentText_(p) { return p.name + ': ' + (p.rent === 'yes' ? '풀렌탈 ' + p.h + 'cm ' + p.w + 'kg ' + p.s + 'mm' : p.rent === 'part' ? '일부(' + (p.items || '') + ') ' + p.h + 'cm ' + p.w + 'kg ' + p.s + 'mm' : p.rent === 'no' ? '필요 없음' : p.rent === 'later' ? '나중에 입력' : '미정(상담)'); }
 function hotelText_(b) { return b.hotel === 'other' ? '그 밖의 숙소: ' + (b.hotelOther || '') + (b.selfMeet ? ' (자가집합 동의)' : '') : b.hotel === 'later' ? '미정' : (b.hotel || ''); }
 
