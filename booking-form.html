@@ -268,7 +268,7 @@ $('bf').addEventListener('submit',async e=>{e.preventDefault();save();const c=co
  const h=$('bf-hotel').value;
  const booking={course:c.id,date:$('bf-date').value,days:c.fix||+$('bf-days').value,n,name:$('bf-name').value.trim(),phone:$('bf-phone').value.trim(),email:$('bf-email').value.trim(),
   people:Array.from({length:n},(_,i)=>{const {birth,birthRaw,email,years,sz,...p}=read(i);return P?{...p,birth,email}:p;}),hotel:h==='other'||h==='later'?h:h,hotelOther:$('bf-hotelt').value.trim(),selfMeet:$('bf-self').checked,
-  note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,padiAgree:P&&$('bf-padi').checked,src:SRC};
+  note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,padiAgree:P&&$('bf-padi').checked,src:SRC,lang:document.documentElement.lang};
  let r;try{r=await fetch('/api/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'submit',booking})}).then(x=>x.json());}catch(x){r={ok:false,error:'network'};}
  $('bf-go').disabled=false;$('bf-go').textContent='예약 접수하기';
  if(!r.ok){box.innerHTML=r.error==='not_ready'?'온라인 예약 접수를 준비하고 있습니다. 지금은 <a href="https://pf.kakao.com/_zFlZd/chat">카카오톡</a>으로 날짜·인원·코스를 알려 주십시오.':r.error==='busy'?'잠시 후 다시 시도해 주십시오.':(r.error&&r.error.length>12?esc(r.error):'접수하지 못했습니다. 잠시 후 다시 시도하시거나 카카오톡으로 문의해 주십시오.');box.hidden=false;return;}

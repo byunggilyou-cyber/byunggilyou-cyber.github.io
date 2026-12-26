@@ -64,7 +64,20 @@ var COURSE_L = {
   special: { en: 'Okinawa main island special tour', ja: '沖縄本島スペシャルツアー' }
 };
 function L_(lang, o) { return o[lang] || o.ko; }
-function langOf_(v) { try { return JSON.parse(v['원본'] || '{}').lang || 'ko'; } catch (x) { return 'ko'; } }
+// 손님 메일 언어: ① 영어·일본어 양식에서 온 예약은 그 언어 ② 12/19~12/27 영어·일본어 양식이 언어를 빠뜨리고 보낸 예약은 접수 경로 글자로 구분
+// ③ 한국어 양식이라도 대표자 이름이 영문뿐이면 영어(유님 12/27). 한국 휴대폰 번호면 영문으로 적은 한국 손님으로 보고 한국어.
+var SRC_LANG = { 'Direct': 'en', 'AI chat': 'en', 'Availability calendar': 'en', 'Price estimator': 'en', '直接': 'ja', 'AIチャット': 'ja', '空き状況カレンダー': 'ja', '料金計算': 'ja' };
+function pickLang_(lang, src, name, phone) {
+  if (LANG_OK[lang]) return lang;
+  if (SRC_LANG.hasOwnProperty(String(src || ''))) return SRC_LANG[src];
+  var nm = String(name || ''), ph = String(phone || '').replace(/[^0-9]/g, '');
+  var latin = /[A-Za-z]/.test(nm) && !/[\u1100-\u11ff\u3040-\u30ff\u3130-\u318f\u3400-\u9fff\uac00-\ud7a3]/.test(nm);
+  return latin && !/^(0082|82)?0?1[016789]\d{7,8}$/.test(ph) ? 'en' : 'ko';
+}
+function langOf_(v) {
+  var o; try { o = JSON.parse(v['원본'] || '{}') || {}; } catch (x) { o = {}; }
+  return pickLang_(o.lang, o.src, v['대표자'], v['전화']);
+}
 // PADI 강습은 예약금이 아니라 교재 대금(¥20,000/인, 등록 후 환불 불가). 팀 원화 예약금도 적용하지 않습니다.
 function padi_(cn) { return /^PADI/.test(String(cn || '')); }
 function bank_(n, lang, cn) { return n >= CFG.TEAM_MIN && lang === 'ko' && !padi_(cn); }
@@ -186,7 +199,7 @@ function submit_(b) {
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var c = COURSES[b.course];
-    var lang = LANG_OK[b.lang] ? b.lang : 'ko';
+    var lang = pickLang_(b.lang, b.src, b.name, b.phone);
     if (!c) return { ok: false, error: L_(lang, { ko: '코스를 다시 골라 주십시오.', en: 'Please choose the course again.', ja: 'コースをもう一度お選びください。' }) };
     var errs = [], reasons = [];
     var n = Math.max(1, Math.min(8, parseInt(b.n, 10) || 0));
