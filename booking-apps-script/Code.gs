@@ -390,7 +390,7 @@ function confirmHtml_(v, lang) {
   h += '<p>' + T({ ko: esc_(v['대표자']) + '님, 안녕하세요. 플레어다이브입니다.', en: 'Dear ' + esc_(v['대표자']) + ',', ja: esc_(v['대표자']) + ' 様<br>FLARE DIVEです。' }) + '</p>';
   h += '<p>' + (team ? '예약금 입금을 확인했습니다. 예약이 확정되었습니다.' : T({ ko: depWord_(cn, 'ko') + ' 결제를 확인했습니다. 예약이 확정되었습니다.', en: 'We have received your ' + depWord_(cn, 'en') + '. Your booking is confirmed.', ja: depWord_(cn, 'ja') + 'のお支払いを確認しました。ご予約が確定しました。' })) + '</p>';
   h += h_(T({ ko: '예약 내용', en: 'Your booking', ja: 'ご予約内容' }));
-  var dep = String(v['예약금'] || '');
+  var dep = tgMoney_(v['예약금']);  // 시트에는 숫자(20000)로 저장되므로 ¥와 쉼표를 붙입니다.
   h += ul_([
     T({ ko: '예약번호: ', en: 'Booking number: ', ja: '予約番号: ' }) + '<b>' + esc_(v['예약번호']) + '</b>',
     T({ ko: '코스: ', en: 'Course: ', ja: 'コース: ' }) + esc_(courseL_(cn, lang)),
@@ -464,10 +464,18 @@ function sendConfirmMail_(r) {
   var v = r.v, lang = langOf_(v);
   var to = String(v['이메일'] || '').trim();
   if (!/^\S+@\S+\.\S+$/.test(to)) return { ok: false, error: 'bad_email' };
-  MailApp.sendEmail({ to: to, name: shop_(lang), replyTo: CFG.OWNER_EMAIL,
-    subject: '[' + shop_(lang) + '] ' + L_(lang, { ko: '예약이 확정되었습니다 ', en: 'Booking confirmed ', ja: 'ご予約確定 ' }) + v['예약번호'],
-    htmlBody: wrap_(confirmHtml_(v, lang), lang) });
+  var subject = '[' + shop_(lang) + '] ' + L_(lang, { ko: '예약이 확정되었습니다 ', en: 'Booking confirmed ', ja: 'ご予約確定 ' }) + v['예약번호'];
+  var body = wrap_(confirmHtml_(v, lang), lang);
+  MailApp.sendEmail({ to: to, name: shop_(lang), replyTo: CFG.OWNER_EMAIL, subject: subject, htmlBody: body });
   var line = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm') + ' ' + to;
+  // 유님께 같은 원문 사본 (유님 12/26): "확정메일을 보냈습니다" 아래에 손님이 받은 메일을 그대로 붙입니다.
+  try {
+    MailApp.sendEmail({ to: CFG.OWNER_EMAIL, name: CFG.SHOP, replyTo: to,
+      subject: '[확정 메일 보냄] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + v['인원'] + '명 ' + fmt_(v['시작일']),
+      htmlBody: '<div style="font:15px/1.7 sans-serif;color:#222;max-width:560px"><p><b>확정메일을 보냈습니다.</b><br>받는 사람: ' + esc_(to) + '<br>보낸 시각: ' + line.slice(0, 16) + '<br>제목: ' + esc_(subject) + '</p>'
+        + '<p style="color:#888;font-size:13px">아래는 손님이 받은 메일 원문입니다. 이 메일에 답장하면 손님께 갑니다.</p></div>'
+        + '<div style="border:1px solid #ddd;border-radius:8px;padding:16px;margin-top:8px">' + body + '</div>' });
+  } catch (x) {}
   setCell_(r, '확정 메일', (v['확정 메일'] ? v['확정 메일'] + '\n' : '') + line);
   return { ok: true, sent: line };
 }

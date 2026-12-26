@@ -106,7 +106,6 @@ art=f'''<nav class="crumb wrap" aria-label="현재 위치"><a href="index.html">
 </tbody></table></div>
 <p>픽업이 이른 편이라 호텔 조식은 어려울 수 있습니다. 전날 편의점에서 아침과 점심을 준비해 두시길 권합니다.</p>
 
-{cta('tour-fun.html','케라마 펀다이빙 자세히')}
 
 <h2 id="price">요금과 포함사항</h2>
 <div class="scroll"><table class="ptab"><tbody>
@@ -157,7 +156,6 @@ def render_col(C):
     body=''
     for n,(i,h,html) in enumerate(C['sections']):
         body+=f'<h2 id="{i}">{h}</h2>\n{html}\n'
-        if n==C.get('cta_after',1): body+=cta(*C['cta'])+'\n'
     faq=''.join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q,a in C.get('faq',[]))
     tags=''.join(f'<span>#{t}</span>' for t in C.get('keywords',C['tags']))
     rel=''.join(f'<li><a href="{h}">{t}</a></li>' for h,t in live_rel)
