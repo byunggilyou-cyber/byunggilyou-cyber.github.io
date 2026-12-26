@@ -526,9 +526,10 @@ function update_(id, email, u) {
   (u.people || []).forEach(function (x) {
     var p = o.people && o.people[+x.i]; if (!p || p.rent !== 'later') return;
     if (x.rent === 'no') p.rent = 'no';
-    else if ((x.rent === 'yes' || x.rent === 'part') && +x.h && +x.w && +x.s) {
-      p.rent = x.rent; p.h = +x.h; p.w = +x.w; p.s = +x.s; p.items = String(x.items || '').slice(0, 80);
-      if (p.w > 110 || p.h < 140 || p.h > 195 || p.s < 220 || p.s > 300) notes.push(p.name + ': 렌탈 사이즈 규격 확인 (' + p.h + 'cm, ' + p.w + 'kg, ' + p.s + 'mm)');
+    else if ((x.rent === 'yes' || x.rent === 'part') && +x.h && +x.w && shoeRaw_(x.s)) {
+      p.rent = x.rent; p.h = +x.h; p.w = +x.w; p.s = shoeRaw_(x.s); p.items = String(x.items || '').slice(0, 80);
+      if (p.w > 110 || p.h < 140 || p.h > 195 || shoe_(p).out) notes.push(p.name + ': 렌탈 사이즈 규격 확인 (' + p.h + 'cm, ' + p.w + 'kg, 신발 ' + shoeText_(p) + ')');
+      else if (!shoe_(p).cm) notes.push(p.name + ': 신발 ' + shoeText_(p));
     }
   });
   if (o.hotel === 'later' && u.hotel) {
@@ -623,7 +624,7 @@ function admin_(req) {
     });
     var ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
     var src; try { src = JSON.parse(r.v['원본'] || '{}'); } catch (x) { src = {}; }
-    return { ok: true, booking: o, raw: rawView_(r.v['원본']), edit: { people: src.people || [], hotel: hotelText_(src) || String(r.v['숙소'] || '') }, opts: editOpts_(), sheetUrl: ss.getUrl() + '#gid=' + sheet_().getSheetId() + '&range=A' + r.row };
+    return { ok: true, booking: o, raw: rawView_(r.v['원본']), edit: { people: (src.people || []).map(function (p) { var c = {}; Object.keys(p).forEach(function (k) { c[k] = p[k]; }); c.sText = shoeText_(p); return c; }), hotel: hotelText_(src) || String(r.v['숙소'] || '') }, opts: editOpts_(), sheetUrl: ss.getUrl() + '#gid=' + sheet_().getSheetId() + '&range=A' + r.row };
   }
   if (req.op === 'note') return noteSave_(req.note || {});
   if (req.op === 'edit') return bookingEdit_(req.edit || {});
@@ -673,7 +674,8 @@ function cleanPerson_(x, old) {
   if (p.rent === 'part') { p.gear = gear; p.items = gear.map(function (k) { return GEAR[k]; }).join(', '); }
   else if (p.rent === 'yes') { p.gear = gear; p.items = gear.map(function (k) { return GEAR[k]; }).join(', '); }
   else { p.gear = []; p.items = ''; }
-  ['h', 'w', 's'].forEach(function (k) { var n = Math.round(+x[k] || 0); p[k] = (p.rent === 'yes' || p.rent === 'part') && n > 0 && n < 1000 ? n : ''; });
+  ['h', 'w'].forEach(function (k) { var n = Math.round(+x[k] || 0); p[k] = (p.rent === 'yes' || p.rent === 'part') && n > 0 && n < 1000 ? n : ''; });
+  p.s = p.rent === 'yes' || p.rent === 'part' ? shoeRaw_(x.s) : '';
   var med = (x.med || []).filter(function (k) { return k === 'none' || MED[k]; });
   if (med.length > 1) med = med.filter(function (k) { return k !== 'none'; });
   p.med = med;
@@ -807,7 +809,7 @@ function rawView_(raw) {
       ['자격 단체', ORG[p.org] || p.org], ['자격', LV[p.level] || p.level], ['다이빙 횟수', LOGS[p.logs] || p.logs],
       ['마지막 다이빙', LAST[p.last] || p.last], ['마지막 장소', p.lastPlace], ['렌탈', RENT[p.rent] || p.rent],
       ['렌탈 장비', p.items || (p.gear || []).map(function (k) { return GEAR[k] || k; }).join(', ')],
-      ['키', p.h ? p.h + 'cm' : ''], ['몸무게', p.w ? p.w + 'kg' : ''], ['발 크기', p.s ? p.s + 'mm' : ''],
+      ['키', p.h ? p.h + 'cm' : ''], ['몸무게', p.w ? p.w + 'kg' : ''], ['발 크기', shoeText_(p)],
       ['건강 사전확인', med.join(', ')]];
     Object.keys(p).forEach(function (k) { if (known.indexOf(k) < 0) rows.push([k, typeof p[k] === 'object' ? JSON.stringify(p[k]) : p[k]]); });
     out.push({ title: '참가자 ' + (i + 1), rows: rows });
@@ -958,7 +960,7 @@ function personLines_(p, i) {
   var dv = [LOGS[p.logs] ? '횟수 ' + LOGS[p.logs] : '', LAST[p.last] ? '마지막 ' + LAST[p.last] : '', p.lastPlace ? '장소 ' + p.lastPlace : ''].filter(String).join(' · ');
   if (dv) out.push('   다이빙: ' + dv);
   if (p.rent) {
-    var size = (p.rent === 'yes' || p.rent === 'part') ? [p.h ? p.h + 'cm' : '', p.w ? p.w + 'kg' : '', p.s ? p.s + 'mm' : ''].filter(String).join(' / ') : '';
+    var size = (p.rent === 'yes' || p.rent === 'part') ? [p.h ? p.h + 'cm' : '', p.w ? p.w + 'kg' : '', p.s ? '신발 ' + shoeText_(p) : ''].filter(String).join(' / ') : '';
     out.push('   렌탈: ' + (RENTL[p.rent] || p.rent) + (p.rent === 'part' && p.items ? ' (' + p.items + ')' : '') + (size ? ' · ' + size : ''));
   }
   if (needDoctor_(p)) out.push('   건강: 의사 소견서 필요');
@@ -1304,9 +1306,10 @@ function personCheck_(p, i, course, n, errs, reasons, blocks, start) {
     }
     if (p.rent === 'later' && n < 2) errs.push(pre + '렌탈 사이즈 (1명 예약은 지금 입력)');
     if (p.rent === 'yes' || p.rent === 'part') {
-      var h = +p.h, w = +p.w, s = +p.s;
-      if (!h || !w || !s) errs.push(pre + '키·몸무게·신발 사이즈');
-      else if (w > 110 || h < 140 || h > 195 || s < 220 || s > 300) reasons.push(who + ': 렌탈 사이즈 규격 확인 (' + h + 'cm, ' + w + 'kg, ' + s + 'mm)');
+      var h = +p.h, w = +p.w; p.s = shoeRaw_(p.s); var sh = shoe_(p);
+      if (!h || !w || !p.s) errs.push(pre + '키·몸무게·신발 사이즈');
+      else if (sh.unit === '?') errs.push(pre + '신발 사이즈 단위 (예: US 9, EU 42, 270mm)');
+      else if (w > 110 || h < 140 || h > 195 || sh.out) reasons.push(who + ': 렌탈 사이즈 규격 확인 (' + h + 'cm, ' + w + 'kg, 신발 ' + shoeText_(p) + ')');
     }
   }
   if (med.indexOf('pregnant') >= 0) blocks.push(who + ': 임신 중에는 다이빙할 수 없습니다.');
@@ -1337,7 +1340,39 @@ function needDoctor_(p) { return !!p.doc60 || (p.med || []).some(function (k) { 
 function docWhy_(p) { var m = (p.med || []).filter(function (k) { return k !== 'none'; }).map(function (k) { return MED[k]; }); if (p.doc60) m.unshift('PADI 강습 만 60세 이상' + (p.birth ? '' : ', 만 65세 이하인지 확인')); return m.join(', '); }
 function medText_(p) { return p.name + ': ' + (AGE[p.age] || '') + ' / ' + (needDoctor_(p) ? '소견서 필요 - ' + docWhy_(p) : '해당 없음'); }
 function personText_(p) { return [p.name, p.sex === 'm' ? '남' : p.sex === 'f' ? '여' : '', AGE[p.age] || (p.age60 ? '만 60세 이상' : ''), ORG[p.org] || '', LV[p.level] || '', LOGS[p.logs] || '', LAST[p.last] || '', p.lastPlace ? '마지막 장소 ' + p.lastPlace : '', p.birth ? '생년월일 ' + p.birth : '', p.email || ''].filter(String).join(' / '); }
-function rentText_(p) { return p.name + ': ' + (p.rent === 'yes' ? '풀렌탈 ' + p.h + 'cm ' + p.w + 'kg ' + p.s + 'mm' : p.rent === 'part' ? '일부(' + (p.items || '') + ') ' + p.h + 'cm ' + p.w + 'kg ' + p.s + 'mm' : p.rent === 'no' ? '필요 없음' : p.rent === 'later' ? '나중에 입력' : '미정(상담)'); }
+// 신발 사이즈: 손님이 적은 그대로 두고, 뒤에 cm를 붙입니다. 예: US 8 (25.9cm)
+// 표는 샵 부츠(DIVESTAR) 사이즈표(뒤꿈치~발끝 cm). 표로 정할 수 없는 값은 짐작하지 않고 'cm 확인 필요'로 남깁니다.
+var BOOT_US = { 6: 24.2, 7: 25.1, 8: 25.9, 9: 26.8, 10: 27.6, 11: 28.4, 12: 29.3, 13: 30.1 };
+function shoeRaw_(s) { return String(s == null ? '' : s).normalize('NFKC').replace(/[<>\s]+/g, ' ').trim().slice(0, 30); }
+// 반환: unit(mm·cm·us·eu·etc, 숫자뿐이라 단위를 모르면 '?'), cm(확정된 값만), why(cm를 못 정한 이유), out(준비된 부츠 범위 밖)
+function shoe_(p) {
+  var raw = shoeRaw_(p.s), t = raw.toLowerCase().replace(/(\d),(\d)/g, '$1.$2'), m = t.match(/\d+(\.\d+)?/g) || [];
+  var no = function (unit, why, out) { return { unit: unit, cm: 0, why: why, out: !!out }; };
+  if (!raw) return no('', '');
+  if (m.length !== 1) return no('etc', m.length ? '숫자가 여러 개' : '숫자 없음');
+  var x = +m[0], word = t.replace(m[0], ' ');
+  var has = { us: /us|미국|アメリカ/.test(word), eu: /eu|유럽|ヨーロッパ/.test(word), uk: /uk|영국|イギリス/.test(word), mm: /mm|밀리|ミリ/.test(word), cm: /cm|센[티치]|センチ|jp|일본|日本/.test(word) };
+  var named = Object.keys(has).filter(function (k) { return has[k]; });
+  if (named.length > 1) return no('etc', '단위가 여러 개');
+  var unit = named[0] || (x >= 150 && x <= 350 ? 'mm' : x >= 20 && x <= 32 ? 'cm' : x >= 34 && x <= 50 ? 'eu' : '?');
+  var len = function (cm) { return cm >= 15 && cm <= 35 ? { unit: unit, cm: cm, why: '', out: cm < 22 || cm > 30.1 } : no(unit, '숫자와 단위가 맞지 않음'); };
+  if (unit === 'mm') return len(x / 10);
+  if (unit === 'cm') return len(x);
+  if (unit === 'uk') return no('uk', 'UK 사이즈는 표에 없음');
+  if (unit === '?') return no('?', '단위 없음');
+  var women = /women|wmn|lad(y|ies)|여성|여자|女|レディース|\bw\b|usw|wus/.test(word), men = !women && /men|남성|남자|男|メンズ|\bm\b|usm|mus/.test(word);
+  if (unit === 'us' && (women || (p.sex === 'f' && !men))) return no('us', '여성 US 사이즈인지 확인');
+  var n = unit === 'eu' ? x - 33 : x;
+  if (BOOT_US[n]) return { unit: unit, cm: BOOT_US[n], why: '', out: false };
+  if (n > 6 && n < 13) return no(unit, '표의 ' + BOOT_US[Math.floor(n)] + 'cm와 ' + BOOT_US[Math.ceil(n)] + 'cm 사이');
+  return no(unit, '샵 부츠 표에 없는 사이즈', n > 13);
+}
+function shoeText_(p) {
+  var raw = shoeRaw_(p.s), s = shoe_(p); if (!raw) return '';
+  if (!s.cm) return raw + ' (cm 확인 필요: ' + s.why + ')';
+  return s.unit === 'cm' && /cm$/i.test(raw) ? raw : raw + ' (' + s.cm + 'cm)';
+}
+function rentText_(p) { return p.name + ': ' + (p.rent === 'yes' ? '풀렌탈 ' + p.h + 'cm ' + p.w + 'kg 신발 ' + shoeText_(p) : p.rent === 'part' ? '일부(' + (p.items || '') + ') ' + p.h + 'cm ' + p.w + 'kg 신발 ' + shoeText_(p) : p.rent === 'no' ? '필요 없음' : p.rent === 'later' ? '나중에 입력' : '미정(상담)'); }
 function hotelText_(b) { return b.hotel === 'other' ? '그 밖의 숙소: ' + (b.hotelOther || '') + (b.selfMeet ? ' (자가집합 동의)' : '') : b.hotel === 'later' ? '미정' : (b.hotel || ''); }
 
 function ownerMail_(row, id) {

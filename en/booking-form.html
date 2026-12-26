@@ -160,7 +160,8 @@ const person=i=>{const k=keep[i]||{},c=course(),lv=LV[c.id],scuba=c.id!=='ow'&&c
  ${c.id==='free'?'':`<label class="f req">Equipment rental</label>${(c.id==='ow'||c.id==='aow')?'<p class="hint" style="margin:0 0 4px">Equipment rental is included in the course price. Just tell us your sizes.</p>':''}
  ${ch('mode',[['rent','Need rental'],['no','No rental needed (bringing everything)']].concat(n>1?[['later','Enter equipment and sizes later']]:[]),mode)}
  <div class="gearw" ${mode==='rent'?'':'hidden'}><p class="hint" style="margin:4px 0 2px">All equipment is checked. Uncheck only the items you are bringing.</p>${cb('gear',GEAR,gear)}
- <div class="row3 sz"><div><label class="f req" for="p-h${i}">Height (cm)</label><input type="number" id="p-h${i}" inputmode="numeric" min="100" max="220" value="${k.h||''}"></div><div><label class="f req" for="p-w${i}">Weight (kg)</label><input type="number" id="p-w${i}" inputmode="numeric" min="20" max="200" value="${k.w||''}"></div><div><label class="f req" for="p-s${i}">Shoe size (mm)</label><input type="number" id="p-s${i}" inputmode="numeric" min="150" max="330" step="5" value="${k.s||''}"></div></div></div>
+ <div class="row3 sz"><div><label class="f req" for="p-h${i}">Height (cm)</label><input type="number" id="p-h${i}" inputmode="numeric" min="100" max="220" value="${k.h||''}"></div><div><label class="f req" for="p-w${i}">Weight (kg)</label><input type="number" id="p-w${i}" inputmode="numeric" min="20" max="200" value="${k.w||''}"></div><div><label class="f req" for="p-s${i}">Shoe size</label><input type="text" id="p-s${i}" autocomplete="off" maxlength="30" placeholder="e.g. US 9" value="${esc(k.s||'')}"></div></div>
+ <p class="hint" style="margin:6px 0 0">Enter the shoe size you normally wear, with its unit. No need to convert it. (e.g. US 9, EU 42, 270 mm)</p></div>
  <p class="hint lt" ${mode==='later'?'':'hidden'}>We will email you daily from the day after booking to ask for these. Please tell us at least 7 days before the tour.</p>`}
  <div class="pw"></div></div>`;};
 const val=(n,i)=>(document.querySelector(`input[name="${n}${i}"]:checked`)||{}).value||'';
@@ -192,16 +193,18 @@ const pwarn=i=>{const p=read(i),c=course(),w=[];
  const doc=p.med.some(m=>m!=='none'&&m!=='pregnant'),doc60=(c.id==='ow'||c.id==='aow')&&p.age==='60';
  if(doc60)w.push(['warn','For PADI courses, anyone aged 60 or over must have a doctor’s clearance even if no health item applies, and courses are open up to age 65. Without it, we cannot run the course on the day.']);
  if(doc||doc60)w.push(['warn','A doctor’s clearance is required. Please take the medical questionnaire to a doctor and bring the signed form on the day. It must be in Korean, Japanese or English; for any other language, please have the PADI medical form signed. The instructor will check and then send the payment link.']);
- if(p.mode==='rent'&&p.h&&p.w&&p.s&&(+p.w>110||+p.h<140||+p.h>195||+p.s<220||+p.s>300))w.push(['warn','This may be outside our rental sizes (wetsuits up to 110 kg). The instructor will check.']);
+ if(p.mode==='rent'&&p.h&&p.w&&p.s&&(+p.w>110||+p.h<140||+p.h>195||(+p.s>=150&&220>+p.s)||+p.s>301))w.push(['warn','This may be outside our rental sizes (wetsuits up to 110 kg). The instructor will check.']);
  return w;};
 // required fields
+// 숫자만 적었는데 mm·cm·EU 어느 것인지 알 수 없는 값 (예: 9)
+const noUnit=s=>{const t=s.normalize('NFKC').trim().replace(',','.');if(!/^[0-9]+([.][0-9]+)?$/.test(t))return false;const x=+t;return !((x>=150&&350>=x)||(x>=20&&32>=x)||(x>=34&&50>=x));};
 const need=(i,c,n)=>{const p=read(i),e=[],pre=`Participant ${i+1} `;
  if(!p.name)e.push(pre+'Name');if(!p.sex)e.push(pre+'Gender');
  if(isPadi(c)){if(!p.birth)e.push(pre+'Date of birth (8 digits, year-month-day, e.g. 19900521)');if(!EMRE.test(p.email))e.push(pre+'Email');}else if(!p.age)e.push(pre+'Age');
  if(!p.med.length)e.push(pre+'Health pre-check');else if(p.med.includes('none')&&p.med.length>1)e.push(pre+'Health pre-check ("None of these" was chosen together with other items)');
  if(!p.level)e.push(pre+'Certification');
  if(c.id!=='ow'&&c.id!=='free'){if(!p.logs)e.push(pre+'Logged dives');if(!p.last)e.push(pre+'Last dive');}
- if(c.id!=='free'){if(!p.mode)e.push(pre+'Equipment rental');if(p.mode==='rent'){if(!(p.gear||[]).length)e.push(pre+'Equipment needed (if none, choose "No rental needed")');if(!(p.h&&p.w&&p.s))e.push(pre+'Height, weight, shoe size');}}
+ if(c.id!=='free'){if(!p.mode)e.push(pre+'Equipment rental');if(p.mode==='rent'){if(!(p.gear||[]).length)e.push(pre+'Equipment needed (if none, choose "No rental needed")');if(!(p.h&&p.w&&p.s.trim()))e.push(pre+'Height, weight, shoe size');else if(noUnit(p.s))e.push(pre+'shoe size unit (e.g. US 9, EU 42, 270 mm)');}}
  return e;};
 let av={};
 fetch('/api/avail').then(r=>r.ok?r.json():null).then(d=>{(d&&d.days||[]).forEach(x=>av[x.date]=x);check();}).catch(()=>{});
@@ -267,7 +270,7 @@ if(/^FD-/.test(q.get('id')||'')){$('lk-id').value=q.get('id');setTimeout(()=>$('
 const HOP='<option value="">Choose your hotel</option>'+"<option>Hotel Abest Naha Kokusai-dori</option><option>Almont Hotel Naha Kenchomae</option><option>Hotel Gracery Naha</option><option>Hotel Collective</option><option>HOTEL LANTANA Naha Kokusai Street</option><option>Hotel JAL City Naha</option><option>Hotel Art Stay Naha</option><option>JR Kyushu Hotel Blossom Naha</option><option>STRATA Naha</option><option>My Place Guesthouse</option>"+'<option value="other">Other hotel</option>';
 const upForm=m=>{if(!m||(!m.rent.length&&!m.hotel))return '';
  return `<form id="up" style="margin-top:14px"><h3 style="font-size:17px">Details we still need</h3>`+m.rent.map(x=>`<div class="pp-card" data-i="${x.i}"><h4>${esc(x.name)}: rental</h4><div class="chips">${[['yes','Full rental'],['part','Some items only'],['no','Not needed']].map(([v,t])=>`<label><input type="radio" name="ur${x.i}" value="${v}"><span>${t}</span></label>`).join('')}</div>
- <input type="text" class="u-it" maxlength="80" placeholder="If some items only, which ones (e.g. BCD, regulator)"><div class="row3" style="margin-top:8px"><input type="number" class="u-h" placeholder="Height cm"><input type="number" class="u-w" placeholder="Weight kg"><input type="number" class="u-s" placeholder="Shoe mm"></div></div>`).join('')
+ <input type="text" class="u-it" maxlength="80" placeholder="If some items only, which ones (e.g. BCD, regulator)"><div class="row3" style="margin-top:8px"><input type="number" class="u-h" placeholder="Height cm"><input type="number" class="u-w" placeholder="Weight kg"><input type="text" class="u-s" maxlength="30" placeholder="Shoe (e.g. US 9)"></div></div>`).join('')
  +(m.hotel?`<label class="f">Hotel</label><select id="u-hotel">${HOP}</select><input type="text" id="u-ho" maxlength="80" placeholder="Hotel name if other" style="margin-top:8px"><label style="display:flex;gap:8px;margin:8px 0;font-size:14.5px"><input type="checkbox" id="u-self"> If my hotel is not around Kokusai Street, I will come directly to the meeting point</label>`:'')
  +`<button class="go" type="submit" style="margin-top:10px">Save</button><div id="up-msg"></div></form>`;};
 document.addEventListener('submit',async e=>{if(e.target.id!=='up')return;e.preventDefault();

@@ -160,7 +160,8 @@ const person=i=>{const k=keep[i]||{},c=course(),lv=LV[c.id],scuba=c.id!=='ow'&&c
  ${c.id==='free'?'':`<label class="f req">器材レンタル</label>${(c.id==='ow'||c.id==='aow')?'<p class="hint" style="margin:0 0 4px">講習料金に器材レンタルが含まれています。サイズだけお知らせください。</p>':''}
  ${ch('mode',[['rent','レンタルが必要'],['no','レンタル不要(すべて持参)']].concat(n>1?[['later','器材とサイズはあとで入力']]:[]),mode)}
  <div class="gearw" ${mode==='rent'?'':'hidden'}><p class="hint" style="margin:4px 0 2px">必要な器材はすべてチェックされています。お持ちになる器材だけチェックを外してください。</p>${cb('gear',GEAR,gear)}
- <div class="row3 sz"><div><label class="f req" for="p-h${i}">身長 (cm)</label><input type="number" id="p-h${i}" inputmode="numeric" min="100" max="220" value="${k.h||''}"></div><div><label class="f req" for="p-w${i}">体重 (kg)</label><input type="number" id="p-w${i}" inputmode="numeric" min="20" max="200" value="${k.w||''}"></div><div><label class="f req" for="p-s${i}">靴 (cm)</label><input type="number" id="p-s${i}" inputmode="numeric" min="150" max="330" step="5" value="${k.s||''}"></div></div></div>
+ <div class="row3 sz"><div><label class="f req" for="p-h${i}">身長 (cm)</label><input type="number" id="p-h${i}" inputmode="numeric" min="100" max="220" value="${k.h||''}"></div><div><label class="f req" for="p-w${i}">体重 (kg)</label><input type="number" id="p-w${i}" inputmode="numeric" min="20" max="200" value="${k.w||''}"></div><div><label class="f req" for="p-s${i}">靴のサイズ</label><input type="text" id="p-s${i}" autocomplete="off" maxlength="30" placeholder="例: 27cm" value="${esc(k.s||'')}"></div></div>
+ <p class="hint" style="margin:6px 0 0">靴は普段お履きのサイズを換算せず、単位を付けてそのままご記入ください。(例: 27cm、US 9、EU 42)</p></div>
  <p class="hint lt" ${mode==='later'?'':'hidden'}>受付の翌日から毎日、入力のお願いをメールでお送りします。ツアーの7日前までにお知らせください。</p>`}
  <div class="pw"></div></div>`;};
 const val=(n,i)=>(document.querySelector(`input[name="${n}${i}"]:checked`)||{}).value||'';
@@ -192,16 +193,18 @@ const pwarn=i=>{const p=read(i),c=course(),w=[];
  const doc=p.med.some(m=>m!=='none'&&m!=='pregnant'),doc60=(c.id==='ow'||c.id==='aow')&&p.age==='60';
  if(doc60)w.push(['warn','PADI講習は、満60歳以上の方は健康項目に該当がなくても医師の診断書が必ず必要で、満65歳までご参加いただけます。診断書がない場合、当日の講習は実施できません。']);
  if(doc||doc60)w.push(['warn','医師の診断書が必要です。病歴診断書を医療機関にお持ちいただき、ダイビング可の署名を受けて当日ご持参ください。診断書は日本語・韓国語・英語のものに限り、その他の言語の場合はPADIの病歴診断書の書式で受けてください。インストラクターが確認したあと、決済リンクをお送りします。']);
- if(p.mode==='rent'&&p.h&&p.w&&p.s&&(+p.w>110||+p.h<140||+p.h>195||+p.s<220||+p.s>300))w.push(['warn','レンタルサイズの範囲外かもしれません(ウェットスーツは110kgまで)。インストラクターが確認します。']);
+ if(p.mode==='rent'&&p.h&&p.w&&p.s&&(+p.w>110||+p.h<140||+p.h>195||(+p.s>=150&&220>+p.s)||+p.s>301))w.push(['warn','レンタルサイズの範囲外かもしれません(ウェットスーツは110kgまで)。インストラクターが確認します。']);
  return w;};
 // required fields
+// 숫자만 적었는데 mm·cm·EU 어느 것인지 알 수 없는 값 (예: 9)
+const noUnit=s=>{const t=s.normalize('NFKC').trim().replace(',','.');if(!/^[0-9]+([.][0-9]+)?$/.test(t))return false;const x=+t;return !((x>=150&&350>=x)||(x>=20&&32>=x)||(x>=34&&50>=x));};
 const need=(i,c,n)=>{const p=read(i),e=[],pre=`参加者 ${i+1} `;
  if(!p.name)e.push(pre+'お名前');if(!p.sex)e.push(pre+'性別');
  if(isPadi(c)){if(!p.birth)e.push(pre+'生年月日(数字8桁、例: 19900521)');if(!EMRE.test(p.email))e.push(pre+'メールアドレス');}else if(!p.age)e.push(pre+'年齢');
  if(!p.med.length)e.push(pre+'健康の事前確認');else if(p.med.includes('none')&&p.med.length>1)e.push(pre+'健康の事前確認(「該当なし」と他の項目が同時に選ばれています)');
  if(!p.level)e.push(pre+'ライセンス');
  if(c.id!=='ow'&&c.id!=='free'){if(!p.logs)e.push(pre+'経験本数');if(!p.last)e.push(pre+'最後のダイビング');}
- if(c.id!=='free'){if(!p.mode)e.push(pre+'器材レンタル');if(p.mode==='rent'){if(!(p.gear||[]).length)e.push(pre+'必要な器材(不要なら「レンタル不要」を選択)');if(!(p.h&&p.w&&p.s))e.push(pre+'身長・体重・靴のサイズ');}}
+ if(c.id!=='free'){if(!p.mode)e.push(pre+'器材レンタル');if(p.mode==='rent'){if(!(p.gear||[]).length)e.push(pre+'必要な器材(不要なら「レンタル不要」を選択)');if(!(p.h&&p.w&&p.s.trim()))e.push(pre+'身長・体重・靴のサイズ');else if(noUnit(p.s))e.push(pre+'靴のサイズの単位 (例: 27cm、US 9、EU 42)');}}
  return e;};
 let av={};
 fetch('/api/avail').then(r=>r.ok?r.json():null).then(d=>{(d&&d.days||[]).forEach(x=>av[x.date]=x);check();}).catch(()=>{});
@@ -267,7 +270,7 @@ if(/^FD-/.test(q.get('id')||'')){$('lk-id').value=q.get('id');setTimeout(()=>$('
 const HOP='<option value="">宿泊先を選んでください</option>'+"<option>ホテルアベスト那覇国際通り</option><option>アルモントホテル那覇県庁前</option><option>ホテルグレイスリー那覇</option><option>ホテルコレクティブ</option><option>HOTEL LANTANA Naha Kokusai Street</option><option>ホテルJALシティ那覇</option><option>ホテルアートステイ那覇</option><option>JR九州ホテル ブラッサム那覇</option><option>STRATA Naha</option><option>マイプレイス ゲストハウス</option>"+'<option value="other">その他の宿泊先</option>';
 const upForm=m=>{if(!m||(!m.rent.length&&!m.hotel))return '';
  return `<form id="up" style="margin-top:14px"><h3 style="font-size:17px">まだいただいていない情報</h3>`+m.rent.map(x=>`<div class="pp-card" data-i="${x.i}"><h4>${esc(x.name)} 様のレンタル</h4><div class="chips">${[['yes','フルレンタル'],['part','一部のみ'],['no','不要']].map(([v,t])=>`<label><input type="radio" name="ur${x.i}" value="${v}"><span>${t}</span></label>`).join('')}</div>
- <input type="text" class="u-it" maxlength="80" placeholder="一部の器材なら必要なもの（例：BCD、レギュレーター）"><div class="row3" style="margin-top:8px"><input type="number" class="u-h" placeholder="身長 cm"><input type="number" class="u-w" placeholder="体重 kg"><input type="number" class="u-s" placeholder="靴 cm"></div></div>`).join('')
+ <input type="text" class="u-it" maxlength="80" placeholder="一部の器材なら必要なもの（例：BCD、レギュレーター）"><div class="row3" style="margin-top:8px"><input type="number" class="u-h" placeholder="身長 cm"><input type="number" class="u-w" placeholder="体重 kg"><input type="text" class="u-s" maxlength="30" placeholder="靴 (例: 27cm)"></div></div>`).join('')
  +(m.hotel?`<label class="f">宿泊先</label><select id="u-hotel">${HOP}</select><input type="text" id="u-ho" maxlength="80" placeholder="その他の場合は宿泊先の名前" style="margin-top:8px"><label style="display:flex;gap:8px;margin:8px 0;font-size:14.5px"><input type="checkbox" id="u-self"> 国際通り周辺でない場合は、集合場所へ直接行きます</label>`:'')
  +`<button class="go" type="submit" style="margin-top:10px">保存する</button><div id="up-msg"></div></form>`;};
 document.addEventListener('submit',async e=>{if(e.target.id!=='up')return;e.preventDefault();
