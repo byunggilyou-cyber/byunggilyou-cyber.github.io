@@ -13,7 +13,7 @@ TOURS=[
  ('tour-team.html','팀 투어 (4인 이상)','동호회·강사 팀·지인 모임','스쿠버·프리다이빙 팀 일정을 맞춤으로 구성.','별도 상담','manza1'),
 ]
 cards=''.join(f'<li><a class="tcard" href="{h}"><img src="img/spots/{sp(ph)}" alt="{t} - 오키나와 수중 사진" width="612" height="409" loading="lazy"><span class="tb"><span class="who">{who}</span><b>{t}</b><span class="d">{d}</span><span class="pr">{pr}</span><span class="go">자세히 보기 →</span></span></a></li>' for h,t,who,d,pr,ph in TOURS)
-hub=f'''<div class="pt"><div class="wrap"><h1>다이빙 투어</h1><p>모든 투어는 유병길 강사와 함께하는 팀이 안내합니다. 원하시는 투어를 골라 주십시오.</p></div></div>
+hub=f'''<div class="pt"><div class="wrap"><h1>다이빙 투어</h1><p>오키나와 스쿠버다이빙과 프리다이빙 투어입니다. 유병길 강사와 함께하는 팀이 안내합니다. 원하시는 투어를 골라 주십시오.</p></div></div>
 <section class="band"><div class="wrap"><ul class="tcards">{cards}</ul>
 <div class="acta" style="margin-top:28px"><p><b>어떤 투어가 맞을지 모르시겠다면</b><br>레벨과 마지막 다이빙 시기를 알려 주시면 맞는 투어를 안내해 드립니다.</p><div class="cta-row" style="margin-top:12px">{kbtn('카카오톡 문의하기')}</div></div>
 </div></section>'''
@@ -46,9 +46,31 @@ REG=[('만자','manza1','오키나와 본섬 북부','어드밴스드 이상, �
 RP={p[0]:(p[1],p[3]) for p in PRICES}
 RP['나키진·모토부']=RP.get('나키진·모토부',('보트 2회','¥25,000'))
 regcards=''.join(f'<li class="rg"><span class="rg-tag">특별 투어</span><img src="img/spots/{sp(ph)}" alt="{n} 수중 사진" width="612" height="409" loading="lazy"><div><h3>{n}</h3><p class="kw">{w}</p><p>{d}</p><p class="rg-price">{RP[n][0]} · 1인 <b>{RP[n][1]}</b></p><ul class="cond"><li><b>참가 조건</b>{lv}</li><li><b>최소 인원</b>{m}</li></ul></div></li>' for n,ph,w,lv,m,d in REG)
-regtable='<div class="scroll"><table class="ptab"><thead><tr><th>지역</th><th>특징</th><th>참가 조건</th><th class="n">최소 인원</th><th class="y">1인 요금</th></tr></thead><tbody>'+''.join(f'<tr><td><b style="color:var(--navy)">{n}</b><br><span class="note">{RP[n][0]}</span></td><td>{d.split(".")[0]}.</td><td>{lv}</td><td class="n">{m}</td><td class="y" style="font-size:16px">{RP[n][1]}</td></tr>' for n,ph,w,lv,m,d in REG)+'</tbody></table></div>'
-sub('tour-fun.html','오키나와 펀다이빙 · 케라마 제도 보트 다이빙 25,000엔 - 플레어다이브','오키나와 케라마 제도 보트 펀다이빙 3회 25,000엔. 오픈워터 이상, 2명 기준, 나하 국제거리 주변 숙소 픽업·드롭 포함. 만자·에몬즈·헤도 등 본섬 지역 안내.',
- '펀다이빙','플레어다이브의 펀다이빙은 라이센스를 가진 분을 위한 보트 다이빙입니다. 대표 코스인 케라마 제도 보트 3회는 1인 25,000엔이며 나하 숙소 픽업·드롭이 포함됩니다.',f'''
+# 펀다이빙 페이지 요약 블록. 수온은 일본 기상청 연안 해면수온 평년값(본섬 남부), 칼럼 011과 같은 값.
+WTEMP=[22.9,22.2,22.3,23.4,25.1,27.2,29.0,29.2,28.7,27.4,25.8,24.2]
+def suit(m): return 's3' if 7<=m<=9 else 'sm' if m in (5,6,10,11) else 's5'
+FUN_GLANCE='''<section class="band" id="season"><div class="wrap">
+  <h2>월별 수온과 웻슈트</h2>
+  <ol class="wt">'''+''.join(f'<li class="{suit(m)}"><b>{t:.0f}°</b><i style="height:{t*3:.0f}px"></i><span>{m}월</span></li>' for m,t in enumerate(WTEMP,1))+'''</ol>
+  <ul class="wt-k"><li class="s3">3mm</li><li class="sm">3mm 또는 5mm</li><li class="s5">5mm</li></ul>
+  <p class="note">일본 기상청 평년값(℃)입니다. 겨울에는 현장 수온이 20℃까지 내려가는 날도 있습니다.</p>
+  <ul class="fx"><li><span>시즌</span><b>1년 내내</b></li><li><span>안내</span><b>한국어</b></li><li><span>비행기</span><b>18시간 뒤</b></li></ul>
+</div></section>'''
+FUN_FAQ='''<h3>자주 묻는 질문</h3>
+  <details><summary>오랜만에 다이빙해도 됩니까?</summary><p>예약 양식에 마지막 다이빙 시기와 로그 수를 적어 주시면 그에 맞춰 포인트와 진행 방식을 준비합니다. 마지막 다이빙 후 시간이 꽤 지났다면 펀다이빙과 함께 핵심 스킬을 복습하는 리프레시 프로그램(+¥5,000)을 권합니다. <a href="faq.html" style="color:var(--teal-d)">자주 묻는 질문</a>에서 자세히 보실 수 있습니다.</p></details>
+  <details><summary>다이빙한 날 비행기를 타도 됩니까?</summary><p>피해 주십시오. 케라마처럼 하루에 여러 번 다이빙한 뒤에는 18시간 이상 지나서 탑승해 주십시오. 귀국일에는 다이빙 일정을 잡지 마십시오.</p></details>
+  <details><summary>보트에 화장실과 샤워가 있습니까?</summary><ul><li>케라마 다이빙 보트에는 화장실, 민물 샤워, 탈의 공간, 개인 짐 보관 장소, 식수가 있고, 겨울에는 컵라면용 뜨거운 물도 준비되어 있습니다. 사용한 물이 바다로 흘러가므로 샴푸류는 쓸 수 없습니다. 개인 짐의 분실·도난은 책임질 수 없으니 귀중품은 각자 잘 챙겨 주십시오.</li><li>보트에서 3회 다이빙 후 항구로 돌아오며, 중도 하선은 할 수 없습니다. 점심은 보트에서 먹습니다.</li><li>나하 항구에서 약 1시간 이동하므로 멀미가 걱정되시면 멀미약을 미리 준비해 주십시오.</li><li>겨울에는 방풍 자켓(보트코트)을 원하시는 분께 무료로 빌려 드립니다. 수량이 한정되어 있으니 미리 연락해 주십시오. 5mm 웻슈트는 유료 렌탈입니다.</li></ul></details>'''
+# class="ko" 항목은 한국어로만 있는 칼럼. 영어·일본어판에서는 i18n post_re가 뺌.
+FUN_COLS='''<ul class="colk"><li><a href="column-kerama.html">케라마 가이드</a></li>'''+''.join(f'<li class="ko"><a href="{h}.html">{t}</a></li>' for h,t in [
+ ('column-okinawa-dive-points','포인트 비교'),('column-okinawa-diving-season','시즌 고르기'),('column-okinawa-diving-price','가격 비교'),('column-choose-dive-shop','샵 고르는 법')])+'</ul>'
+FUN_REVIEW=f'''<section class="band" id="reviews"><div class="wrap">
+  <div class="head"><h2>손님 후기</h2><p>{RV_LEAD}</p></div>
+  {GSUM}
+  <ul class="rvs fun">{''.join(rv_card(*x) for x in REVIEWS if x[0] in ('덕○','Q○○'))}</ul>
+  <div class="cta-row" style="margin-top:16px"><a class="btn sub" href="{GMAP_REVIEW}" rel="noopener">구글 리뷰 전체 보기</a></div>
+</div></section>'''
+sub('tour-fun.html','오키나와 펀다이빙 · 케라마 스쿠버다이빙 25,000엔 - 플레어다이브','오키나와 케라마 제도 보트 펀다이빙 3회 25,000엔. 오픈워터 이상, 2명 기준, 나하 국제거리 주변 숙소 픽업·드롭 포함. 만자·에몬즈·헤도 등 본섬 지역 안내.',
+ '오키나와 스쿠버다이빙, 펀다이빙','라이센스가 있는 분을 위한 보트 스쿠버다이빙입니다. 한국어로 안내하며, 나하 숙소에서 모시고 갑니다.',f'''
 <section class="band"><div class="wrap">
 </div>
 <div class="wrap prod">
@@ -62,6 +84,7 @@ sub('tour-fun.html','오키나와 펀다이빙 · 케라마 제도 보트 다이
     <ul class="note" style="padding-left:18px;margin-top:10px;font-size:14px"><li>1인 참가 시 싱글차지 하루 ¥5,000 (같은 날 합류자가 있으면 받지 않습니다)</li><li>프라이빗 가이드 그룹당 하루 ¥10,000 추가</li><li>예약금 1인 ¥20,000</li></ul>
   </div>
 </div></section>
+{FUN_GLANCE}
 <section class="band plan" id="kerama"><div class="wrap art0">
   <h2>케라마 제도 보트 다이빙</h2>
   <p>케라마 제도는 오키나와 본섬에서 서쪽으로 약 40km 떨어진 해상국립공원으로, 나하 항구에서 보트로 약 1시간 거리입니다. 그날 일행의 레벨과 날씨에 맞춰 포인트를 고르며, 연중 다이빙할 수 있습니다.</p>
@@ -79,15 +102,12 @@ sub('tour-fun.html','오키나와 펀다이빙 · 케라마 제도 보트 다이
     <li><b>14:30</b><span>항구 도착, 로그 작성</span></li>
     <li><b>15:30</b><span>숙소 드롭</span></li>
   </ol>
-  <h3>보트 시설</h3>
-  <ul><li>케라마 다이빙 보트에는 화장실, 민물 샤워, 탈의 공간, 개인 짐 보관 장소, 식수가 있고, 겨울에는 컵라면용 뜨거운 물도 준비되어 있습니다. 사용한 물이 바다로 흘러가므로 샴푸류는 쓸 수 없습니다. 개인 짐의 분실·도난은 책임질 수 없으니 귀중품은 각자 잘 챙겨 주십시오.</li><li>보트에서 3회 다이빙 후 항구로 돌아오며, 중도 하선은 할 수 없습니다. 점심은 보트에서 먹습니다.</li><li>나하 항구에서 약 1시간 이동하므로 멀미가 걱정되시면 멀미약을 미리 준비해 주십시오.</li><li>겨울에는 방풍 자켓(보트코트)을 원하시는 분께 무료로 빌려 드립니다. 수량이 한정되어 있으니 미리 연락해 주십시오. 5mm 웻슈트는 유료 렌탈입니다.</li></ul>
-  <h3>오랜만에 다이빙하시는 분</h3>
-  <p>예약 양식에 마지막 다이빙 시기와 로그 수를 적어 주시면 그에 맞춰 포인트와 진행 방식을 준비합니다. 마지막 다이빙 후 시간이 꽤 지났다면 펀다이빙과 함께 핵심 스킬을 복습하는 리프레시 프로그램(+¥5,000)을 권합니다. <a href="faq.html" style="color:var(--teal-d)">자주 묻는 질문</a>에서 자세히 보실 수 있습니다.</p>
-  <p style="margin-top:16px"><a href="column-kerama.html" style="color:var(--teal-d);font-weight:500">케라마 제도 다이빙 가이드 읽기</a></p>
+  {FUN_FAQ}
+  {FUN_COLS}
 </div></section>
+{FUN_REVIEW}
 <section class="band special" id="regions"><div class="wrap">
   <div class="head"><span class="eb">SPECIAL TOUR · OKINAWA MAIN ISLAND</span><h2>특별 투어 지역: 만자, 나키진·모토부, 에몬즈, 헤도</h2><p class="sp-badge">2일 이상 다이빙하시는 분, 재방문 손님 전용</p><p>플레어다이브의 본섬 지역 다이빙은 2일 이상 다이빙하시는 분과 재방문 손님께 따로 안내합니다. 일정과 레벨, 로그 수를 카카오톡으로 알려 주시면 그날 바다에 맞는 지역을 안내해 드립니다. 날씨와 일행의 경험에 맞추어 최적의 포인트로 안내합니다.</p></div>
-  {regtable}
   <ul class="regs">{regcards}</ul>
   <p class="note">본섬 다이빙은 포인트 근처 항구까지 차로 이동하며, 매 다이빙 후 항구로 돌아옵니다. 샤워는 현지 샵이나 항구 시설을, 환복은 간이 탈의실(텐트)을 이용합니다.</p>
 </div></section>''',ld=[offer_ld('케라마 제도 펀다이빙 보트 3회',25000,'오픈워터 이상, 2명 기준(1명은 싱글차지 ¥5,000). 탱크·웨이트, 승선료, 나하 숙소 픽업·드롭, 수중 사진 포함','tour-fun.html')])

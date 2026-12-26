@@ -78,9 +78,15 @@ REVIEWS=[('덕○','2026년 10월','펀다이빙','사장님이 정말 꼼꼼하
  ('D○○','2023년','펀다이빙','홈페이지에 있는 헤도 사진 보고 반해서 예약했어요. 대표님 너무 친절하시고 역시 사진 잘 찍어 주시고! 해양생물들도 다양하게 많이 봤어요.'),
  ('Y○○','2023년 4월','펀다이빙','대표님이 소규모로 안전하고 즐겁고 배울 것 많은 다이빙을 진행해 주셨어요. 오키나와의 바닷속이 너무 예뻐서 다시 와서 다이빙하고 싶다는 생각이 들었습니다.')]
 GMAP_REVIEW='https://maps.app.goo.gl/nLRw4zSD1F7jPdAr5'
-rv=''.join(f'<li class="rv"><p class="rv-t">“{t}”</p><p class="rv-m"><b>{n}</b> · {c} · {d}</p></li>' for n,d,c,t in REVIEWS)
+STARS='<span class="st" aria-hidden="true">★★★★★</span>'
+# 구글 지도 후기와 같은 순서: 이름 → 별점·날짜 → 글. 여기 고른 후기는 모두 별 5개(12/26 구글 지도에서 확인).
+def rv_card(n,d,c,t): return f'<li class="rv"><p class="rv-h"><i aria-hidden="true">{n[0]}</i><b>{n}</b><span>{c}</span></p><p class="rv-s">{STARS}<span class="vh">5.0</span> {d}</p><p class="rv-t">{t}</p></li>'
+rv=''.join(rv_card(*x) for x in REVIEWS)
+RV_LEAD='구글 지도에 남겨 주신 후기입니다. 문장은 원문에서 줄였습니다.'
+GSUM=f'<a class="gsum" href="{GMAP_REVIEW}" rel="noopener"><b>5.0</b>{STARS}<span>Google 리뷰 436개</span></a>'
 REVIEW_SEC=f'''<section class="band sec" id="reviews"><div class="wrap">
-  <div class="head"><span class="eb">REVIEWS</span><h2>손님 후기</h2><p>구글 지도에 남겨 주신 후기 436개(평점 5.0) 가운데 일부입니다. 문장은 원문에서 줄였습니다.</p></div>
+  <div class="head"><span class="eb">REVIEWS</span><h2>손님 후기</h2><p>{RV_LEAD}</p></div>
+  {GSUM}
   <ul class="rvs">{rv}</ul>
   <div class="cta-row" style="margin-top:20px"><a class="btn sub" href="{GMAP_REVIEW}" rel="noopener">구글 리뷰 전체 보기</a></div>
 </div></section>'''
@@ -99,7 +105,7 @@ idx=f'''<section class="hero">
 </div></section>
 
 <section class="band sec plan" id="price"><div class="wrap">
-  <div class="head"><span class="eb">FUN DIVING</span><h2>케라마 제도 펀다이빙</h2><p>오키나와에서 가장 추천하는 바다입니다. 오픈워터 이상이면 누구나 참가할 수 있습니다.</p></div>
+  <div class="head"><span class="eb">FUN DIVING</span><h2>케라마 제도 펀다이빙</h2><p>오키나와 스쿠버다이빙에서 가장 추천하는 바다입니다. 오픈워터 이상이면 누구나 참가할 수 있습니다.</p></div>
   {KSTR_HTML}
   <div class="prod">
     <div class="spots one" id="spot-list">{SPOT_BTN}</div>
@@ -124,7 +130,7 @@ idx=f'''<section class="hero">
   <div class="why">
   <figure><img src="img/okinawa-dive-instructor-you-byunggil.jpg" alt="보트 위의 유병길 강사" width="428" height="576" loading="lazy"><figcaption>대표강사 유병길 · PADI IDC Staff Instructor #261547</figcaption></figure>
   <div>
-    <h2>다이빙 교육과 가이드를 전문으로 하는 강사입니다</h2>
+    <h2>스쿠버다이빙 교육과 가이드를 전문으로 하는 강사입니다</h2>
     <p class="lead">2009년 프로 라이센스를 취득했고, 2015년부터 오키나와 바다를 안내하고 있습니다. 처음 바다를 만나는 분께는 꼼꼼하고 친절하게 가르치고, 다시 찾아 주시는 분께는 더 좋은 바다를 안내합니다. 플레어다이브는 많은 단골손님 덕분에 운영되는 센터입니다.</p>
     <ul class="pts" style="grid-template-columns:minmax(0,1fr)">
       <li><b>다시 찾는 센터</b> <span>오키나와를 다시 찾을 때 안심하고 맡길 수 있는 곳이 되고자 합니다.</span></li>
