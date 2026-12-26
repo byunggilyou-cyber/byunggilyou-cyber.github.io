@@ -86,10 +86,10 @@ function seaText_(lang, cn, full) {
     ? { ko: '투어 진행 여부는 손님의 안전을 최우선으로 판단합니다. 당일 일기 예보와 현장의 실제 바다 상황을 함께 확인하고, 안전하게 진행하기 어렵다고 판단되면 저희가 먼저 일정을 취소합니다.', en: 'We decide whether a tour goes ahead with your safety as the top priority. We check that day\'s forecast together with the actual sea on site, and if we judge that it cannot be done safely, we cancel it ourselves.', ja: 'ツアー実施の可否は、お客様の安全を最優先に判断します。当日の天気予報と現地の実際の海況をあわせて確認し、安全な実施が難しいと判断した場合は、当店から中止をご案内します。' }
     : { ko: '투어 진행 여부는 손님의 안전을 최우선으로 판단합니다. 당일 일기 예보와 현장의 실제 바다 상황을 함께 확인하고, 안전하게 진행하기 어렵다고 판단되면 저희가 먼저 투어를 취소하고 예약금을 전액 환불해 드립니다.', en: 'We decide whether a tour goes ahead with your safety as the top priority. We check that day\'s forecast together with the actual sea on site, and if we judge that it cannot be done safely, we cancel the tour ourselves and refund your full deposit.', ja: 'ツアー実施の可否は、お客様の安全を最優先に判断します。当日の天気予報と現地の実際の海況をあわせて確認し、安全な実施が難しいと判断した場合は、当店からツアーを中止し、予約金を全額返金します。' };
   var b = { ko: '날씨 앱이나 AI의 답변은 넓은 지역의 예보를 바탕으로 하므로 그날 포인트의 실제 바다와 다를 수 있습니다. 예보를 보고 걱정되실 때는 취소를 결정하시기 전에 먼저 문의해 주십시오. 현장 상황과 판단 이유를 설명해 드리겠습니다.', en: 'Weather apps and AI answers are based on forecasts for a wide area, so they can differ from the actual sea at that day\'s dive site. If a forecast worries you, please ask us before you decide to cancel. We will explain the conditions on site and the reasons for our decision.', ja: '天気アプリやAIの回答は広い地域の予報をもとにしているため、当日のポイントの実際の海とは異なることがあります。予報を見てご心配なときは、キャンセルを決める前にまずお問い合わせください。現地の状況と判断の理由をご説明します。' };
-  var d = { ko: '투어를 진행하기로 한 날에는 보트와 강사가 이미 준비되어 있습니다. 이때 개인 판단으로 당일 취소하시면 투어 요금 100%가 청구되니 양해 부탁드립니다.', en: 'On a day we have decided to go ahead, the boat and instructor are already prepared. If you cancel that day by your own decision, 100% of the tour fee is charged. Thank you for your understanding.', ja: 'ツアーの実施を決めた日は、ボートとインストラクターの準備がすでに整っています。その際にお客様のご判断で当日キャンセルされた場合は、ツアー料金の100%を申し受けますので、ご理解をお願いいたします。' };
+  var d = { ko: '투어를 진행하기로 한 날에는 보트와 강사가 이미 준비되어 있습니다. 이때 ⟦개인 판단으로 당일 취소하시면 투어 요금 100%가 청구⟧되니 양해 부탁드립니다.', en: 'On a day we have decided to go ahead, the boat and instructor are already prepared. ⟦If you cancel that day by your own decision, 100% of the tour fee is charged.⟧ Thank you for your understanding.', ja: 'ツアーの実施を決めた日は、ボートとインストラクターの準備がすでに整っています。その際にお客様のご判断で⟦当日キャンセルされた場合は、ツアー料金の100%を申し受けます⟧ので、ご理解をお願いいたします。' };
   return (full ? [a, b, d] : [a, d]).map(function (o) { return L_(lang, o); }).join(lang === 'ja' ? '' : ' ');
 }
-function padiNote_(cn, lang) { return padi_(cn) ? '<p style="background:#fff6e0;padding:10px 12px;border-radius:8px"><b>' + L_(lang, { ko: '교재 대금 안내', en: 'About the materials fee', ja: '教材費について' }) + '</b><br>' + L_(lang, { ko: 'PADI 강습은 예약금 대신 1인 ¥20,000의 교재 대금(PADI eLearning)을 받습니다. 결제가 확인되면 교재를 등록해 드리며, 교재 특성상 등록한 뒤에는 환불되지 않습니다. 등록한 교재는 다른 PADI 샵이나 강사와 강습할 때도 그대로 사용할 수 있습니다.', en: 'For PADI courses we charge a ¥20,000 eLearning materials fee per person instead of a deposit. Once payment is confirmed we register your eLearning, and because of the nature of digital materials it cannot be refunded after registration. You can still use it with any other PADI dive shop or instructor.', ja: 'PADIコースでは予約金の代わりに、お一人様¥20,000の教材費(PADI eLearning)をいただきます。お支払い確認後に教材を登録し、デジタル教材の性質上、登録後は返金できません。登録した教材は他のPADIショップ・インストラクターでの講習にもそのままお使いいただけます。' }) + '</p>' : ''; }
+function padiNote_(cn, lang) { return padi_(cn) ? '<p style="background:#fff6e0;padding:10px 12px;border-radius:8px"><b>' + L_(lang, { ko: '⚠️ 교재 대금 안내', en: '⚠️ About the materials fee', ja: '⚠️ 教材費について' }) + '</b><br>' + L_(lang, { ko: 'PADI 강습은 예약금 대신 1인 ¥20,000의 교재 대금(PADI eLearning)을 받습니다. 결제가 확인되면 교재를 등록해 드리며, ⟦교재 특성상 등록한 뒤에는 환불되지 않습니다.⟧ 등록한 교재는 다른 PADI 샵이나 강사와 강습할 때도 그대로 사용할 수 있습니다.', en: 'For PADI courses we charge a ¥20,000 eLearning materials fee per person instead of a deposit. Once payment is confirmed we register your eLearning, and because of the nature of digital materials ⟦it cannot be refunded after registration.⟧ You can still use it with any other PADI dive shop or instructor.', ja: 'PADIコースでは予約金の代わりに、お一人様¥20,000の教材費(PADI eLearning)をいただきます。お支払い確認後に教材を登録し、デジタル教材の性質上、⟦登録後は返金できません。⟧登録した教材は他のPADIショップ・インストラクターでの講習にもそのままお使いいただけます。' }) + '</p>' : ''; }
 function shop_(lang) { return lang === 'ko' ? CFG.SHOP : 'FLARE DIVE'; }
 function site_(lang) { return CFG.SITE + (lang === 'ko' ? '' : '/' + lang); }
 function courseL_(name, lang) {
@@ -262,15 +262,15 @@ function submit_(b) {
     if (bank_(n, lang, c.n) && !reasons.length) status = findRow_(id).v['상태'];
     else MailApp.sendEmail({ to: b.email, name: shop_(lang), replyTo: CFG.OWNER_EMAIL, subject: '[' + shop_(lang) + '] ' + L_(lang, { ko: '예약 접수 ', en: 'Booking received ', ja: 'ご予約受付 ' }) + id,
       htmlBody: wrap_('<p>' + hi_(b.name, lang) + L_(lang, { ko: '예약을 접수했습니다.', en: 'we have received your booking.', ja: 'ご予約を受け付けました。' }) + '</p>' + line_(id, c.n, start, n, lang) +
-        (payUrl ? L_(lang, { ko: '<p>' + depWord_(c.n, 'ko') + ' 결제 안내 메일을 따로 보내 드렸습니다. 그 메일을 받은 때부터 24시간 안에 결제하시면 예약이 확정되며, 결제가 없으면 가예약은 자동으로 취소됩니다.</p>',
-            en: '<p>We have sent the ' + depWord_(c.n, 'en') + ' payment link in a separate email. Please pay within 24 hours of receiving it to confirm your booking; otherwise the provisional booking is cancelled automatically.</p>',
-            ja: '<p>' + depWord_(c.n, 'ja') + 'のお支払い案内を別のメールでお送りしました。そのメールを受け取ってから24時間以内にお支払いいただくとご予約が確定します。お支払いがない場合、仮予約は自動的にキャンセルされます。</p>' })
-          : L_(lang, { ko: '<p>강사가 내용을 확인한 뒤 ' + (bank_(n, lang, c.n) ? '예약금 입금 안내를' : depWord_(c.n, 'ko') + ' 결제 링크를') + ' 메일로 보내 드립니다. 투어 중에는 답변이 오후 늦게 갈 수 있습니다. 안내 메일을 받은 때부터 24시간 안에 ' + (bank_(n, lang, c.n) ? '입금' : '결제') + '하시면 예약이 확정됩니다.</p>',
-            en: '<p>The instructor will check the details and then email you the ' + depWord_(c.n, 'en') + ' payment link. During tours, replies may come late in the afternoon. Pay within 24 hours of receiving that email to confirm your booking.</p>',
-            ja: '<p>インストラクターが内容を確認したあと、' + depWord_(c.n, 'ja') + 'の決済リンクをメールでお送りします。ツアー中は返信が夕方になることがあります。案内メールを受け取ってから24時間以内にお支払いいただくとご予約が確定します。</p>' })) +
-        padiNote_(c.n, lang) + (people.some(needDoctor_) ? L_(lang, { ko: '<p><b>의사 소견서가 필요한 참가자가 있습니다.</b> 건강 질문서를 병원에 가져가 다이빙 가능 소견을 받아 투어 당일 반드시 지참해 주십시오. 소견서는 한국어·일본어·영어로 받으시고, 그 밖의 언어는 PADI 메디컬 양식에 받아 주십시오. 소견서가 없으면 당일 참가하실 수 없습니다. <a href="' + site_(lang) + '/health">다이버 건강 체크리스트</a></p>',
-          en: '<p><b>At least one participant needs a doctor\'s clearance.</b> Please take the medical questionnaire to a doctor and be sure to bring the signed form on the tour day. It must be in Korean, Japanese or English; for any other language, please have the PADI medical form signed. Without it, you cannot take part on the day. <a href="' + site_(lang) + '/health">Diver health checklist</a></p>',
-          ja: '<p><b>医師の診断書が必要な参加者がいます。</b>病歴診断書を医療機関にお持ちいただき、ダイビング可の署名を受けてツアー当日に必ずご持参ください。診断書は日本語・韓国語・英語のものに限り、その他の言語の場合はPADIの病歴診断書の書式で受けてください。お持ちでない場合、当日ご参加いただけません。<a href="' + site_(lang) + '/health">ダイバー健康チェックリスト</a></p>' }) : ''), lang) });
+        (payUrl ? L_(lang, { ko: '<p>' + depWord_(c.n, 'ko') + ' 결제 안내 메일을 따로 보내 드렸습니다. ⏰ ⟦그 메일을 받은 때부터 24시간 안에 결제⟧하시면 예약이 확정되며, ⟦결제가 없으면 가예약은 자동으로 취소됩니다.⟧</p>',
+            en: '<p>We have sent the ' + depWord_(c.n, 'en') + ' payment link in a separate email. ⏰ ⟦Please pay within 24 hours of receiving it⟧ to confirm your booking; ⟦otherwise the provisional booking is cancelled automatically.⟧</p>',
+            ja: '<p>' + depWord_(c.n, 'ja') + 'のお支払い案内を別のメールでお送りしました。⏰ ⟦そのメールを受け取ってから24時間以内にお支払い⟧いただくとご予約が確定します。⟦お支払いがない場合、仮予約は自動的にキャンセルされます。⟧</p>' })
+          : L_(lang, { ko: '<p>강사가 내용을 확인한 뒤 ' + (bank_(n, lang, c.n) ? '예약금 입금 안내를' : depWord_(c.n, 'ko') + ' 결제 링크를') + ' 메일로 보내 드립니다. 투어 중에는 답변이 오후 늦게 갈 수 있습니다. ⏰ ⟦안내 메일을 받은 때부터 24시간 안에 ' + (bank_(n, lang, c.n) ? '입금' : '결제') + '⟧하시면 예약이 확정됩니다.</p>',
+            en: '<p>The instructor will check the details and then email you the ' + depWord_(c.n, 'en') + ' payment link. During tours, replies may come late in the afternoon. ⏰ ⟦Pay within 24 hours of receiving that email⟧ to confirm your booking.</p>',
+            ja: '<p>インストラクターが内容を確認したあと、' + depWord_(c.n, 'ja') + 'の決済リンクをメールでお送りします。ツアー中は返信が夕方になることがあります。⏰ ⟦案内メールを受け取ってから24時間以内にお支払い⟧いただくとご予約が確定します。</p>' })) +
+        padiNote_(c.n, lang) + (people.some(needDoctor_) ? L_(lang, { ko: '<p>🩺 ⟦의사 소견서가 필요한 참가자가 있습니다.⟧ 건강 질문서를 병원에 가져가 다이빙 가능 소견을 받아 투어 당일 반드시 지참해 주십시오. 소견서는 한국어·일본어·영어로 받으시고, 그 밖의 언어는 PADI 메디컬 양식에 받아 주십시오. ⟦소견서가 없으면 당일 참가하실 수 없습니다.⟧ <a href="' + site_(lang) + '/health">다이버 건강 체크리스트</a></p>',
+          en: '<p>🩺 ⟦At least one participant needs a doctor\'s clearance.⟧ Please take the medical questionnaire to a doctor and be sure to bring the signed form on the tour day. It must be in Korean, Japanese or English; for any other language, please have the PADI medical form signed. ⟦Without it, you cannot take part on the day.⟧ <a href="' + site_(lang) + '/health">Diver health checklist</a></p>',
+          ja: '<p>🩺 ⟦医師の診断書が必要な参加者がいます。⟧病歴診断書を医療機関にお持ちいただき、ダイビング可の署名を受けてツアー当日に必ずご持参ください。診断書は日本語・韓国語・英語のものに限り、その他の言語の場合はPADIの病歴診断書の書式で受けてください。⟦お持ちでない場合、当日ご参加いただけません。⟧<a href="' + site_(lang) + '/health">ダイバー健康チェックリスト</a></p>' }) : ''), lang) });
     tg_((reasons.length ? '[새 예약 · 확인 필요] ' : '[새 예약] ') + tgLine_(findRow_(id).v) + '\n' +
       (reasons.length ? '확인하실 내용이 있습니다. 메일에서 내용을 보시고 승인해 주십시오.'
         : bank_(n, lang, c.n) ? (status === '입금 대기' ? '팀 예약금 입금 안내를 보냈습니다. 입금을 확인하신 뒤 [입금 대기] 메일의 버튼을 눌러 주십시오.' : '계좌 정보가 없어 입금 안내를 보내지 못했습니다. 메일을 확인해 주십시오.')
@@ -297,10 +297,10 @@ function sendBankInfo_(r) {
   PropertiesService.getScriptProperties().setProperty('link:' + v['예약번호'], JSON.stringify({ at: Date.now(), bank: true }));
   MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 팀 예약금 입금 안내 ' + v['예약번호'],
     htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, 예약 내용을 확인했습니다.</p><p>예약번호 <b>' + v['예약번호'] + '</b><br>' + esc_(v['코스']) + ' · ' + fmt_(v['시작일']) + ' · ' + n + '명</p>' +
-      '<p>4인 이상 팀은 예약금을 한국 계좌로 받습니다. 아래 계좌로 <b>' + num_(krw) + '원</b>(' + n + '명 × 50,000원)을 ' + CFG.HOLD_HOURS + '시간 안에 입금해 주십시오. 입금이 확인되면 예약이 확정됩니다.</p>' +
+      '<p>4인 이상 팀은 예약금을 한국 계좌로 받습니다. 아래 계좌로 <b>' + num_(krw) + '원</b>(' + n + '명 × 50,000원)을 ⏰ ⟦' + CFG.HOLD_HOURS + '시간 안에 입금⟧해 주십시오. 입금이 확인되면 예약이 확정됩니다.</p>' +
       '<p style="background:#f4f7f8;padding:12px 14px;border-radius:8px">' + esc_(acct).replace(/\n/g, '<br>') + '<br>입금자명: <b>' + esc_(payer) + '</b></p>' +
       '<p>투어 요금은 다이빙을 마친 뒤 엔화로 전액 결제해 주십시오. 예약금은 투어가 끝나면 입금하신 한국 계좌로 그대로 돌려 드립니다. 다른 계좌로 받으시려면 알려 주십시오.</p>' +
-      '<p style="color:#666;font-size:13px">' + CFG.HOLD_HOURS + '시간 안에 입금이 확인되지 않으면 가예약이 취소됩니다. 취소와 환불 기준은 홈페이지 환불 정책을 따릅니다.</p><p>' + seaText_('ko', v['코스']) + '</p>') });
+      '<p style="color:#666;font-size:13px">⟦' + CFG.HOLD_HOURS + '시간 안에 입금이 확인되지 않으면 가예약이 취소됩니다.⟧ 취소와 환불 기준은 홈페이지 환불 정책을 따릅니다.</p><p>' + seaText_('ko', v['코스']) + '</p>') });
   MailApp.sendEmail({ to: CFG.OWNER_EMAIL, subject: '[입금 대기] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + n + '명 ' + num_(krw) + '원',
     htmlBody: wrap_('<p>팀 예약금 입금 안내를 보냈습니다. 입금자명 <b>' + esc_(payer) + '</b>, 금액 <b>' + num_(krw) + '원</b>.</p>' +
       '<p>은행 앱에서 입금을 확인하신 뒤 아래 버튼을 눌러 주십시오. 손님께 확정 메일과 면책서류 링크가 갑니다.</p>' +
@@ -324,8 +324,8 @@ function sendPayLink_(r) {
   if (lang !== 'ko') {
     MailApp.sendEmail({ to: v['이메일'], name: shop_(lang), replyTo: CFG.OWNER_EMAIL, subject: '[' + shop_(lang) + '] ' + (padi_(cn) ? L_(lang, { en: 'Materials fee payment ', ja: '教材費のお支払い ' }) : L_(lang, { en: 'Deposit payment ', ja: '予約金のお支払い ' })) + v['예약번호'],
       htmlBody: wrap_('<p>' + hi_(v['대표자'], lang) + L_(lang, { en: 'we have checked your booking.', ja: 'ご予約内容を確認しました。' }) + '</p>' + line_(v['예약번호'], v['코스'], fmt_(v['시작일']), n, lang) +
-        L_(lang, { en: '<p>Please pay the ' + dw + ' of <b>¥' + num_(amount) + '</b> (' + n + ' × ¥20,000) at the link below to confirm your booking. If we do not receive payment within ' + CFG.HOLD_HOURS + ' hours, the provisional booking is cancelled.' + (n >= CFG.TEAM_MIN ? ' The rest of the tour fee is paid in yen after diving.' : '') + '</p>',
-          ja: '<p>下のリンクから' + dw + ' <b>¥' + num_(amount) + '</b>(' + n + '名 × ¥20,000)をお支払いいただくと、ご予約が確定します。' + CFG.HOLD_HOURS + '時間以内にお支払いがない場合、仮予約はキャンセルとなります。' + (n >= CFG.TEAM_MIN ? '残りのツアー料金はダイビング後に日本円でお支払いください。' : '') + '</p>' }) +
+        L_(lang, { en: '<p>Please pay the ' + dw + ' of <b>¥' + num_(amount) + '</b> (' + n + ' × ¥20,000) at the link below to confirm your booking. ⏰ ⟦If we do not receive payment within ' + CFG.HOLD_HOURS + ' hours, the provisional booking is cancelled.⟧' + (n >= CFG.TEAM_MIN ? ' The rest of the tour fee is paid in yen after diving.' : '') + '</p>',
+          ja: '<p>下のリンクから' + dw + ' <b>¥' + num_(amount) + '</b>(' + n + '名 × ¥20,000)をお支払いいただくと、ご予約が確定します。⏰ ⟦' + CFG.HOLD_HOURS + '時間以内にお支払いがない場合、仮予約はキャンセルとなります。⟧' + (n >= CFG.TEAM_MIN ? '残りのツアー料金はダイビング後に日本円でお支払いください。' : '') + '</p>' }) +
         padiNote_(cn, lang) + btn_(url, L_(lang, { en: 'Pay the ' + dw, ja: dw + 'を支払う' })) +
         L_(lang, { en: '<p style="color:#666;font-size:13px">The card holder does not need to match the booking name; we match payments by booking number. Refunds follow the refund policy on our website.</p>',
           ja: '<p style="color:#666;font-size:13px">カード名義がご予約者と異なっても問題ありません。予約番号で確認します。返金はホームページのキャンセルポリシーに従います。</p>' }) + '<p>' + seaText_(lang, cn) + '</p>', lang) });
@@ -333,7 +333,7 @@ function sendPayLink_(r) {
   }
   MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] ' + dw + ' 결제 안내 ' + v['예약번호'],
     htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, 예약 내용을 확인했습니다.</p><p>예약번호 <b>' + v['예약번호'] + '</b><br>' + esc_(v['코스']) + ' · ' + fmt_(v['시작일']) + ' · ' + n + '명</p>' +
-      '<p>아래 링크에서 ' + dw + ' <b>¥' + num_(amount) + '</b>(' + n + '명 × ¥20,000)을 결제하시면 예약이 확정됩니다. ' + CFG.HOLD_HOURS + '시간 안에 결제가 없으면 가예약이 취소됩니다.</p>' +
+      '<p>아래 링크에서 ' + dw + ' <b>¥' + num_(amount) + '</b>(' + n + '명 × ¥20,000)을 결제하시면 예약이 확정됩니다. ⏰ ⟦' + CFG.HOLD_HOURS + '시간 안에 결제가 없으면 가예약이 취소됩니다.⟧</p>' +
       '<p><a href="' + url + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">' + dw + ' 결제하기</a></p>' + padiNote_(cn, lang) +
       '<p style="color:#666;font-size:13px">카드 명의가 예약자와 달라도 괜찮습니다. 예약번호로 확인합니다. 환불 규정은 홈페이지 환불 정책을 따릅니다.</p><p>' + seaText_('ko', v['코스']) + '</p>') });
   return url;
@@ -398,8 +398,8 @@ function confirmHtml_(v, lang) {
   var a = function (url, t) { return '<a href="' + url + '">' + t + '</a>'; };
   var h = '';
   h += '<p>' + T({ ko: esc_(v['대표자']) + '님, 안녕하세요. 플레어다이브입니다.', en: 'Dear ' + esc_(v['대표자']) + ',', ja: esc_(v['대표자']) + ' 様<br>FLARE DIVEです。' }) + '</p>';
-  h += '<p>' + (team ? '예약금 입금을 확인했습니다. 예약이 확정되었습니다.' : T({ ko: depWord_(cn, 'ko') + ' 결제를 확인했습니다. 예약이 확정되었습니다.', en: 'We have received your ' + depWord_(cn, 'en') + '. Your booking is confirmed.', ja: depWord_(cn, 'ja') + 'のお支払いを確認しました。ご予約が確定しました。' })) + '</p>';
-  h += h_(T({ ko: '예약 내용', en: 'Your booking', ja: 'ご予約内容' }));
+  h += '<p>' + '✅ ' + (team ? '예약금 입금을 확인했습니다. 예약이 확정되었습니다.' : T({ ko: depWord_(cn, 'ko') + ' 결제를 확인했습니다. 예약이 확정되었습니다.', en: 'We have received your ' + depWord_(cn, 'en') + '. Your booking is confirmed.', ja: depWord_(cn, 'ja') + 'のお支払いを確認しました。ご予約が確定しました。' })) + '</p>';
+  h += h_('📋 ' + T({ ko: '예약 내용', en: 'Your booking', ja: 'ご予約内容' }));
   var dep = tgMoney_(v['예약금']);  // 시트에는 숫자(20000)로 저장되므로 ¥와 쉼표를 붙입니다.
   h += ul_([
     T({ ko: '예약번호: ', en: 'Booking number: ', ja: '予約番号: ' }) + '<b>' + esc_(v['예약번호']) + '</b>',
@@ -418,9 +418,9 @@ function confirmHtml_(v, lang) {
       ja: '<b>認定証の確認</b>: 参加者全員の' + (k === 'free' ? 'フリーダイビング' : 'ダイビング') + '認定証の表裏の写真(またはアプリ画面)をこのメールへの返信かLINEでお送りください。ツアー当日に現地でご提示いただいても構いません。' }));
   }
   if (k === 'fun') {
-    c.push(T({ ko: '<b>픽업</b>: 나하 국제거리 주변 숙소는 오전 7시 전후에 숙소 앞에서 픽업합니다. 그 밖의 숙소나 렌터카로 오시는 분은 집합 장소로 직접 오시면 됩니다. 케라마는 나하 미에구스쿠(三重城) 항구에서 모입니다.',
-      en: '<b>Pickup</b>: we pick you up at your hotel around 7:00 if you stay near Kokusai-dori in Naha. Otherwise please come straight to the meeting point. Kerama tours meet at Miegusuku (三重城) port in Naha.',
-      ja: '<b>送迎</b>: 那覇・国際通り周辺のホテルは朝7時前後にホテル前までお迎えに伺います。それ以外の宿泊先やレンタカーの方は集合場所へ直接お越しください。慶良間は那覇・三重城港集合です。' }));
+    c.push(T({ ko: '<b>픽업</b>: 나하 국제거리 주변 숙소는 ⟦오전 7시 전후에 숙소 앞에서 픽업⟧합니다. 그 밖의 숙소나 렌터카로 오시는 분은 집합 장소로 직접 오시면 됩니다. 케라마는 나하 미에구스쿠(三重城) 항구에서 모입니다.',
+      en: '<b>Pickup</b>: ⟦we pick you up at your hotel around 7:00⟧ if you stay near Kokusai-dori in Naha. Otherwise please come straight to the meeting point. Kerama tours meet at Miegusuku (三重城) port in Naha.',
+      ja: '<b>送迎</b>: 那覇・国際通り周辺のホテルは⟦朝7時前後にホテル前までお迎え⟧に伺います。それ以外の宿泊先やレンタカーの方は集合場所へ直接お越しください。慶良間は那覇・三重城港集合です。' }));
     c.push(T({ ko: '<b>오키나와 탱크</b>: 요크 타입 밸브의 스틸 탱크를 주로 씁니다. DIN 호흡기는 어댑터를 꼭 준비해 주십시오. 스틸 탱크는 알루미늄보다 무거워 웨이트를 3~4kg 적게 차시면 됩니다.',
       en: '<b>Tanks in Okinawa</b>: mostly steel tanks with yoke valves. Bring an adapter if your regulator is DIN. Steel tanks are heavier, so you need about 3-4 kg less weight than with aluminium.',
       ja: '<b>沖縄のタンク</b>: ヨークバルブのスチールタンクが主流です。DINレギュレーターの方はアダプターをご用意ください。スチールはアルミより重いため、ウエイトは3〜4kg少なめで大丈夫です。' }));
@@ -431,17 +431,17 @@ function confirmHtml_(v, lang) {
     c.push(T({ ko: '<b>교재 등록에 필요한 정보</b>: 아래 내용을 이 메일에 답장으로 보내 주시면 PADI eLearning 교재를 등록해 드립니다.<br>① 영문 이름 (라이센스에 들어갑니다) ② 생년월일 ③ 교재를 받을 이메일 주소 ④ 영문 집주소와 우편번호' + (k === 'aow' ? ' ⑤ 지금 가지고 계신 라이센스 사진' : ''),
       en: '<b>To register your eLearning</b>, please reply with: (1) full name in English (as on your certification), (2) date of birth, (3) email address for the eLearning, (4) home address in English with postcode' + (k === 'aow' ? ', (5) a photo of your current certification card' : '') + '.',
       ja: '<b>教材登録に必要な情報</b>: 以下をこのメールへの返信でお送りください。PADI eLearningを登録します。<br>① ローマ字の氏名(認定証に記載) ② 生年月日 ③ 教材を受け取るメールアドレス ④ 英語表記のご住所と郵便番号' + (k === 'aow' ? ' ⑤ お持ちの認定証の写真' : '') }));
-    c.push(T({ ko: '<b>이론 공부</b>: 오키나와에 오시기 전에 eLearning 이론과 최종 시험까지 마쳐 주십시오. 마치지 않으면 바다 실습을 시작할 수 없습니다. 보통 5~10시간 걸립니다.',
-      en: '<b>Theory</b>: please finish the eLearning, including the final exam, before you arrive. We cannot start the in-water training otherwise. It usually takes 5-10 hours.',
-      ja: '<b>学科</b>: 沖縄に来られる前にeLearningの学科と最終試験まで修了してください。修了していないと海洋実習を始められません。通常5〜10時間かかります。' }));
+    c.push(T({ ko: '<b>이론 공부</b>: 오키나와에 오시기 전에 eLearning 이론과 최종 시험까지 마쳐 주십시오. ⟦마치지 않으면 바다 실습을 시작할 수 없습니다.⟧ 보통 5~10시간 걸립니다.',
+      en: '<b>Theory</b>: please finish the eLearning, including the final exam, before you arrive. ⟦We cannot start the in-water training otherwise.⟧ It usually takes 5-10 hours.',
+      ja: '<b>学科</b>: 沖縄に来られる前にeLearningの学科と最終試験まで修了してください。⟦修了していないと海洋実習を始められません。⟧通常5〜10時間かかります。' }));
     c.push(k === 'aow'
       ? T({ ko: '<b>일정</b>: 2일 동안 5회 다이빙합니다(1일차 비치 3회, 2일차 보트 2회).', en: '<b>Schedule</b>: 5 dives over 2 days (3 beach dives on day 1, 2 boat dives on day 2).', ja: '<b>日程</b>: 2日間で5ダイブです(1日目ビーチ3本、2日目ボート2本)。' })
       : T({ ko: '<b>일정</b>: 2일 동안 비치에서 4회 다이빙합니다. 체력 소모가 큰 편이니 오키나와 일정은 여유 있게 잡아 주십시오.', en: '<b>Schedule</b>: 4 beach dives over 2 days. It can be tiring, so keep the rest of your schedule relaxed.', ja: '<b>日程</b>: 2日間でビーチ4ダイブです。体力を使うため、沖縄での予定はゆとりを持ってお組みください。' }));
     c.push(T({ ko: '<b>장비</b>: 다이빙 장비 일체가 강습 요금에 포함되어 있습니다.', en: '<b>Equipment</b>: all diving equipment is included in the course fee.', ja: '<b>器材</b>: ダイビング器材一式は講習料金に含まれています。' }));
     if (k === 'ow') c.push(T({ ko: '<b>라이센스 사진</b>: 과정을 마치면 라이센스용 증명사진(얼굴이 가려지지 않은 JPG, 350KB 이하)을 받습니다. 미리 준비해 두시면 편합니다.', en: '<b>Photo</b>: after the course we need a passport-style photo for your card (JPG, face clearly visible, under 350 KB).', ja: '<b>認定証用写真</b>: コース修了後、認定証用の顔写真(顔がはっきり写ったJPG、350KB以下)をいただきます。' }));
   }
-  if (c.length) { h += h_(T({ ko: '코스 안내', en: 'About your course', ja: 'コースのご案内' })); h += ul_(c); }
-  h += h_(T({ ko: '준비물', en: 'What to bring', ja: '持ち物' }));
+  if (c.length) { h += h_('🤿 ' + T({ ko: '코스 안내', en: 'About your course', ja: 'コースのご案内' })); h += ul_(c); }
+  h += h_('🎒 ' + T({ ko: '준비물', en: 'What to bring', ja: '持ち物' }));
   h += ul_([
     T({ ko: '수영복: 평상복 안에 미리 입고 오십시오. 현장에서 바로 웻슈트를 입습니다.', en: 'Swimwear: wear it under your clothes so you can put on a wetsuit straight away.', ja: '水着: 服の下に着てきてください。現地ですぐにウェットスーツを着ます。' }),
     T({ ko: '수건과 갈아입을 옷: 차량이 젖지 않도록 속옷까지 챙겨 주십시오.', en: 'Towel and a change of clothes, including underwear, so the car stays dry.', ja: 'タオルと着替え: 車が濡れないよう下着までご用意ください。' }),
@@ -449,18 +449,18 @@ function confirmHtml_(v, lang) {
     T({ ko: '개인 장비(있는 분만): 차량과 보트에 캐리어를 둘 공간이 없으니 망가방(메시 백)에 담아 오십시오.', en: 'Your own gear (if any): please bring it in a mesh bag. There is no space for suitcases in the car or on the boat.', ja: 'ご自身の器材(お持ちの方のみ): 車やボートにスーツケースを置く場所がないため、メッシュバッグに入れてお持ちください。' }),
     T({ ko: '멀미약: 배에 익숙하지 않으시면 미리 드시고 오십시오. 오키나와에서는 드럭스토어의 아네론(アネロン), 편의점의 토라베루민(トラベルミン)을 구할 수 있습니다.', en: 'Seasickness tablets if you are not used to boats (e.g. Aneron or Travelmin, sold in Okinawa).', ja: '酔い止め: 船に慣れていない方は事前にお飲みください(アネロン、トラベルミンなど)。' })
   ]);
-  h += h_(T({ ko: '꼭 알아 두실 점', en: 'Good to know', ja: 'ご確認いただきたいこと' }));
+  h += h_('⚠️ ' + T({ ko: '꼭 알아 두실 점', en: 'Good to know', ja: 'ご確認いただきたいこと' }));
   var notes = [];
-  if (!padi) notes.push(T({ ko: '장비 렌탈 추가: 투어 당일에는 숙소에서 바로 항구로 가며 샵에 들르지 않습니다. 렌탈을 추가하시려면 늦어도 투어 전날 정오(12:00)까지 연락해 주십시오.', en: 'Adding rental gear: on the day we go straight to the port. Please tell us by noon the day before at the latest.', ja: 'レンタル追加: 当日はお宿から直接港へ向かいます。前日の正午(12:00)までにご連絡ください。' }));
+  if (!padi) notes.push(T({ ko: '장비 렌탈 추가: 투어 당일에는 숙소에서 바로 항구로 가며 샵에 들르지 않습니다. 렌탈을 추가하시려면 ⟦늦어도 투어 전날 정오(12:00)까지 연락⟧해 주십시오.', en: 'Adding rental gear: on the day we go straight to the port. ⟦Please tell us by noon the day before at the latest.⟧', ja: 'レンタル追加: 当日はお宿から直接港へ向かいます。⟦前日の正午(12:00)までにご連絡⟧ください。' }));
   notes.push(padi
     ? T({ ko: '수온이 낮은 시기(26℃ 미만)에는 5mm 웻슈트를 준비해 드립니다. 방풍 자켓(보트코트)은 무료로 빌려 드리지만 수량이 정해져 있으니 미리 말씀해 주십시오.', en: 'When the water is below 26°C we provide a 5 mm wetsuit. Boat coats are free to borrow but limited, so let us know in advance.', ja: '水温26℃未満の時期は5mmウェットスーツをご用意します。ボートコートは無料でお貸ししますが数に限りがあるため事前にお知らせください。' })
     : T({ ko: '수온이 낮은 시기(26℃ 미만)에는 5mm 웻슈트가 유료 렌탈입니다. 방풍 자켓(보트코트)은 무료로 빌려 드리지만 수량이 정해져 있으니 미리 말씀해 주십시오.', en: 'When the water is below 26°C, 5 mm wetsuits are a paid rental. Boat coats are free to borrow but limited, so let us know in advance.', ja: '水温26℃未満の時期、5mmウェットスーツは有料レンタルです。ボートコートは無料でお貸ししますが数に限りがあるため事前にお知らせください。' }));
-  notes.push(T({ ko: '건강: 예약 후 건강에 변화가 있었다면 ' + a(site + '/health', '다이버 건강 체크리스트') + '를 다시 확인해 주십시오. 해당 항목이 있으면 투어 전에 의사 소견서가 필요합니다.', en: 'Health: if anything has changed, please check the ' + a(site + '/health', 'diver medical checklist') + ' again. If any item applies, you need a doctor\'s sign-off before diving.', ja: '健康: ご予約後に体調の変化があった場合は' + a(site + '/health', 'ダイバー健康チェックリスト') + 'を再度ご確認ください。該当項目があれば医師の診断書が必要です。' }));
+  notes.push(T({ ko: '건강: 예약 후 건강에 변화가 있었다면 ' + a(site + '/health', '다이버 건강 체크리스트') + '를 다시 확인해 주십시오. 해당 항목이 있으면 ⟦투어 전에 의사 소견서가 필요합니다.⟧', en: 'Health: if anything has changed, please check the ' + a(site + '/health', 'diver medical checklist') + ' again. If any item applies, ⟦you need a doctor\'s sign-off before diving.⟧', ja: '健康: ご予約後に体調の変化があった場合は' + a(site + '/health', 'ダイバー健康チェックリスト') + 'を再度ご確認ください。該当項目があれば⟦医師の診断書が必要です。⟧' }));
   notes.push(T({ ko: '보험: 투어 요금에는 손님 개인의 다이빙 보험이 포함되어 있지 않습니다. 만에 하나 있을 수 있는 사고에 대비해 개인 다이빙 보험(DAN 등) 가입을 강력히 권장합니다.', en: 'Insurance: personal dive insurance is not included. We strongly recommend your own dive insurance (DAN or similar).', ja: '保険: ツアー料金にお客様個人のダイビング保険は含まれていません。万一に備え、個人のダイビング保険(DANなど)へのご加入を強くおすすめします。' }));
-  notes.push(T({ ko: '취소·환불: 투어일 8일 전까지 취소하시면 전액 환불, 7일 전부터는 ' + depWord_(cn, 'ko') + '이 환불되지 않습니다' + (padi ? '(교재 대금은 등록 후 환불 불가)' : '') + '. 전날·당일 취소와 연락 없는 불참은 투어 요금 전액이 청구됩니다. ' + a(site + '/refund', '환불 규정 보기'), en: 'Cancellation: full refund up to 8 days before the tour; from 7 days before, the ' + depWord_(cn, 'en') + ' is not refunded' + (padi ? ' (the eLearning fee is non-refundable once registered)' : '') + '. Cancelling the day before or on the day, or not showing up, is charged the full tour fee. ' + a(site + '/refund', 'Cancellation policy'), ja: 'キャンセル: ツアー8日前までは全額返金、7日前からは' + depWord_(cn, 'ja') + 'は返金できません' + (padi ? '(教材費は登録後返金不可)' : '') + '。前日・当日のキャンセルと無断不参加はツアー料金の全額を申し受けます。' + a(site + '/refund', 'キャンセル規定') }));
+  notes.push(T({ ko: '취소·환불: 투어일 8일 전까지 취소하시면 전액 환불, ⟦7일 전부터는 ' + depWord_(cn, 'ko') + '이 환불되지 않습니다' + (padi ? '(교재 대금은 등록 후 환불 불가)' : '') + '. 전날·당일 취소와 연락 없는 불참은 투어 요금 전액이 청구됩니다.⟧ ' + a(site + '/refund', '환불 규정 보기'), en: 'Cancellation: full refund up to 8 days before the tour; ⟦from 7 days before, the ' + depWord_(cn, 'en') + ' is not refunded' + (padi ? ' (the eLearning fee is non-refundable once registered)' : '') + '. Cancelling the day before or on the day, or not showing up, is charged the full tour fee.⟧ ' + a(site + '/refund', 'Cancellation policy'), ja: 'キャンセル: ツアー8日前までは全額返金、⟦7日前からは' + depWord_(cn, 'ja') + 'は返金できません' + (padi ? '(教材費は登録後返金不可)' : '') + '。前日・当日のキャンセルと無断不参加はツアー料金の全額を申し受けます。⟧' + a(site + '/refund', 'キャンセル規定') }));
   notes.push(T({ ko: '안전과 당일 취소: ', en: 'Safety and same-day cancellation: ', ja: '安全と当日キャンセル: ' }) + seaText_(lang, cn, true));
   h += ul_(notes);
-  h += h_(T({ ko: '다음 안내', en: 'What happens next', ja: '今後のご案内' }));
+  h += h_('📅 ' + T({ ko: '다음 안내', en: 'What happens next', ja: '今後のご案内' }));
   h += '<p>' + T({ ko: '집합 시간과 장소는 투어 전날 다시 알려 드립니다. 궁금한 점은 이 메일에 답장하시거나 ', en: 'We will send the meeting time and place the day before. For any questions, reply to this email or message us on ', ja: '集合時間と場所はツアー前日に改めてご案内します。ご不明な点はこのメールへの返信か' }) + a(chat, chatName) + T({ ko: '으로 연락해 주십시오.', en: '.', ja: 'でご連絡ください。' }) + '</p>';
   h += '<p>' + T({ ko: '오키나와 바다에서 뵙겠습니다.<br>플레어다이브 유병길 드림', en: 'See you in the Okinawa sea!<br>YOU BYUNGGIL, FLARE DIVE', ja: '沖縄の海でお会いしましょう。<br>FLARE DIVE ユ・ビョンギル' }) + '</p>';
   // 아래쪽 버튼 (유님: 스페셜티 추천·리프레시 안내는 버튼 정도로)
@@ -576,7 +576,7 @@ function dailyReminders() {
     var lang = langOf_(v), link = site_(lang) + '/booking-form?id=' + encodeURIComponent(v['예약번호']) + '#lookup';
     var need = lang === 'ko' ? v['추가 입력 필요'] : String(v['추가 입력 필요']).replace(/ 렌탈 사이즈/g, L_(lang, { en: ': rental sizes', ja: ':レンタルサイズ' })).replace(/숙소/g, L_(lang, { en: 'hotel', ja: '宿泊先' }));
     MailApp.sendEmail({ to: v['이메일'], name: shop_(lang), replyTo: CFG.OWNER_EMAIL, subject: '[' + shop_(lang) + '] ' + L_(lang, { ko: '렌탈 사이즈·숙소를 알려 주십시오 ', en: 'Please send your rental sizes and hotel ', ja: 'レンタルサイズ・宿泊先のご入力のお願い ' }) + v['예약번호'],
-      htmlBody: wrap_('<p>' + hi_(v['대표자'], lang) + L_(lang, { ko: '투어 준비를 위해 아직 받지 못한 내용이 있습니다: ', en: 'we still need a few details to prepare your tour: ', ja: 'ツアー準備のため、まだいただいていない項目があります: ' }) + '<b>' + esc_(need) + '</b></p>' +
+      htmlBody: wrap_('<p>' + hi_(v['대표자'], lang) + L_(lang, { ko: '투어 준비를 위해 아직 받지 못한 내용이 있습니다: ', en: 'we still need a few details to prepare your tour: ', ja: 'ツアー準備のため、まだいただいていない項目があります: ' }) + '📝 ⟦' + esc_(need) + '⟧</p>' +
         btn_(link, L_(lang, { ko: '지금 입력하기', en: 'Enter details now', ja: '今すぐ入力する' })) +
         '<p style="color:#666;font-size:13px">' + L_(lang, { ko: '예약번호와 예약 때 쓴 이메일로 들어갑니다. 입력하시면 이 메일은 더 가지 않습니다.', en: 'Sign in with your booking number and the email you used to book. Once you enter the details, these reminders stop.', ja: '予約番号とご予約時のメールアドレスでログインします。ご入力後はこのメールは届きません。' }) + '</p>', lang) });
   }
@@ -1487,7 +1487,10 @@ function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 function actUrl_() { return CFG.SITE + '/act'; }
 function html_(t) { return ContentService.createTextOutput(String(t)); }
 function esc_(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+// 손님 메일의 중요한 부분(결제 기한·환불 불가·당일 취소 등)은 문구를 ⟦ ⟧로 감싸면 빨간 굵은 글씨로 나갑니다(유님 12/27). 항목 앞에는 간단한 이모지를 붙입니다.
+function red_(h) { return String(h).replace(/⟦/g, '<b style="color:#d0021b">').replace(/⟧/g, '</b>'); }
 function wrap_(h, lang) {
+  h = red_(h);
   var ft = L_(lang || 'ko', { ko: '플레어다이브 · 문의 <a href="' + CFG.KAKAO + '">카카오톡</a>', en: 'FLARE DIVE Okinawa · Contact us on <a href="' + CFG.WHATSAPP + '">WhatsApp</a>', ja: 'FLARE DIVE 沖縄 · お問い合わせは <a href="' + CFG.LINE + '">LINE</a>' });
   return '<div style="font:15px/1.7 sans-serif;color:#222;max-width:560px">' + h + '<p style="color:#888;font-size:12px">' + ft + '</p></div>';
 }
