@@ -588,7 +588,7 @@
       const dv = [L('logs', pp.logs) && '횟수 ' + L('logs', pp.logs), L('last', pp.last) && '마지막 ' + L('last', pp.last), pp.lastPlace && '장소 ' + pp.lastPlace].filter(Boolean).join(' · ');
       if (dv) lines.push(['다이빙', dv]);
       if (pp.rent) {
-        const size = (pp.rent === 'yes' || pp.rent === 'part') ? [pp.h && pp.h + 'cm', pp.w && pp.w + 'kg', pp.s && pp.s + 'mm'].filter(Boolean).join(' / ') : '';
+        const size = (pp.rent === 'yes' || pp.rent === 'part') ? [pp.h && pp.h + 'cm', pp.w && pp.w + 'kg', (pp.sText || pp.s) && '신발 ' + (pp.sText || pp.s)].filter(Boolean).join(' / ') : '';
         lines.push(['렌탈', L('rent', pp.rent) + (pp.rent === 'part' && pp.items ? ' (' + pp.items + ')' : '')]);
         if (size) lines.push(['사이즈', size]);
       }
@@ -637,10 +637,10 @@
         birthF.hidden = mailF.hidden = !(o.padi || pp.birth || pp.email);
         const rent = sel(o.rent, pp.rent);
         const gear = checks(o.gear, pp.gear || []);
-        const hh = input(pp.h, 'cm', 'number'), ww = input(pp.w, 'kg', 'number'), ss = input(pp.s, 'mm', 'number');
+        const hh = input(pp.h, 'cm', 'number'), ww = input(pp.w, 'kg', 'number'), ss = input(pp.s, '예: US 9', 'text');
         const med = checks(o.med, pp.med || [], [['none', '해당 없음']]);
         const gearF = field('렌탈 장비 (일부 렌탈일 때)', gear);
-        const sizeF = document.createElement('div'); sizeF.className = 'three'; sizeF.append(field('키', hh), field('몸무게', ww), field('발 크기', ss));
+        const sizeF = document.createElement('div'); sizeF.className = 'three'; sizeF.append(field('키', hh), field('몸무게', ww), field('신발 (적은 그대로)', ss));
         const sync = () => { gearF.hidden = rent.value !== 'part'; sizeF.hidden = !(rent.value === 'yes' || rent.value === 'part'); };
         rent.addEventListener('change', sync); sync();
         const del = document.createElement('button'); del.type = 'button'; del.className = 'small warn'; del.textContent = '이 참가자 빼기';

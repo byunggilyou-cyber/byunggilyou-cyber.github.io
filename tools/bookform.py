@@ -24,7 +24,7 @@ bf_css='''<style>
 .bf .medbox{background:#f7fafb;border-radius:8px;padding:8px 10px;margin:4px 0}.bf .medbox .chips span{font-size:13.5px;padding:6px 11px;border-radius:8px}.chips input[type=checkbox]:checked+span{background:var(--teal-d,#2a8f9a);border-color:var(--teal-d,#2a8f9a);color:#fff}
 .bf .hint{font-size:13.5px;color:#666;margin:2px 0 6px}
 .bf-done{border:2px solid var(--teal);border-radius:12px;padding:20px;background:#f1fbfc}.bf-done .id{font-size:24px;font-weight:700;color:var(--navy);letter-spacing:.5px}
-@media(max-width:560px){.bf .row3{grid-template-columns:1fr 1fr}.bf .row2{grid-template-columns:1fr}}
+@media(max-width:560px){.bf .row3{grid-template-columns:1fr 1fr}.bf .row3 .shoe{grid-column:1/-1}.bf .row3 select{padding-left:6px;padding-right:2px}.bf .row2{grid-template-columns:1fr}}
 </style>'''
 bf_body=f'''<div class="pt"><div class="wrap"><h1>예약 양식</h1><p>대부분 고르기만 하시면 됩니다. 3분 정도 걸립니다. AI 상담 창에서 대화로 예약하셔도 됩니다. 제출하면 예약번호가 바로 나오고, 확인이 끝나면 예약금(1인 ¥20,000) 결제 링크가 메일로 갑니다.</p></div></div>
 <section class="band" style="padding-top:8px"><div class="wrap bf">
@@ -81,11 +81,21 @@ bf_js='''<script>
 {
 const C='''+json.dumps([dict(id=a,n=b,d=c,p=p,fix=f,min=m,single=s) for a,b,c,p,f,m,s in BF_COURSES],ensure_ascii=False)+''';
 const $=s=>document.getElementById(s),q=new URLSearchParams(location.search);
+const SEL='선택',OTH='목록에 없음 (직접 입력)';
 const yen=v=>'¥'+v.toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LV={kerama:[['ow','오픈워터'],['aow','어드밴스드 이상'],['none','자격 없음']],ow:[['none','자격 없음'],['ow','이미 오픈워터 있음']],aow:[['ow','오픈워터'],['aow','어드밴스드 이상'],['none','자격 없음']],free:[['free','프리다이빙 라이센스 있음'],['none','없음']],special:[['aow','어드밴스드 이상'],['ow','오픈워터'],['none','자격 없음']]};
 $('bf-course').innerHTML=C.map(c=>`<label><input type="radio" name="course" value="${c.id}"><span><b>${c.n}</b>${c.d}</span></label>`).join('');
 const minD=new Date(Date.now()+9*36e5);minD.setUTCDate(minD.getUTCDate()+2);$('bf-date').min=minD.toISOString().slice(0,10);
+// Height/weight/shoe pickers. The empty option sits next to common values so the list opens there.
+const pickOpt=(a,b,mid,val,txt)=>{let o='';for(let x=a;b>=x;x++){if(x===mid)o+=`<option value=""${val?'':' selected'}>${SEL}</option>`;o+=`<option value="${x}"${+val===x?' selected':''}>${txt(x)}</option>`;}return o;};
+const hOpt=v=>pickOpt(100,220,166,v,x=>{const t=Math.round(x/2.54);return `${x}cm · ${Math.floor(t/12)}′${t%12}″`;});
+const wOpt=v=>pickOpt(20,200,62,v,x=>`${x}kg · ${Math.round(x*2.20462)}lb`);
+// Shop boot chart: keep in sync with BOOT_US in booking-apps-script/Code.gs
+const BOOT=[[6,24.5],[7,25],[8,26],[9,27],[10,27.5],[11,28.5],[12,29.5],[13,30]];
+// Small boots the shop stocks by cm only; US/EU/UK from the Scubapro boot chart (24cm shows EU only: US 6 is the 24.5cm boot)
+const SMALL=[['22cm','US 4 · EU 34~35 · UK 3'],['23cm','US 5 · EU 36 · UK 4'],['24cm','EU 37~38']];
+const sOpt=v=>`<option value="">${SEL}</option>`+SMALL.map(([s,t])=>`<option value="${s}"${v===s?' selected':''}>${s} · ${t}</option>`).join('')+BOOT.map(([u,c])=>{const s=`US ${u} · EU ${u+33}`;return `<option value="${s}"${v===s?' selected':''}>${c}cm · ${s} · UK ${u-1}</option>`;}).join('')+`<option value="other"${v==='other'?' selected':''}>${OTH}</option>`;
 const pick=(n,v)=>{const el=document.querySelector(`input[name="${n}"][value="${v}"]`);if(el)el.checked=true;};
 pick('course',q.get('course')||'kerama');
 if(/^\\d{4}-\\d{2}-\\d{2}$/.test(q.get('date')||''))$('bf-date').value=q.get('date');
@@ -121,7 +131,10 @@ const person=i=>{const k=keep[i]||{},c=course(),lv=LV[c.id],scuba=c.id!=='ow'&&c
  ${c.id==='free'?'':`<label class="f req">장비 렌탈</label>${(c.id==='ow'||c.id==='aow')?'<p class="hint" style="margin:0 0 4px">강습 요금에 장비 렌탈이 포함되어 있습니다. 사이즈만 알려 주십시오.</p>':''}
  ${ch('mode',[['rent','렌탈 필요'],['no','렌탈 필요 없음 (전부 가져옴)']].concat(n>1?[['later','장비·사이즈는 나중에 입력']]:[]),mode)}
  <div class="gearw" ${mode==='rent'?'':'hidden'}><p class="hint" style="margin:4px 0 2px">필요한 장비가 모두 체크되어 있습니다. 가져오시는 장비만 체크를 풀어 주십시오.</p>${cb('gear',GEAR,gear)}
- <div class="row3 sz"><div><label class="f req" for="p-h${i}">키 (cm)</label><input type="number" id="p-h${i}" inputmode="numeric" min="100" max="220" value="${k.h||''}"></div><div><label class="f req" for="p-w${i}">몸무게 (kg)</label><input type="number" id="p-w${i}" inputmode="numeric" min="20" max="200" value="${k.w||''}"></div><div><label class="f req" for="p-s${i}">신발 (mm)</label><input type="number" id="p-s${i}" inputmode="numeric" min="150" max="330" step="5" value="${k.s||''}"></div></div></div>
+ <div class="row3 sz"><div><label class="f req" for="p-h${i}">키 (cm)</label><select id="p-h${i}">${hOpt(k.h)}</select></div><div><label class="f req" for="p-w${i}">몸무게 (kg)</label><select id="p-w${i}">${wOpt(k.w)}</select></div><div class="shoe"><label class="f req" for="p-sz${i}">신발 사이즈</label><select id="p-sz${i}">${sOpt(k.sz)}</select></div></div>
+ <p class="hint" style="margin:6px 0 0">신발 목록의 US는 남성 기준입니다. 여성 US 사이즈는 숫자가 1~2 크므로 cm나 EU로 골라 주십시오. 반 사이즈나 목록에 없는 사이즈는 맨 아래 [목록에 없음]을 골라 적어 주십시오.</p>
+ <div class="so" ${k.sz==='other'?'':'hidden'}><label class="f req" for="p-s${i}">평소 신는 신발 사이즈</label><input type="text" id="p-s${i}" autocomplete="off" maxlength="30" placeholder="예: US 9.5" value="${esc(k.sz==='other'?k.s||'':'')}">
+ <p class="hint" style="margin:6px 0 0">신발은 평소 신는 사이즈를 환산하지 말고 단위와 함께 그대로 적어 주십시오. (예: 235mm, US 9.5, EU 38)</p></div></div>
  <p class="hint lt" ${mode==='later'?'':'hidden'}>접수 다음 날부터 매일 입력 요청 메일을 보내 드립니다. 투어 7일 전까지 알려 주십시오.</p>`}
  <div class="pw"></div></div>`;};
 const val=(n,i)=>(document.querySelector(`input[name="${n}${i}"]:checked`)||{}).value||'';
@@ -129,7 +142,7 @@ const vals=(n,i)=>[...document.querySelectorAll(`input[name="${n}${i}"]:checked`
 const read=i=>{const mode=val('mode',i),k0=keep[i]||{},bel=$('p-b'+i),birthRaw=bel?bel.value.trim():k0.birthRaw||'',birth=bIso(birthRaw),email=$('p-e'+i)?$('p-e'+i).value.trim():k0.email||'';
  const y=bel&&birth?ageAt(birth,onDay()):null,age=bel?(y===null?'':y>=60?'60':y>=45?'45':'u45'):val('age',i);let med=vals('med',i);if(age!=='45'&&age!=='60')med=med.filter(m=>!MED45.some(x=>x[0]===m));
  return {name:(($('p-name'+i)||{}).value||'').trim(),sex:val('sex',i),birth,birthRaw,email,years:y,age,age60:age==='60',med,org:val('org',i),lastPlace:($('p-lp'+i)||{}).value||'',level:val('level',i),logs:val('logs',i),last:val('last',i),
- mode,rent:course().id==='free'?'no':mode==='rent'?'gear':mode,gear:document.querySelector(`input[name="gear${i}"]`)?vals('gear',i):undefined,h:($('p-h'+i)||{}).value||'',w:($('p-w'+i)||{}).value||'',s:($('p-s'+i)||{}).value||''};};
+ mode,rent:course().id==='free'?'no':mode==='rent'?'gear':mode,gear:document.querySelector(`input[name="gear${i}"]`)?vals('gear',i):undefined,h:($('p-h'+i)||{}).value||'',w:($('p-w'+i)||{}).value||'',sz:($('p-sz'+i)||{}).value||'',s:($('p-sz'+i)||{}).value==='other'?$('p-s'+i).value:($('p-sz'+i)||{}).value||''};};
 const save=()=>document.querySelectorAll('.pp-card').forEach(el=>{keep[+el.dataset.i]=read(+el.dataset.i);});
 const people=()=>{save();const n=+$('bf-n').value;if(!keep[0]||!keep[0].name)keep[0]={...(keep[0]||{}),name:$('bf-name').value};if(isPadi(course())&&!keep[0].email)keep[0]={...keep[0],email:$('bf-email').value.trim()};$('bf-people').innerHTML=Array.from({length:n},(_,i)=>person(i)).join('');check();};
 // PADI: eLearning registration needs birth and email; age band comes from birth
@@ -153,16 +166,18 @@ const pwarn=i=>{const p=read(i),c=course(),w=[];
  const doc=p.med.some(m=>m!=='none'&&m!=='pregnant'),doc60=(c.id==='ow'||c.id==='aow')&&p.age==='60';
  if(doc60)w.push(['warn','PADI 강습은 만 60세 이상이면 건강 항목에 해당이 없어도 의사 소견서가 반드시 필요하며, 만 65세까지 참가할 수 있습니다. 소견서가 없으면 당일 진행할 수 없습니다.']);
  if(doc||doc60)w.push(['warn','의사 소견서가 필요합니다. 건강 질문서를 병원에 가져가 다이빙 가능 소견을 받아 당일 지참해 주십시오. 소견서는 한국어·일본어·영어로 받으시고, 그 밖의 언어는 PADI 메디컬 양식에 받아 주십시오. 강사가 확인한 뒤 결제 링크를 보냅니다.']);
- if(p.mode==='rent'&&p.h&&p.w&&p.s&&(+p.w>110||+p.h<140||+p.h>195||+p.s<220||+p.s>300))w.push(['warn','준비된 렌탈 사이즈 밖일 수 있습니다(웻슈트는 110kg까지). 강사가 확인합니다.']);
+ if(p.mode==='rent'&&p.h&&p.w&&p.s&&(+p.w>110||+p.h<140||+p.h>195||(+p.s>=150&&220>+p.s)||+p.s>301))w.push(['warn','준비된 렌탈 사이즈 밖일 수 있습니다(웻슈트는 110kg까지). 강사가 확인합니다.']);
  return w;};
 // 필수 항목 (접수 프로그램도 같은 항목을 다시 검사합니다)
+// bare number whose unit (mm/cm/EU) cannot be told, e.g. 9
+const noUnit=s=>{const t=s.normalize('NFKC').trim().replace(',','.');if(!/^[0-9]+([.][0-9]+)?$/.test(t))return false;const x=+t;return !((x>=150&&350>=x)||(x>=20&&32>=x)||(x>=34&&50>=x));};
 const need=(i,c,n)=>{const p=read(i),e=[],pre=`${i+1}번째 참가자 `;
  if(!p.name)e.push(pre+'이름');if(!p.sex)e.push(pre+'성별');
  if(isPadi(c)){if(!p.birth)e.push(pre+'생년월일 (숫자 8자리, 예: 19900521)');if(!EMRE.test(p.email))e.push(pre+'이메일');}else if(!p.age)e.push(pre+'나이');
  if(!p.med.length)e.push(pre+'건강 사전확인');else if(p.med.includes('none')&&p.med.length>1)e.push(pre+'건강 사전확인 ("해당 없음"과 다른 항목을 함께 고름)');
  if(!p.level)e.push(pre+'자격');
  if(c.id!=='ow'&&c.id!=='free'){if(!p.logs)e.push(pre+'다이빙 횟수');if(!p.last)e.push(pre+'마지막 다이빙');}
- if(c.id!=='free'){if(!p.mode)e.push(pre+'장비 렌탈');if(p.mode==='rent'){if(!(p.gear||[]).length)e.push(pre+'필요한 장비 (없으면 "렌탈 필요 없음")');if(!(p.h&&p.w&&p.s))e.push(pre+'키·몸무게·신발');}}
+ if(c.id!=='free'){if(!p.mode)e.push(pre+'장비 렌탈');if(p.mode==='rent'){if(!(p.gear||[]).length)e.push(pre+'필요한 장비 (없으면 "렌탈 필요 없음")');if(!(p.h&&p.w&&p.s.trim()))e.push(pre+'키·몸무게·신발');else if(noUnit(p.s))e.push(pre+'신발 사이즈 단위 (예: US 9, EU 42, 270mm)');}}
  return e;};
 let av={};
 fetch('/api/avail').then(r=>r.ok?r.json():null).then(d=>{(d&&d.days||[]).forEach(x=>av[x.date]=x);check();}).catch(()=>{});
@@ -171,7 +186,7 @@ const check=()=>{const c=course(),n=+$('bf-n').value,days=c.fix||+$('bf-days').v
  $('bf-daysw').style.visibility=c.fix?'hidden':'';
  let blocks=[],warns=[];
  document.querySelectorAll('.pp-card').forEach(el=>{const i=+el.dataset.i,w=pwarn(i);el.querySelector('.pw').innerHTML=w.map(([k,t])=>`<p class="msg ${k=='bad'?'bad':'warn'}">${t}</p>`).join('');w.forEach(([k,t])=>(k==='bad'?blocks:warns).push(t));
-  const md=val('mode',i),gw=el.querySelector('.gearw'),lt=el.querySelector('.lt'),ag=read(i).age,m45=el.querySelector('.m45');if(gw)gw.hidden=md!=='rent';if(lt)lt.hidden=md!=='later';if(m45)m45.hidden=!(ag==='45'||ag==='60');});
+  const md=val('mode',i),gw=el.querySelector('.gearw'),lt=el.querySelector('.lt'),ag=read(i).age,m45=el.querySelector('.m45');if(gw){gw.hidden=md!=='rent';gw.querySelector('.so').hidden=($('p-sz'+i)||{}).value!=='other';}if(lt)lt.hidden=md!=='later';if(m45)m45.hidden=!(ag==='45'||ag==='60');});
  if(n<c.min)blocks.push(c.id==='free'?'프리다이빙은 4명이 모인 일행만 접수합니다. 인원이 모자랄 때 다른 손님과 맞춰 드리는 상담은 받지 않습니다.':`${c.n}은 ${c.min}명부터 진행합니다.`);
  const date=$('bf-date').value;let am='';
  if(date){if(date<$('bf-date').min)blocks.push('투어 전날과 당일 예약은 받지 않습니다.');
@@ -213,7 +228,7 @@ $('bf').addEventListener('submit',async e=>{e.preventDefault();save();const c=co
  box.hidden=true;$('bf-go').disabled=true;$('bf-go').textContent='접수 중…';
  const h=$('bf-hotel').value;
  const booking={course:c.id,date:$('bf-date').value,days:c.fix||+$('bf-days').value,n,name:$('bf-name').value.trim(),phone:$('bf-phone').value.trim(),email:$('bf-email').value.trim(),
-  people:Array.from({length:n},(_,i)=>{const {birth,birthRaw,email,years,...p}=read(i);return P?{...p,birth,email}:p;}),hotel:h==='other'||h==='later'?h:h,hotelOther:$('bf-hotelt').value.trim(),selfMeet:$('bf-self').checked,
+  people:Array.from({length:n},(_,i)=>{const {birth,birthRaw,email,years,sz,...p}=read(i);return P?{...p,birth,email}:p;}),hotel:h==='other'||h==='later'?h:h,hotelOther:$('bf-hotelt').value.trim(),selfMeet:$('bf-self').checked,
   note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,padiAgree:P&&$('bf-padi').checked,src:SRC};
  let r;try{r=await fetch('/api/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'submit',booking})}).then(x=>x.json());}catch(x){r={ok:false,error:'network'};}
  $('bf-go').disabled=false;$('bf-go').textContent='예약 접수하기';
@@ -228,11 +243,12 @@ if(/^FD-/.test(q.get('id')||'')){$('lk-id').value=q.get('id');setTimeout(()=>$('
 const HOP='<option value="">숙소를 골라 주십시오</option>'+'''+json.dumps(''.join(f'<option>{h}</option>' for h in BF_HOTELS),ensure_ascii=False)+'''+'<option value="other">그 밖의 숙소</option>';
 const upForm=m=>{if(!m||(!m.rent.length&&!m.hotel))return '';
  return `<form id="up" style="margin-top:14px"><h3 style="font-size:17px">아직 받지 못한 내용</h3>`+m.rent.map(x=>`<div class="pp-card" data-i="${x.i}"><h4>${esc(x.name)} 렌탈</h4><div class="chips">${[['yes','풀렌탈'],['part','일부 장비만'],['no','필요 없음']].map(([v,t])=>`<label><input type="radio" name="ur${x.i}" value="${v}"><span>${t}</span></label>`).join('')}</div>
- <input type="text" class="u-it" maxlength="80" placeholder="일부 장비면 필요한 장비 (예: BC, 호흡기)"><div class="row3" style="margin-top:8px"><input type="number" class="u-h" placeholder="키 cm"><input type="number" class="u-w" placeholder="몸무게 kg"><input type="number" class="u-s" placeholder="신발 mm"></div></div>`).join('')
+ <input type="text" class="u-it" maxlength="80" placeholder="일부 장비면 필요한 장비 (예: BC, 호흡기)"><div class="row3" style="margin-top:8px"><div><label class="f">키 (cm)</label><select class="u-h">${hOpt()}</select></div><div><label class="f">몸무게 (kg)</label><select class="u-w">${wOpt()}</select></div><div class="shoe"><label class="f">신발 사이즈</label><select class="u-s">${sOpt()}</select></div></div><input type="text" class="u-so" hidden maxlength="30" placeholder="평소 신는 신발 사이즈 (예: US 9.5)" style="margin-top:8px"></div>`).join('')
  +(m.hotel?`<label class="f">숙소</label><select id="u-hotel">${HOP}</select><input type="text" id="u-ho" maxlength="80" placeholder="그 밖의 숙소면 이름" style="margin-top:8px"><label style="display:flex;gap:8px;margin:8px 0;font-size:14.5px"><input type="checkbox" id="u-self"> 국제거리 주변이 아니면 집합 장소로 직접 가겠습니다</label>`:'')
  +`<button class="go" type="submit" style="margin-top:10px">저장하기</button><div id="up-msg"></div></form>`;};
+document.addEventListener('change',e=>{if(e.target.className==='u-s')e.target.closest('.pp-card').querySelector('.u-so').hidden=e.target.value!=='other';});
 document.addEventListener('submit',async e=>{if(e.target.id!=='up')return;e.preventDefault();
- const people=[...document.querySelectorAll('#up .pp-card')].map(el=>({i:+el.dataset.i,rent:(el.querySelector('input[type=radio]:checked')||{}).value||'',items:el.querySelector('.u-it').value,h:el.querySelector('.u-h').value,w:el.querySelector('.u-w').value,s:el.querySelector('.u-s').value}));
+ const people=[...document.querySelectorAll('#up .pp-card')].map(el=>({i:+el.dataset.i,rent:(el.querySelector('input[type=radio]:checked')||{}).value||'',items:el.querySelector('.u-it').value,h:el.querySelector('.u-h').value,w:el.querySelector('.u-w').value,s:el.querySelector('.u-s').value==='other'?el.querySelector('.u-so').value:el.querySelector('.u-s').value}));
  const update={people,hotel:$('u-hotel')?$('u-hotel').value:'',hotelOther:$('u-ho')?$('u-ho').value:'',selfMeet:$('u-self')?$('u-self').checked:false};
  let r;try{r=await fetch('/api/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'update',id:$('lk-id').value.trim(),email:$('lk-em').value.trim(),update})}).then(x=>x.json());}catch(x){r={ok:false};}
  $('up-msg').innerHTML=r.ok?(r.missing&&(r.missing.rent.length||r.missing.hotel)?'<p class="msg warn">저장했습니다. 아직 빈 항목이 있습니다.</p>':'<p class="msg ok">저장했습니다. 감사합니다.</p>'):'<p class="msg bad">저장하지 못했습니다. 다시 시도해 주십시오.</p>';});
