@@ -268,7 +268,7 @@ $('bf').addEventListener('submit',async e=>{e.preventDefault();save();const c=co
  const h=$('bf-hotel').value;
  const booking={course:c.id,date:$('bf-date').value,days:c.fix||+$('bf-days').value,n,name:$('bf-name').value.trim(),phone:$('bf-phone').value.trim(),email:$('bf-email').value.trim(),
   people:Array.from({length:n},(_,i)=>{const {birth,birthRaw,email,years,sz,...p}=read(i);return P?{...p,birth,email}:p;}),hotel:h==='other'||h==='later'?h:h,hotelOther:$('bf-hotelt').value.trim(),selfMeet:$('bf-self').checked,
-  note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,padiAgree:P&&$('bf-padi').checked,src:SRC};
+  note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,padiAgree:P&&$('bf-padi').checked,src:SRC,lang:document.documentElement.lang};
  let r;try{r=await fetch('/api/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'submit',booking})}).then(x=>x.json());}catch(x){r={ok:false,error:'network'};}
  $('bf-go').disabled=false;$('bf-go').textContent='予約を送信する';
  if(!r.ok){box.innerHTML=r.error==='not_ready'?'オンライン予約を準備中です。現在は<a href="https://page.line.me/203zwhso">LINE</a>で日程・人数・コースをお知らせください。':r.error==='busy'?'少し時間をおいてもう一度お試しください。':(r.error&&r.error.length>12?esc(r.error):'予約を送信できませんでした。少し時間をおいてもう一度お試しいただくか、LINEでご連絡ください。');box.hidden=false;return;}

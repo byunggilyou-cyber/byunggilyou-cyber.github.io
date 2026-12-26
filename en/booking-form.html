@@ -268,7 +268,7 @@ $('bf').addEventListener('submit',async e=>{e.preventDefault();save();const c=co
  const h=$('bf-hotel').value;
  const booking={course:c.id,date:$('bf-date').value,days:c.fix||+$('bf-days').value,n,name:$('bf-name').value.trim(),phone:$('bf-phone').value.trim(),email:$('bf-email').value.trim(),
   people:Array.from({length:n},(_,i)=>{const {birth,birthRaw,email,years,sz,...p}=read(i);return P?{...p,birth,email}:p;}),hotel:h==='other'||h==='later'?h:h,hotelOther:$('bf-hotelt').value.trim(),selfMeet:$('bf-self').checked,
-  note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,padiAgree:P&&$('bf-padi').checked,src:SRC};
+  note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,padiAgree:P&&$('bf-padi').checked,src:SRC,lang:document.documentElement.lang};
  let r;try{r=await fetch('/api/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'submit',booking})}).then(x=>x.json());}catch(x){r={ok:false,error:'network'};}
  $('bf-go').disabled=false;$('bf-go').textContent='Submit booking';
  if(!r.ok){box.innerHTML=r.error==='not_ready'?'Online booking is being prepared. For now, please send your dates, group size and course on <a href="https://wa.me/818022206583">WhatsApp</a>.':r.error==='busy'?'Please try again in a moment.':(r.error&&r.error.length>12?esc(r.error):'We could not submit your booking. Please try again in a moment or contact us on WhatsApp.');box.hidden=false;return;}
