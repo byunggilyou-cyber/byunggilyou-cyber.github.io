@@ -71,6 +71,7 @@ function pickLang_(lang, src, name, phone) {
   if (LANG_OK[lang]) return lang;
   if (SRC_LANG.hasOwnProperty(String(src || ''))) return SRC_LANG[src];
   var nm = String(name || ''), ph = String(phone || '').replace(/[^0-9]/g, '');
+  if (/[\u3040-\u30ff]/.test(nm) && !/[\uac00-\ud7a3]/.test(nm)) return 'ja';   // 가나가 들어간 이름
   var latin = /[A-Za-z]/.test(nm) && !/[\u1100-\u11ff\u3040-\u30ff\u3130-\u318f\u3400-\u9fff\uac00-\ud7a3]/.test(nm);
   return latin && !/^(0082|82)?0?1[016789]\d{7,8}$/.test(ph) ? 'en' : 'ko';
 }

@@ -156,6 +156,13 @@ TOOLS.push({
   },
   strict: true,
 });
+// 한국어 페이지에서 영어·일본어로 대화한 손님은 예약 메일도 그 언어로 보냅니다. 손님 글에 한글이 있으면 한국어입니다.
+function talkLang(messages) {
+  const text = (messages || []).filter((m) => m && m.role === 'user' && typeof m.content === 'string').map((m) => m.content).join('\n');
+  if (/[\uac00-\ud7a3\u3131-\u318e]/.test(text)) return 'ko';
+  if (/[\u3040-\u30ff]/.test(text)) return 'ja';
+  return (text.match(/[A-Za-z]{2,}/g) || []).length >= 5 ? 'en' : 'ko';
+}
 async function submitFromChat(input, env, lang = 'ko') {
   let r;
   try {
@@ -454,7 +461,7 @@ async function chat(request, env) {
         if (t.name === 'check_availability' && t.input && /^\d{4}-\d{2}-\d{2}$/.test(t.input.start_date || '')) {
           avail = { product: ['fun', 'course', 'free', 'team'].includes(t.input.product) ? t.input.product : 'fun', ym: t.input.start_date.slice(0, 7), date: t.input.start_date === t.input.end_date ? t.input.start_date : '' };
         }
-        const out = t.name === 'check_availability' ? await checkAvailability(t.input, env, request) : t.name === 'lookup_booking' ? await lookupBooking(t.input, env) : t.name === 'submit_booking' ? await submitFromChat(t.input, env, lang) : '지원하지 않는 도구입니다.';
+        const out = t.name === 'check_availability' ? await checkAvailability(t.input, env, request) : t.name === 'lookup_booking' ? await lookupBooking(t.input, env) : t.name === 'submit_booking' ? await submitFromChat(t.input, env, lang === 'ko' ? talkLang(body.messages) : lang) : '지원하지 않는 도구입니다.';
         if (t.name === 'submit_booking' && typeof out === 'string' && out.startsWith('접수 완료')) booked = true;
         results.push({ type: 'tool_result', tool_use_id: t.id, content: out });
       }
