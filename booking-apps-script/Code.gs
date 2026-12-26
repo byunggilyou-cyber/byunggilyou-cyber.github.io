@@ -1349,6 +1349,9 @@ function shoe_(p) {
   var raw = shoeRaw_(p.s), t = raw.toLowerCase().replace(/(\d),(\d)/g, '$1.$2'), m = t.match(/\d+(\.\d+)?/g) || [];
   var no = function (unit, why, out) { return { unit: unit, cm: 0, why: why, out: !!out }; };
   if (!raw) return no('', '');
+  // 양식 목록에서 고른 값: 샵 부츠 사이즈가 확정되어 있음
+  var pick = raw.match(/^US (\d+) · EU (\d+)$/);
+  if (pick && BOOT_US[pick[1]] && +pick[2] === +pick[1] + 33) return { unit: 'us', cm: BOOT_US[pick[1]], why: '', out: false };
   if (m.length !== 1) return no('etc', m.length ? '숫자가 여러 개' : '숫자 없음');
   var x = +m[0], word = t.replace(m[0], ' ');
   var has = { us: /us|미국|アメリカ/.test(word), eu: /eu|유럽|ヨーロッパ/.test(word), uk: /uk|영국|イギリス/.test(word), mm: /mm|밀리|ミリ/.test(word), cm: /cm|센[티치]|センチ|jp|일본|日本/.test(word) };
@@ -1358,11 +1361,10 @@ function shoe_(p) {
   var len = function (cm) { return cm >= 15 && cm <= 35 ? { unit: unit, cm: cm, why: '', out: cm < 22 || cm > 30.1 } : no(unit, '숫자와 단위가 맞지 않음'); };
   if (unit === 'mm') return len(x / 10);
   if (unit === 'cm') return len(x);
-  if (unit === 'uk') return no('uk', 'UK 사이즈는 표에 없음');
   if (unit === '?') return no('?', '단위 없음');
   var women = /women|wmn|lad(y|ies)|여성|여자|女|レディース|\bw\b|usw|wus/.test(word), men = !women && /men|남성|남자|男|メンズ|\bm\b|usm|mus/.test(word);
   if (unit === 'us' && (women || (p.sex === 'f' && !men))) return no('us', '여성 US 사이즈인지 확인');
-  var n = unit === 'eu' ? x - 33 : x;
+  var n = unit === 'eu' ? x - 33 : unit === 'uk' ? x + 1 : x;   // 다이빙 부츠의 UK는 US보다 1 작음
   if (BOOT_US[n]) return { unit: unit, cm: BOOT_US[n], why: '', out: false };
   if (n > 6 && n < 13) return no(unit, '표의 ' + BOOT_US[Math.floor(n)] + 'cm와 ' + BOOT_US[Math.ceil(n)] + 'cm 사이');
   return no(unit, '샵 부츠 표에 없는 사이즈', n > 13);
