@@ -146,7 +146,10 @@ const person=i=>{const k=keep[i]||{},c=course(),lv=LV[c.id],scuba=c.id!=='ow'&&c
  return `<div class="pp-card" data-i="${i}"><h4>参加者 ${i+1}</h4>
  <div class="row2"><div><label class="f req" for="p-name${i}">お名前</label><input type="text" id="p-name${i}" maxlength="30" value="${esc(k.name||'')}"></div>
  <div><label class="f req">性別</label>${ch('sex',[['m','男性'],['f','女性']],k.sex)}</div></div>
- <label class="f req">年齢</label>${ch('age',[['u45','45歳未満'],['45','45〜59歳'],['60','60歳以上']],age)}
+ ${isPadi(c)?`<div class="row2"><div><label class="f req" for="p-b${i}">生年月日(数字8桁)</label><input type="text" id="p-b${i}" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="19900521" value="${esc(k.birthRaw||'')}"></div>
+ <div><label class="f req" for="p-e${i}">メールアドレス</label><input type="email" id="p-e${i}" autocomplete="off" maxlength="80" value="${esc(k.email||'')}"${i===0&&(k.email||'')===$('bf-email').value.trim()?' data-auto="1"':''}></div></div>
+ <p class="hint">PADI教材(eLearning)は参加者ごとに登録するため、全員の生年月日とご本人のメールアドレスが必要です。</p>`
+ :`<label class="f req">年齢</label>${ch('age',[['u45','45歳未満'],['45','45〜59歳'],['60','60歳以上']],age)}`}
  <label class="f req">健康の事前確認</label><p class="hint" style="margin:0 0 4px"><b>安全のため、必ずご確認ください。</b>当てはまる項目をすべて選んでください。なければ「該当なし」を選んでください。（<a href="/ja/health" target="_blank">詳しい項目</a>）</p>
  <div class="medbox">${cb('med',MED,med)}<div class="m45" ${age==='45'||age==='60'?'':'hidden'}><p class="hint" style="margin:6px 0 2px">45歳以上の方のみ</p>${cb('med',MED45,med)}</div>${cb('med',[['none','該当なし']],med)}</div>
  <label class="f req">資格</label>${ch('level',lv,k.level||lv[0][0])}
@@ -162,17 +165,27 @@ const person=i=>{const k=keep[i]||{},c=course(),lv=LV[c.id],scuba=c.id!=='ow'&&c
  <div class="pw"></div></div>`;};
 const val=(n,i)=>(document.querySelector(`input[name="${n}${i}"]:checked`)||{}).value||'';
 const vals=(n,i)=>[...document.querySelectorAll(`input[name="${n}${i}"]:checked`)].map(x=>x.value);
-const read=i=>{const mode=val('mode',i),age=val('age',i);let med=vals('med',i);if(age!=='45'&&age!=='60')med=med.filter(m=>!MED45.some(x=>x[0]===m));
- return {name:(($('p-name'+i)||{}).value||'').trim(),sex:val('sex',i),age,age60:age==='60',med,org:val('org',i),lastPlace:($('p-lp'+i)||{}).value||'',level:val('level',i),logs:val('logs',i),last:val('last',i),
+const read=i=>{const mode=val('mode',i),k0=keep[i]||{},bel=$('p-b'+i),birthRaw=bel?bel.value.trim():k0.birthRaw||'',birth=bIso(birthRaw),email=$('p-e'+i)?$('p-e'+i).value.trim():k0.email||'';
+ const y=bel&&birth?ageAt(birth,onDay()):null,age=bel?(y===null?'':y>=60?'60':y>=45?'45':'u45'):val('age',i);let med=vals('med',i);if(age!=='45'&&age!=='60')med=med.filter(m=>!MED45.some(x=>x[0]===m));
+ return {name:(($('p-name'+i)||{}).value||'').trim(),sex:val('sex',i),birth,birthRaw,email,years:y,age,age60:age==='60',med,org:val('org',i),lastPlace:($('p-lp'+i)||{}).value||'',level:val('level',i),logs:val('logs',i),last:val('last',i),
  mode,rent:course().id==='free'?'no':mode==='rent'?'gear':mode,gear:document.querySelector(`input[name="gear${i}"]`)?vals('gear',i):undefined,h:($('p-h'+i)||{}).value||'',w:($('p-w'+i)||{}).value||'',s:($('p-s'+i)||{}).value||''};};
 const save=()=>document.querySelectorAll('.pp-card').forEach(el=>{keep[+el.dataset.i]=read(+el.dataset.i);});
-const people=()=>{save();const n=+$('bf-n').value;if(!keep[0]||!keep[0].name)keep[0]={...(keep[0]||{}),name:$('bf-name').value};$('bf-people').innerHTML=Array.from({length:n},(_,i)=>person(i)).join('');check();};
+const people=()=>{save();const n=+$('bf-n').value;if(!keep[0]||!keep[0].name)keep[0]={...(keep[0]||{}),name:$('bf-name').value};if(isPadi(course())&&!keep[0].email)keep[0]={...keep[0],email:$('bf-email').value.trim()};$('bf-people').innerHTML=Array.from({length:n},(_,i)=>person(i)).join('');check();};
+// PADI: eLearning registration needs birth and email; age band comes from birth
+const isPadi=c=>c.id==='ow'||c.id==='aow';
+const bIso=t=>{const d=String(t||'').replace(/[^0-9]/g,'');if(d.length!==8)return '';const s=d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6),x=new Date(s+'T00:00:00Z');return !isNaN(x)&&x.toISOString().slice(0,10)===s&&d>='19000101'&&new Date(Date.now()+9*36e5).toISOString().slice(0,10)>s?s:'';};
+const ageAt=(b,on)=>+on.slice(0,4)-+b.slice(0,4)-(b.slice(5)>on.slice(5)?1:0);
+const onDay=()=>$('bf-date').value||new Date(Date.now()+9*36e5).toISOString().slice(0,10);
+const EMRE=/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
 // instant checks
 const pwarn=i=>{const p=read(i),c=course(),w=[];
  if(c.id==='kerama'&&p.level==='none')w.push(['bad','慶良間ファンダイビングにはオープンウォーター以上のライセンスが必要です。初めての方はPADIオープンウォーターをお選びください。']);
  if(c.id==='aow'&&p.level==='none')w.push(['bad','アドバンスド講習にはオープンウォーターのライセンスが必要です。']);
  if(c.id==='free'&&p.level==='none')w.push(['bad','フリーダイビングツアーはフリーダイビング認定者のみ参加できます。']);
  if(p.med.includes('pregnant'))w.push(['bad','妊娠中はダイビングできません。']);
+ if(p.years!==null&&p.years>65)w.push(['bad','PADI講習のご参加は満65歳までです。']);
+ if(p.years!==null&&(c.id==='aow'?12:10)>p.years)w.push(['bad',c.id==='aow'?'PADIアドバンスドは満12歳からご参加いただけます。':'PADIオープンウォーターは満10歳からご参加いただけます。']);
+ if(isPadi(c)&&p.email&&[...document.querySelectorAll('.pp-card')].some(el=>i>+el.dataset.i&&read(+el.dataset.i).email.toLowerCase()===p.email.toLowerCase()))w.push(['warn','ほかの参加者とメールアドレスが同じです。PADI教材は参加者ごとに登録するため、それぞれご本人のメールアドレスをご記入ください。']);
  if(c.id==='special'&&p.level!=='aow')w.push(['warn','本島スペシャルツアーは、エリアによってアドバンスド以上が必要です。インストラクターが確認します。']);
  if(c.id==='ow'&&p.level==='ow')w.push(['warn','すでにオープンウォーターをお持ちなら、アドバンスドかファンダイビングが合うかもしれません。インストラクターが確認します。']);
  if(p.last==='2y')w.push(['warn','2年以上潜っていない方は、リフレッシュ(+¥5,000)をご相談します。']);
@@ -183,7 +196,8 @@ const pwarn=i=>{const p=read(i),c=course(),w=[];
  return w;};
 // required fields
 const need=(i,c,n)=>{const p=read(i),e=[],pre=`参加者 ${i+1} `;
- if(!p.name)e.push(pre+'お名前');if(!p.sex)e.push(pre+'性別');if(!p.age)e.push(pre+'年齢');
+ if(!p.name)e.push(pre+'お名前');if(!p.sex)e.push(pre+'性別');
+ if(isPadi(c)){if(!p.birth)e.push(pre+'生年月日(数字8桁、例: 19900521)');if(!EMRE.test(p.email))e.push(pre+'メールアドレス');}else if(!p.age)e.push(pre+'年齢');
  if(!p.med.length)e.push(pre+'健康の事前確認');else if(p.med.includes('none')&&p.med.length>1)e.push(pre+'健康の事前確認(「該当なし」と他の項目が同時に選ばれています)');
  if(!p.level)e.push(pre+'ライセンス');
  if(c.id!=='ow'&&c.id!=='free'){if(!p.logs)e.push(pre+'経験本数');if(!p.last)e.push(pre+'最後のダイビング');}
@@ -196,7 +210,7 @@ const check=()=>{const c=course(),n=+$('bf-n').value,days=c.fix||+$('bf-days').v
  $('bf-daysw').style.visibility=c.fix?'hidden':'';
  let blocks=[],warns=[];
  document.querySelectorAll('.pp-card').forEach(el=>{const i=+el.dataset.i,w=pwarn(i);el.querySelector('.pw').innerHTML=w.map(([k,t])=>`<p class="msg ${k=='bad'?'bad':'warn'}">${t}</p>`).join('');w.forEach(([k,t])=>(k==='bad'?blocks:warns).push(t));
-  const md=val('mode',i),gw=el.querySelector('.gearw'),lt=el.querySelector('.lt'),ag=val('age',i),m45=el.querySelector('.m45');if(gw)gw.hidden=md!=='rent';if(lt)lt.hidden=md!=='later';if(m45)m45.hidden=!(ag==='45'||ag==='60');});
+  const md=val('mode',i),gw=el.querySelector('.gearw'),lt=el.querySelector('.lt'),ag=read(i).age,m45=el.querySelector('.m45');if(gw)gw.hidden=md!=='rent';if(lt)lt.hidden=md!=='later';if(m45)m45.hidden=!(ag==='45'||ag==='60');});
  if(n<c.min)blocks.push(c.id==='free'?'フリーダイビングは4名そろったグループのみ受け付けます。人数が足りない場合、他のお客様とのマッチングは行っておりません。':`${c.n}は${c.min}名から催行します。`);
  const date=$('bf-date').value;let am='';
  if(date){if(date<$('bf-date').min)blocks.push('ツアー前日と当日のご予約は承っておりません。');
@@ -218,7 +232,10 @@ const check=()=>{const c=course(),n=+$('bf-n').value,days=c.fix||+$('bf-days').v
  return {blocks,warns};};
 document.querySelectorAll('input[name=course]').forEach(r=>r.addEventListener('change',()=>{save();people();}));
 $('bf-n').addEventListener('change',people);
-$('bf').addEventListener('input',e=>{if(e.target.id==='bf-name'&&$('p-name0')&&(!$('p-name0').value||$('p-name0').dataset.auto)){$('p-name0').value=e.target.value;$('p-name0').dataset.auto=1;}check();persist();});
+$('bf').addEventListener('input',e=>{if(e.target.id==='bf-name'&&$('p-name0')&&(!$('p-name0').value||$('p-name0').dataset.auto)){$('p-name0').value=e.target.value;$('p-name0').dataset.auto=1;}
+ if(e.target.id==='bf-email'&&$('p-e0')&&(!$('p-e0').value||$('p-e0').dataset.auto)){$('p-e0').value=e.target.value;$('p-e0').dataset.auto=1;}
+ if(e.target.id==='p-e0')delete e.target.dataset.auto;
+ if(/^p-b\d/.test(e.target.id)&&!/^delete/.test(e.inputType||'')){const d=e.target.value.replace(/[^0-9]/g,'').slice(0,8);if(d.length===8)e.target.value=d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6);}check();persist();});
 $('bf').addEventListener('change',e=>{const t=e.target;if(t.name&&t.name.startsWith('med')&&t.checked){const i=t.name.slice(3);document.querySelectorAll(`input[name="med${i}"]`).forEach(x=>{if(t.value==='none'?x.value!=='none':x.value==='none')x.checked=false;});}
  if(t.name&&t.name.startsWith('age'))save();check();persist();});
 people();
@@ -235,7 +252,7 @@ $('bf').addEventListener('submit',async e=>{e.preventDefault();save();const c=co
  box.hidden=true;$('bf-go').disabled=true;$('bf-go').textContent='送信中…';
  const h=$('bf-hotel').value;
  const booking={course:c.id,date:$('bf-date').value,days:c.fix||+$('bf-days').value,n,name:$('bf-name').value.trim(),phone:$('bf-phone').value.trim(),email:$('bf-email').value.trim(),
-  people:Array.from({length:n},(_,i)=>read(i)),hotel:h==='other'||h==='later'?h:h,hotelOther:$('bf-hotelt').value.trim(),selfMeet:$('bf-self').checked,
+  people:Array.from({length:n},(_,i)=>{const {birth,birthRaw,email,years,...p}=read(i);return P?{...p,birth,email}:p;}),hotel:h==='other'||h==='later'?h:h,hotelOther:$('bf-hotelt').value.trim(),selfMeet:$('bf-self').checked,
   note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,padiAgree:P&&$('bf-padi').checked,src:SRC};
  let r;try{r=await fetch('/api/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'submit',booking})}).then(x=>x.json());}catch(x){r={ok:false,error:'network'};}
  $('bf-go').disabled=false;$('bf-go').textContent='予約を送信する';
