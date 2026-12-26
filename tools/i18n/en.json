@@ -79,17 +79,11 @@
   "<a class=\"btn sub\" href=\"/about\">강사 소개 더 보기</a>": "<a class=\"btn sub\" href=\"/about\">More about the instructor</a>",
   "손님 후기": "Guest Reviews",
   "구글 지도에 남겨 주신 후기 436개(평점 5.0) 가운데 일부입니다. 문장은 원문에서 줄였습니다.": "A few of the 436 reviews (rated 5.0) on Google Maps. Translated from Korean and shortened.",
-  "“사장님이 정말 꼼꼼하시고 체계적이십니다. 조류에 맞춰 그때그때 최적의 다이빙 코스를 만드셔서 정말 힘들지 않게 다이빙했습니다. 포인트들 특징을 잘 알려주셔서 한 번 한 번 다이빙이 정말 알찼네요.”": "“The owner is very thorough and organized. He planned the best dive for the current each time, so the dives were never hard. He explained each site well, so every dive was rewarding.”",
   "<b>덕○</b> · 펀다이빙 · 2026년 10월": "<b>D.</b> · Fun diving · October 2026",
-  "“친절하신 강사님 덕분에 오픈워터 과정 무사히 마쳤습니다! 차근차근 전문적으로 알려주셔서 천천히 따라가면서 배우다 보니 완전 즐길 수 있게 됐어요.”": "“Thanks to a kind instructor, I finished my Open Water course safely. He taught step by step, so I could learn at my own pace and really enjoy it.”",
   "<b>박○○</b> · 오픈워터 · 2026년 10월": "<b>P.</b> · Open Water · October 2026",
-  "“운이 너무 좋게 거북이도 만나서 같이 수영하고, 쌤이 사진 영상도 잘 찍어주셔서 너무 뜻깊고 행복한 시간이었습니다.”": "“We were lucky enough to swim with a turtle, and the instructor took great photos and videos. A truly happy, memorable day.”",
   "<b>Q○○</b> · 펀다이빙 · 2026년 9월": "<b>Q.</b> · Fun diving · September 2026",
-  "“플레어다이브를 통해 알게 된 나키진 산호군락! 미야코지마, 이시가키 다 다녀왔는데 오늘 프리다이빙 포인트 순위가 바뀌었습니다.”": "“The Nakijin coral gardens I found through FLARE DIVE! I have been to Miyakojima and Ishigaki, but today changed my freediving ranking.”",
   "<b>강○○</b> · 프리다이빙 · 2026년 7월": "<b>K.</b> · Freediving · July 2026",
-  "“홈페이지에 있는 헤도 사진 보고 반해서 예약했어요. 대표님 너무 친절하시고 역시 사진 잘 찍어 주시고! 해양생물들도 다양하게 많이 봤어요.”": "“I booked after falling for the Cape Hedo photos on the website. The owner was very kind and took great photos, and we saw lots of marine life.”",
   "<b>D○○</b> · 펀다이빙 · 2023년": "<b>D.</b> · Fun diving · 2023",
-  "“대표님이 소규모로 안전하고 즐겁고 배울 것 많은 다이빙을 진행해 주셨어요. 오키나와의 바닷속이 너무 예뻐서 다시 와서 다이빙하고 싶다는 생각이 들었습니다.”": "“The owner ran safe, fun, small-group dives where I learned a lot. Okinawa's underwater world was so beautiful that I want to come back.”",
   "<b>Y○○</b> · 펀다이빙 · 2023년 4월": "<b>Y.</b> · Fun diving · April 2023",
   "<a class=\"btn sub\" href=\"https://maps.app.goo.gl/nLRw4zSD1F7jPdAr5\" rel=\"noopener\">구글 리뷰 전체 보기</a>": "<a class=\"btn sub\" href=\"https://maps.app.goo.gl/nLRw4zSD1F7jPdAr5\" rel=\"noopener\">See all Google reviews</a>",
   "예약과 자주 묻는 질문": "Booking and FAQ",
@@ -1040,7 +1034,6 @@
   "피해 주십시오. 케라마처럼 하루에 여러 번 다이빙한 뒤에는 18시간 이상 지나서 탑승해 주십시오. 귀국일에는 다이빙 일정을 잡지 마십시오.": "Please avoid it. After several dives in a day, as in Kerama, wait at least 18 hours before you fly. Please do not plan any diving on the day you fly home.",
   "보트에 화장실과 샤워가 있습니까?": "Is there a toilet and shower on the boat?",
   "<a href=\"/column-kerama\">케라마 가이드</a>": "<a href=\"/column-kerama\">Kerama guide (Korean)</a>",
-  "구글 평점 5.0 · 후기 436개": "Rated 5.0 on Google · 436 reviews",
   "<b>23°</b><i style=\"height:69px\"></i><span>1월</span>": "<b>23°</b><i style=\"height:69px\"></i><span>Jan</span>",
   "<b>22°</b><i style=\"height:67px\"></i><span>2월</span>": "<b>22°</b><i style=\"height:67px\"></i><span>Feb</span>",
   "<b>22°</b><i style=\"height:67px\"></i><span>3월</span>": "<b>22°</b><i style=\"height:67px\"></i><span>Mar</span>",
@@ -1058,7 +1051,26 @@
   "<a href=\"/column-okinawa-diving-price\">가격 비교</a>": "<a href=\"/column-okinawa-diving-price\">Prices compared</a>",
   "<a href=\"/column-choose-dive-shop\">샵 고르는 법</a>": "<a href=\"/column-choose-dive-shop\">Choosing a shop</a>",
   "오키나와 스쿠버다이빙, 펀다이빙": "Okinawa Scuba Diving and Fun Dives",
-  "<span>비행기</span><b>18시간 뒤</b>": "<span>Flying</span><b>After 18 hours</b>"
+  "<span>비행기</span><b>18시간 뒤</b>": "<span>Flying</span><b>After 18 hours</b>",
+  "구글 지도에 남겨 주신 후기입니다. 문장은 원문에서 줄였습니다.": "Reviews left on Google Maps by our English-speaking guests. Shortened.",
+  "<a class=\"gsum\" href=\"https://maps.app.goo.gl/nLRw4zSD1F7jPdAr5\" rel=\"noopener\"><b>5.0</b> <span class=\"st\" aria-hidden=\"true\">★★★★★</span><span>Google 리뷰 436개</span></a>": "<a class=\"gsum\" href=\"https://maps.app.goo.gl/nLRw4zSD1F7jPdAr5\" rel=\"noopener\"><b>5.0</b> <span class=\"st\" aria-hidden=\"true\">★★★★★</span><span>436 Google reviews</span></a>",
+  "<i aria-hidden=\"true\">덕</i><b>덕○</b> <span>펀다이빙</span>": "<i aria-hidden=\"true\">덕</i><b>덕○</b> <span>Fun diving</span>",
+  "<span class=\"st\" aria-hidden=\"true\">★★★★★</span><span class=\"vh\">5.0</span> 2026년 10월": "<span class=\"st\" aria-hidden=\"true\">★★★★★</span><span class=\"vh\">5.0</span> Oct 2026",
+  "사장님이 정말 꼼꼼하시고 체계적이십니다. 조류에 맞춰 그때그때 최적의 다이빙 코스를 만드셔서 정말 힘들지 않게 다이빙했습니다. 포인트들 특징을 잘 알려주셔서 한 번 한 번 다이빙이 정말 알찼네요.": "The owner is very thorough and organized. He planned the best dive for the current each time, so the dives were never hard. He explained each site well, so every dive was rewarding.",
+  "<i aria-hidden=\"true\">박</i><b>박○○</b> <span>오픈워터</span>": "<i aria-hidden=\"true\">박</i><b>박○○</b> <span>Open Water</span>",
+  "친절하신 강사님 덕분에 오픈워터 과정 무사히 마쳤습니다! 차근차근 전문적으로 알려주셔서 천천히 따라가면서 배우다 보니 완전 즐길 수 있게 됐어요.": "Thanks to a kind instructor, I finished my Open Water course safely. He taught step by step, so I could learn at my own pace and really enjoy it.",
+  "<i aria-hidden=\"true\">Q</i><b>Q○○</b> <span>펀다이빙</span>": "<i aria-hidden=\"true\">Q</i><b>Q○○</b> <span>Fun diving</span>",
+  "<span class=\"st\" aria-hidden=\"true\">★★★★★</span><span class=\"vh\">5.0</span> 2026년 9월": "<span class=\"st\" aria-hidden=\"true\">★★★★★</span><span class=\"vh\">5.0</span> Sep 2026",
+  "운이 너무 좋게 거북이도 만나서 같이 수영하고, 쌤이 사진 영상도 잘 찍어주셔서 너무 뜻깊고 행복한 시간이었습니다.": "We were lucky enough to swim with a turtle, and the instructor took great photos and videos. A truly happy, memorable day.",
+  "<i aria-hidden=\"true\">강</i><b>강○○</b> <span>프리다이빙</span>": "<i aria-hidden=\"true\">강</i><b>강○○</b> <span>Freediving</span>",
+  "<span class=\"st\" aria-hidden=\"true\">★★★★★</span><span class=\"vh\">5.0</span> 2026년 7월": "<span class=\"st\" aria-hidden=\"true\">★★★★★</span><span class=\"vh\">5.0</span> Jul 2026",
+  "플레어다이브를 통해 알게 된 나키진 산호군락! 미야코지마, 이시가키 다 다녀왔는데 오늘 프리다이빙 포인트 순위가 바뀌었습니다.": "The Nakijin coral gardens I found through FLARE DIVE! I have been to Miyakojima and Ishigaki, but today changed my freediving ranking.",
+  "<i aria-hidden=\"true\">D</i><b>D○○</b> <span>펀다이빙</span>": "<i aria-hidden=\"true\">D</i><b>D○○</b> <span>Fun diving</span>",
+  "<span class=\"st\" aria-hidden=\"true\">★★★★★</span><span class=\"vh\">5.0</span> 2023년": "<span class=\"st\" aria-hidden=\"true\">★★★★★</span><span class=\"vh\">5.0</span> 2023",
+  "홈페이지에 있는 헤도 사진 보고 반해서 예약했어요. 대표님 너무 친절하시고 역시 사진 잘 찍어 주시고! 해양생물들도 다양하게 많이 봤어요.": "I booked after falling for the Cape Hedo photos on the website. The owner was very kind and took great photos, and we saw lots of marine life.",
+  "<i aria-hidden=\"true\">Y</i><b>Y○○</b> <span>펀다이빙</span>": "<i aria-hidden=\"true\">Y</i><b>Y○○</b> <span>Fun diving</span>",
+  "<span class=\"st\" aria-hidden=\"true\">★★★★★</span><span class=\"vh\">5.0</span> 2023년 4월": "<span class=\"st\" aria-hidden=\"true\">★★★★★</span><span class=\"vh\">5.0</span> Apr 2023",
+  "대표님이 소규모로 안전하고 즐겁고 배울 것 많은 다이빙을 진행해 주셨어요. 오키나와의 바닷속이 너무 예뻐서 다시 와서 다이빙하고 싶다는 생각이 들었습니다.": "The owner ran safe, fun, small-group dives where I learned a lot. Okinawa's underwater world was so beautiful that I want to come back."
  },
  "code": {
   ";\n  $('c-sum').innerHTML=h;\n  const hotel=$('c-hotel').value.trim();\n  text=['[플레어다이브 예약 문의]',": [
@@ -1857,15 +1869,15 @@
  "post_re": [
   [
    "<span class=\"eb\">REVIEWS</span><h2>Guest Reviews</h2><p>[^<]*</p>",
-   "<span class=\"eb\">REVIEWS</span><h2>Guest Reviews</h2><p>From the 436 reviews (rated 5.0) on Google Maps, a few written in English. Shortened.</p>"
+   "<span class=\"eb\">REVIEWS</span><h2>Guest Reviews</h2><p>Reviews left on Google Maps by our English-speaking guests. Shortened.</p>"
   ],
   [
    "<ul class=\"rvs\">.*?</ul>",
-   "<ul class=\"rvs\"><li class=\"rv\"><p class=\"rv-t\">“We came as a family and spent four days (10 dives) with Flare Dive. … He speaks excellent English and is one of the nicest dive masters I have ever met. He places great emphasis on your safety and well-being, which made us feel comfortable and in good hands throughout our dives.”</p><p class=\"rv-m\"><b>Eliane G.</b> · Fun diving, family · November 2026</p></li><li class=\"rv\"><p class=\"rv-t\">“Yu is the best, he is super knowledgeable about the area and will ensure you have an awesome experience. He is also such a genuinely nice person so it is an absolute pleasure diving with him.”</p><p class=\"rv-m\"><b>Daniel T.</b> · Fun diving · November 2026</p></li><li class=\"rv\"><p class=\"rv-t\">“My divemaster You was absolutely fantastic! … I just finished my Advanced Open Water certification with him and can’t wait to come back to Okinawa and dive with him again!”</p><p class=\"rv-m\"><b>Zach S.</b> · Advanced Open Water · 2025</p></li><li class=\"rv\"><p class=\"rv-t\">“I have been on 130+ dives all over the world and he was able to point out wildlife that I had not seen before. Highly recommend diving with them.”</p><p class=\"rv-m\"><b>Derek S.</b> · Fun diving · 2025</p></li><li class=\"rv\"><p class=\"rv-t\">“He’s passionate, knowledgeable, and friendly. He is also one of the most detail-oriented and patient dive guides I’ve ever had.”</p><p class=\"rv-m\"><b>Elaine L.</b> · Fun diving · 2023</p></li><li class=\"rv\"><p class=\"rv-t\">“He took lots of photos under the water and gave all to me complimentarily as memorial gifts. Definitely I’ll be back when I visit Okinawa again.”</p><p class=\"rv-m\"><b>Koki N.</b> · Fun diving · 2022</p></li></ul>"
+   "<ul class=\"rvs\"><li class=\"rv\"><p class=\"rv-h\"><i aria-hidden=\"true\">E</i><b>Eliane G.</b><span>Fun diving, family</span></p><p class=\"rv-s\"><span class=\"st\" aria-hidden=\"true\">★★★★★</span><span class=\"vh\">5.0</span> November 2026</p><p class=\"rv-t\">We came as a family and spent four days (10 dives) with Flare Dive. … He speaks excellent English and is one of the nicest dive masters I have ever met. He places great emphasis on your safety and well-being, which made us feel comfortable and in good hands throughout our dives.</p></li><li class=\"rv\"><p class=\"rv-h\"><i aria-hidden=\"true\">D</i><b>D T</b><span>Fun diving</span></p><p class=\"rv-s\"><span class=\"st\" aria-hidden=\"true\">★★★★★</span><span class=\"vh\">5.0</span> November 2026</p><p class=\"rv-t\">Yu is the best, he is super knowledgeable about the area and will ensure you have an awesome experience. He is also such a genuinely nice person so it is an absolute pleasure diving with him.</p></li><li class=\"rv\"><p class=\"rv-h\"><i aria-hidden=\"true\">Z</i><b>Zach S.</b><span>Advanced Open Water</span></p><p class=\"rv-s\"><span class=\"st\" aria-hidden=\"true\">★★★★★</span><span class=\"vh\">5.0</span> 2025</p><p class=\"rv-t\">My divemaster You was absolutely fantastic! … I just finished my Advanced Open Water certification with him and can’t wait to come back to Okinawa and dive with him again!</p></li><li class=\"rv\"><p class=\"rv-h\"><i aria-hidden=\"true\">D</i><b>Derek S.</b><span>Fun diving</span></p><p class=\"rv-s\"><span class=\"st\" aria-hidden=\"true\">★★★★★</span><span class=\"vh\">5.0</span> 2025</p><p class=\"rv-t\">I have been on 130+ dives all over the world and he was able to point out wildlife that I had not seen before. Highly recommend diving with them.</p></li><li class=\"rv\"><p class=\"rv-h\"><i aria-hidden=\"true\">E</i><b>Elaine L.</b><span>Fun diving</span></p><p class=\"rv-s\"><span class=\"st\" aria-hidden=\"true\">★★★★★</span><span class=\"vh\">5.0</span> 2023</p><p class=\"rv-t\">He’s passionate, knowledgeable, and friendly. He is also one of the most detail-oriented and patient dive guides I’ve ever had.</p></li><li class=\"rv\"><p class=\"rv-h\"><i aria-hidden=\"true\">K</i><b>Koki N.</b><span>Fun diving</span></p><p class=\"rv-s\"><span class=\"st\" aria-hidden=\"true\">★★★★★</span><span class=\"vh\">5.0</span> 2022</p><p class=\"rv-t\">He took lots of photos under the water and gave all to me complimentarily as memorial gifts. Definitely I’ll be back when I visit Okinawa again.</p></li></ul>"
   ],
   [
    "<ul class=\"rvs fun\">.*?</ul>",
-   "<ul class=\"rvs fun\"><li class=\"rv\"><p class=\"rv-t\">“Yu is the best, he is super knowledgeable about the area and will ensure you have an awesome experience. He is also such a genuinely nice person so it is an absolute pleasure diving with him.”</p><p class=\"rv-m\"><b>Daniel T.</b> · Fun diving · November 2026</p></li><li class=\"rv\"><p class=\"rv-t\">“I have been on 130+ dives all over the world and he was able to point out wildlife that I had not seen before. Highly recommend diving with them.”</p><p class=\"rv-m\"><b>Derek S.</b> · Fun diving · 2025</p></li></ul>"
+   "<ul class=\"rvs fun\"><li class=\"rv\"><p class=\"rv-h\"><i aria-hidden=\"true\">D</i><b>D T</b><span>Fun diving</span></p><p class=\"rv-s\"><span class=\"st\" aria-hidden=\"true\">★★★★★</span><span class=\"vh\">5.0</span> November 2026</p><p class=\"rv-t\">Yu is the best, he is super knowledgeable about the area and will ensure you have an awesome experience. He is also such a genuinely nice person so it is an absolute pleasure diving with him.</p></li><li class=\"rv\"><p class=\"rv-h\"><i aria-hidden=\"true\">D</i><b>Derek S.</b><span>Fun diving</span></p><p class=\"rv-s\"><span class=\"st\" aria-hidden=\"true\">★★★★★</span><span class=\"vh\">5.0</span> 2025</p><p class=\"rv-t\">I have been on 130+ dives all over the world and he was able to point out wildlife that I had not seen before. Highly recommend diving with them.</p></li></ul>"
   ],
   [
    "<li class=\"ko\">.*?</li>",

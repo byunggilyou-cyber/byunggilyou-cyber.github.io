@@ -64,8 +64,9 @@ FUN_FAQ='''<h3>자주 묻는 질문</h3>
 FUN_COLS='''<ul class="colk"><li><a href="column-kerama.html">케라마 가이드</a></li>'''+''.join(f'<li class="ko"><a href="{h}.html">{t}</a></li>' for h,t in [
  ('column-okinawa-dive-points','포인트 비교'),('column-okinawa-diving-season','시즌 고르기'),('column-okinawa-diving-price','가격 비교'),('column-choose-dive-shop','샵 고르는 법')])+'</ul>'
 FUN_REVIEW=f'''<section class="band" id="reviews"><div class="wrap">
-  <div class="head"><h2>손님 후기</h2><p>구글 평점 5.0 · 후기 436개</p></div>
-  <ul class="rvs fun">{''.join(f'<li class="rv"><p class="rv-t">“{t}”</p><p class="rv-m"><b>{n}</b> · {c} · {d}</p></li>' for n,d,c,t in REVIEWS if n in ('덕○','Q○○'))}</ul>
+  <div class="head"><h2>손님 후기</h2><p>{RV_LEAD}</p></div>
+  {GSUM}
+  <ul class="rvs fun">{''.join(rv_card(*x) for x in REVIEWS if x[0] in ('덕○','Q○○'))}</ul>
   <div class="cta-row" style="margin-top:16px"><a class="btn sub" href="{GMAP_REVIEW}" rel="noopener">구글 리뷰 전체 보기</a></div>
 </div></section>'''
 sub('tour-fun.html','오키나와 펀다이빙 · 케라마 스쿠버다이빙 25,000엔 - 플레어다이브','오키나와 케라마 제도 보트 펀다이빙 3회 25,000엔. 오픈워터 이상, 2명 기준, 나하 국제거리 주변 숙소 픽업·드롭 포함. 만자·에몬즈·헤도 등 본섬 지역 안내.',
