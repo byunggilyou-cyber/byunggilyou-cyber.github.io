@@ -93,7 +93,9 @@ const hOpt=v=>pickOpt(100,220,166,v,x=>{const t=Math.round(x/2.54);return `${x}c
 const wOpt=v=>pickOpt(20,200,62,v,x=>`${x}kg · ${Math.round(x*2.20462)}lb`);
 // Shop boot chart: keep in sync with BOOT_US in booking-apps-script/Code.gs
 const BOOT=[[6,24.2],[7,25.1],[8,25.9],[9,26.8],[10,27.6],[11,28.4],[12,29.3],[13,30.1]];
-const sOpt=v=>`<option value="">${SEL}</option>`+BOOT.map(([u,c])=>{const s=`US ${u} · EU ${u+33}`;return `<option value="${s}"${v===s?' selected':''}>${c}cm · ${s} · UK ${u-1}</option>`;}).join('')+`<option value="other"${v==='other'?' selected':''}>${OTH}</option>`;
+// Small boots the shop stocks by cm only; US/EU/UK from the Scubapro boot chart (24cm shows EU only: US 6 is the 24.2cm boot)
+const SMALL=[['22cm','US 4 · EU 34~35 · UK 3'],['23cm','US 5 · EU 36 · UK 4'],['24cm','EU 37~38']];
+const sOpt=v=>`<option value="">${SEL}</option>`+SMALL.map(([s,t])=>`<option value="${s}"${v===s?' selected':''}>${s} · ${t}</option>`).join('')+BOOT.map(([u,c])=>{const s=`US ${u} · EU ${u+33}`;return `<option value="${s}"${v===s?' selected':''}>${c}cm · ${s} · UK ${u-1}</option>`;}).join('')+`<option value="other"${v==='other'?' selected':''}>${OTH}</option>`;
 const pick=(n,v)=>{const el=document.querySelector(`input[name="${n}"][value="${v}"]`);if(el)el.checked=true;};
 pick('course',q.get('course')||'kerama');
 if(/^\\d{4}-\\d{2}-\\d{2}$/.test(q.get('date')||''))$('bf-date').value=q.get('date');
