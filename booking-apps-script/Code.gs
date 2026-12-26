@@ -1340,9 +1340,9 @@ function needDoctor_(p) { return !!p.doc60 || (p.med || []).some(function (k) { 
 function docWhy_(p) { var m = (p.med || []).filter(function (k) { return k !== 'none'; }).map(function (k) { return MED[k]; }); if (p.doc60) m.unshift('PADI 강습 만 60세 이상' + (p.birth ? '' : ', 만 65세 이하인지 확인')); return m.join(', '); }
 function medText_(p) { return p.name + ': ' + (AGE[p.age] || '') + ' / ' + (needDoctor_(p) ? '소견서 필요 - ' + docWhy_(p) : '해당 없음'); }
 function personText_(p) { return [p.name, p.sex === 'm' ? '남' : p.sex === 'f' ? '여' : '', AGE[p.age] || (p.age60 ? '만 60세 이상' : ''), ORG[p.org] || '', LV[p.level] || '', LOGS[p.logs] || '', LAST[p.last] || '', p.lastPlace ? '마지막 장소 ' + p.lastPlace : '', p.birth ? '생년월일 ' + p.birth : '', p.email || ''].filter(String).join(' / '); }
-// 신발 사이즈: 손님이 적은 그대로 두고, 뒤에 cm를 붙입니다. 예: US 8 (25.9cm)
-// 표는 샵 부츠(DIVESTAR) 사이즈표(뒤꿈치~발끝 cm). 표로 정할 수 없는 값은 짐작하지 않고 'cm 확인 필요'로 남깁니다.
-var BOOT_US = { 6: 24.2, 7: 25.1, 8: 25.9, 9: 26.8, 10: 27.6, 11: 28.4, 12: 29.3, 13: 30.1 };
+// 신발 사이즈: 손님이 적은 그대로 두고, 뒤에 cm를 붙입니다. 예: US 8 (26cm)
+// 표는 샵 부츠(DIVESTAR) 사이즈표를 0.5cm 단위 근사치로 적은 값(12/27 유님). 표로 정할 수 없는 값은 짐작하지 않고 'cm 확인 필요'로 남깁니다.
+var BOOT_US = { 6: 24.5, 7: 25, 8: 26, 9: 27, 10: 27.5, 11: 28.5, 12: 29.5, 13: 30 };
 function shoeRaw_(s) { return String(s == null ? '' : s).normalize('NFKC').replace(/[<>\s]+/g, ' ').trim().slice(0, 30); }
 // 반환: unit(mm·cm·us·eu·etc, 숫자뿐이라 단위를 모르면 '?'), cm(확정된 값만), why(cm를 못 정한 이유), out(준비된 부츠 범위 밖)
 function shoe_(p) {
@@ -1358,7 +1358,7 @@ function shoe_(p) {
   var named = Object.keys(has).filter(function (k) { return has[k]; });
   if (named.length > 1) return no('etc', '단위가 여러 개');
   var unit = named[0] || (x >= 150 && x <= 350 ? 'mm' : x >= 20 && x <= 32 ? 'cm' : x >= 34 && x <= 50 ? 'eu' : '?');
-  var len = function (cm) { return cm >= 15 && cm <= 35 ? { unit: unit, cm: cm, why: '', out: cm < 22 || cm > 30.1 } : no(unit, '숫자와 단위가 맞지 않음'); };
+  var len = function (cm) { return cm >= 15 && cm <= 35 ? { unit: unit, cm: cm, why: '', out: cm < 22 || cm > 30 } : no(unit, '숫자와 단위가 맞지 않음'); };
   if (unit === 'mm') return len(x / 10);
   if (unit === 'cm') return len(x);
   if (unit === '?') return no('?', '단위 없음');
