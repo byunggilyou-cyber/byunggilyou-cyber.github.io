@@ -72,7 +72,7 @@ hc=ptop('다이버 건강 체크리스트','다이빙은 건강한 몸과 마음
     <p class="note" style="margin-top:8px">의사에게 보여 드릴 때는 영문판이나 일본어판이 편할 수 있습니다. 같은 양식입니다: <a href="img/padi-diver-medical-en.pdf" target="_blank" rel="noopener" style="color:var(--teal-d)">영문판 (English)</a> · <a href="img/padi-diver-medical-ja.pdf" target="_blank" rel="noopener" style="color:var(--teal-d)">일본어판 (日本語)</a></p></div>
   <div class="card" id="emergency" style="margin-top:24px"><h2>다이빙 중 비상 대비</h2>
     <p>케라마 다이빙 보트에는 응급 산소가 실려 있습니다. 감압증이 의심되면 재압 치료가 가능한 남부도쿠슈카이 병원(南部徳洲会病院, 야에세초) 등으로 바로 연계합니다.</p>
-    <p style="margin-top:10px">투어 요금에는 손님 개인의 다이빙 보험이 포함되어 있지 않습니다. 만에 하나 있을 수 있는 사고에 대비해 개인 다이빙 보험(DAN 등) 가입을 강력히 권장합니다.</p></div>
+    <p style="margin-top:10px">플레어다이브는 PADI 재팬의 강사 배상책임보험, 샵 배상책임보험, 참가자 상해보험에 가입되어 있으나, 보상 조건과 한도가 정해져 있어 모든 치료비를 보장하지 않습니다. 만에 하나 있을 수 있는 사고에 대비해 개인 다이빙 보험(DAN 등) 가입을 강력히 권장합니다.</p></div>
   <p class="note">건강 상태를 알리지 않아 참가가 중지되면 위약금이 발생합니다. <a href="refund.html" style="color:var(--teal-d)">환불 정책</a>을 함께 확인해 주십시오.</p>
   {tail()}
 </div></section>'''
