@@ -509,7 +509,7 @@
   // 예약 시트 한 줄: 항목을 눌러 바로 고칩니다. 저장하면 예약 시트와 캘린더 일정이 함께 바뀝니다.
   const RO = [['코스', '코스'], ['예약금', '예약금'], ['결제 링크', '결제 링크'], ['결제 시각', '결제 시각'], ['확인 사유', '확인 사유'], ['추가 입력 필요', '아직 비어 있음'], ['알게 된 경로', '알게 된 경로'], ['접수 경로', '접수 경로'], ['접수 시각', '접수 시각']];
   const EDITABLE = [['시작일', 'date'], ['일수', 'number'], ['대표자', 'text'], ['전화', 'tel'], ['이메일', 'email'], ['숙소', 'text'], ['요청 사항', 'area']];
-  const EDIT_ERR = { bad_name: '이름은 비워 둘 수 없습니다.', bad_email: '이메일 형식을 확인해 주십시오.', bad_date: '날짜를 확인해 주십시오.', bad_people: '참가자는 한 명 이상이어야 합니다.', not_found: '시트에서 이 예약을 찾지 못했습니다.' };
+  const EDIT_ERR = { bad_name: '이름은 비워 둘 수 없습니다.', bad_email: '이메일 형식을 확인해 주십시오.', bad_date: '날짜를 확인해 주십시오.', bad_birth: '생년월일을 숫자 8자리로 적어 주십시오. 예: 19900521', bad_people: '참가자는 한 명 이상이어야 합니다.', not_found: '시트에서 이 예약을 찾지 못했습니다.' };
   function shown(k, v) {
     if (v === '' || v == null) return '';
     if (k === '예약금') return money(v);
@@ -581,6 +581,8 @@
       const lines = [];
       const who = [L('sex', pp.sex), L('age', pp.age) || (pp.age60 ? '만 60세 이상' : '')].filter(Boolean).join(', ');
       if (who) lines.push(['성별·나이', who]);
+      if (pp.birth) lines.push(['생년월일', pp.birth]);
+      if (pp.email) lines.push(['이메일', pp.email]);
       const lic = [L('org', pp.org), L('level', pp.level)].filter(Boolean).join(' ');
       if (lic) lines.push(['자격', lic]);
       const dv = [L('logs', pp.logs) && '횟수 ' + L('logs', pp.logs), L('last', pp.last) && '마지막 ' + L('last', pp.last), pp.lastPlace && '장소 ' + pp.lastPlace].filter(Boolean).join(' · ');
@@ -630,6 +632,9 @@
         const name = input(pp.name, '이름');
         const sex = sel(o.sex, pp.sex), age = sel(o.age, pp.age), org = sel(o.org, pp.org), level = sel(o.level, pp.level);
         const logs = sel(o.logs, pp.logs), last = sel(o.last, pp.last), place = input(pp.lastPlace, '예: 케라마');
+        const birth = input(pp.birth, '예: 19900521'), mail = input(pp.email, '참가자 이메일', 'email');
+        const birthF = field('생년월일 (PADI 강습, 저장하면 나이대 자동 계산)', birth), mailF = field('이메일 (PADI 강습)', mail);
+        birthF.hidden = mailF.hidden = !(o.padi || pp.birth || pp.email);
         const rent = sel(o.rent, pp.rent);
         const gear = checks(o.gear, pp.gear || []);
         const hh = input(pp.h, 'cm', 'number'), ww = input(pp.w, 'kg', 'number'), ss = input(pp.s, 'mm', 'number');
@@ -646,10 +651,11 @@
           const list = people.map((x, k) => ({ ...x, from: k })).filter((_, k) => k !== i);
           if (!(await save({ people: list }))) del.disabled = false;
         });
-        card.append(t, field('이름', name), field('성별', sex), field('나이', age), field('자격 단체', org), field('자격', level), field('다이빙 횟수', logs), field('마지막 다이빙', last), field('마지막 장소', place),
+        card.append(t, field('이름', name), field('성별', sex), field('나이', age), birthF, mailF, field('자격 단체', org), field('자격', level), field('다이빙 횟수', logs), field('마지막 다이빙', last), field('마지막 장소', place),
           field('렌탈', rent), gearF, sizeF, field('건강 사전확인', med),
           editBtns((done) => {
             const np = { name: name.value, sex: sex.value, age: age.value, org: org.value, level: level.value, logs: logs.value, last: last.value, lastPlace: place.value,
+              ...(birthF.hidden ? {} : { birth: birth.value.trim(), email: mail.value.trim() }),
               rent: rent.value, gear: gear.values(), h: hh.value, w: ww.value, s: ss.value, med: med.values() };
             const list = people.map((x, k) => (k === i ? { ...np, from: k } : { ...x, from: k }));
             if (i >= people.length) list.push({ ...np, from: -1 });
@@ -737,7 +743,7 @@
       if (st === '확정') box.append(mailBox(b));
       for (const [k, type] of EDITABLE) box.append(fieldRow(k, type, b));
       const people = (j.edit && j.edit.people) || [];
-      const o = j.opts || {};
+      const o = { ...(j.opts || {}), padi: /^PADI/.test(String(b['코스'] || '')) };
       const ph = document.createElement('h4'); ph.textContent = '참가자 ' + people.length + '명';
       box.append(ph);
       people.forEach((_, i) => box.append(personCard(i, people, o)));
