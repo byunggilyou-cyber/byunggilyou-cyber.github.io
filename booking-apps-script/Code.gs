@@ -308,10 +308,9 @@ function sendBankInfo_(r) {
   return '';
 }
 // 스퀘어 결제 화면의 상품명. 손님 언어와 관계없이 항상 영문입니다(유님 12/27). 대표자 이름은 payment_note에만 남기고, 예약번호는 상품명에도 둡니다.
-// 예) Booking deposit - Kerama Islands fun diving, 2 people (FD-261227-ABCD)
+// 펀다이빙은 당일 다른 지역으로 갈 수도 있어 지역 이름을 넣지 않습니다. 예) Booking deposit - Fun diving, 2 people (FD-261227-ABCD)
 function payName_(v) {
-  var cn = v['코스'], n = +v['인원'], en = courseL_(cn, 'en');
-  if (en === cn) en = 'Okinawa diving tour';   // 목록에 없는 코스 이름
+  var cn = v['코스'], n = +v['인원'], c = courseOf_(cn), en = !c ? 'Okinawa diving tour' : c.word === '펀' ? 'Fun diving' : courseL_(cn, 'en');
   return (padi_(cn) ? 'PADI eLearning materials fee' : 'Booking deposit') + ' - ' + en + ', ' + n + (n > 1 ? ' people' : ' person') + ' (' + v['예약번호'] + ')';
 }
 function sendPayLink_(r) {
