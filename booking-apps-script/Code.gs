@@ -5,7 +5,7 @@
  *  1) 홈페이지 예약 양식(/booking-form)에서 온 예약을 '예약 목록' 시트에 한 줄로 저장합니다.
  *     AI 상담에서 시작한 예약도 같은 양식으로 제출되므로 같은 시트에 쌓입니다(접수 경로 칸으로 구분).
  *  2) 예약 캘린더에 가예약 일정 "(가)이름+인원+코스"를 만듭니다. (공석 달력이 바로 반영)
- *  3) 점검을 통과하면 예약금 Square 결제 링크(예약번호·한글 이름 포함)를 만들어 손님에게 메일로 보냅니다.
+ *  3) 점검을 통과하면 예약금 Square 결제 링크(상품명은 영문, 예약번호 포함)를 만들어 손님에게 메일로 보냅니다.
  *     확인이 필요한 예약은 유님께 사유와 [승인] 버튼이 담긴 메일을 보내고, 승인하면 그때 링크를 보냅니다.
  *  4) 10분마다 Square에서 결제 여부를 확인해, 결제되면 확정 메일(준비물·코스 안내)을 보내고
  *     캘린더 제목의 "(가)"를 뗍니다. 24시간 안에 결제가 없으면 가예약을 정리하고 손님께 알립니다.
@@ -307,12 +307,19 @@ function sendBankInfo_(r) {
       '<p><a href="' + actUrl_() + '?a=paid&id=' + v['예약번호'] + '&t=' + sign_('paid:' + v['예약번호']) + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">입금 확인, 예약 확정하기</a></p>') });
   return '';
 }
+// 스퀘어 결제 화면의 상품명. 손님 언어와 관계없이 항상 영문입니다(유님 12/27). 대표자 이름은 payment_note에만 남기고, 예약번호는 상품명에도 둡니다.
+// 예) Booking deposit - Kerama Islands fun diving, 2 people (FD-261227-ABCD)
+function payName_(v) {
+  var cn = v['코스'], n = +v['인원'], en = courseL_(cn, 'en');
+  if (en === cn) en = 'Okinawa diving tour';   // 목록에 없는 코스 이름
+  return (padi_(cn) ? 'PADI eLearning materials fee' : 'Booking deposit') + ' - ' + en + ', ' + n + (n > 1 ? ' people' : ' person') + ' (' + v['예약번호'] + ')';
+}
 function sendPayLink_(r) {
   var v = r.v, n = +v['인원'], amount = CFG.DEPOSIT * n, lang = langOf_(v), cn = v['코스'], dw = depWord_(cn, lang);
   if (bank_(n, lang, cn)) return sendBankInfo_(r);
   var res = square_('post', '/online-checkout/payment-links', {
     idempotency_key: v['예약번호'] + '-' + Date.now(),
-    quick_pay: { name: (padi_(cn) ? L_(lang, { ko: 'PADI 교재 대금 ', en: 'PADI eLearning fee ', ja: 'PADI教材費 ' }) : L_(lang, { ko: '예약금 ', en: 'Deposit ', ja: '予約金 ' })) + v['예약번호'] + ' ' + v['대표자'] + ' (' + n + '명)', price_money: { amount: amount, currency: 'JPY' }, location_id: CFG.SQUARE_LOCATION },
+    quick_pay: { name: payName_(v), price_money: { amount: amount, currency: 'JPY' }, location_id: CFG.SQUARE_LOCATION },
     payment_note: v['예약번호'] + ' ' + v['대표자'] + ' ' + v['코스'] + ' ' + fmt_(v['시작일']),
     pre_populated_data: { buyer_email: v['이메일'] }
   });
