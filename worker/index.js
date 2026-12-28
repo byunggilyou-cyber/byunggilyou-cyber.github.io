@@ -4,6 +4,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { KNOWLEDGE } from './knowledge.js';
 import * as SF from './site-files.js';
+import { pickLang } from './lang.js';
 
 const MODEL = 'claude-haiku-5-5';
 // 공석 자료: 샵 구글 계정의 Apps Script 웹 앱(공석 자동 계산)이 날짜·상태만 돌려줍니다.
@@ -631,6 +632,9 @@ const SECURITY = {
 };
 const PAGE_PATHS = new Set(['/about', '/tour', '/tour-fun', '/tour-padi', '/tour-free', '/tour-team', '/price', '/booking', '/refund', '/health', '/faq', '/column', '/column-kerama', '/legal', '/waiver-form', '/booking-form']);
 
+// 영어·일본어판이 있는 주소 (칼럼은 한국어만 있음)
+const TRANSLATED = new Set([...PAGE_PATHS].filter((x) => !x.startsWith('/column')));
+
 const isPage = (x) => PAGE_PATHS.has(x) || /^\/column-[a-z0-9-]+$/.test(x);  // 칼럼은 매일 늘어나므로 이름 규칙으로 인정
 
 function go(to, status = 301) {
@@ -701,6 +705,12 @@ export default {
     if (url.pathname === '/robots.txt' && SF.LIVE) return text(SF.ROBOTS, 'text/plain');
     const moved = route(url);
     if (moved) return moved;
+    const lang = pickLang(request, url, TRANSLATED);
+    if (lang.to) {
+      const r = go(lang.to, 302);
+      r.headers.set('vary', 'Accept-Language, Cookie');
+      return r;
+    }
     if (!env.ASSETS) return new Response('Not found', { status: 404 });
     let res = await env.ASSETS.fetch(request);
     // 영어·일본어 주소에서 없는 페이지면 그 언어의 404 페이지
@@ -711,6 +721,8 @@ export default {
     }
     const out = new Response(res.body, res);
     for (const [k, v] of Object.entries(SECURITY)) out.headers.set(k, v);
+    if (lang.vary) out.headers.append('vary', 'Accept-Language, Cookie');
+    if (lang.cookie) out.headers.append('set-cookie', lang.cookie);
     // 예약 관리 앱은 검색에 나오지 않게 하고, 항상 새 파일을 받습니다.
     if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
       out.headers.set('x-robots-tag', 'noindex, nofollow');
