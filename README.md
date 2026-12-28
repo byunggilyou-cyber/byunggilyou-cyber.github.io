@@ -37,6 +37,7 @@
 - 주소는 `.html` 없이 씁니다(`/about`, `/tour-fun`). `about.html`처럼 들어오면 정식 주소로 301 이동합니다.
 - `/sitemap.xml`, `/rss.xml`, `/llms.txt`는 `worker/site-files.js`(자동 생성)를 Workers가 바로 돌려줍니다.
 - 옛 flaredive.com 주소(WordPress·Shopify)는 `worker/index.js`가 새 주소로 301 이동시킵니다.
+- 기기 언어 자동 전환: 한국어 주소로 처음 들어온 손님을 `worker/lang.js`가 기기 언어에 맞는 `/en/`, `/ja/` 페이지로 보냅니다(302). 언어 메뉴에서 고른 언어는 쿠키 `fd_lang`에 기억하며, 검색 로봇은 보내지 않습니다.
 
 ## flaredive.com 정식 이전하는 날
 
