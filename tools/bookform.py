@@ -18,15 +18,21 @@ bf_css='''<style>
 .pp-card{border:1px dashed #cfd8dc;border-radius:10px;padding:12px 14px;margin:10px 0}.pp-card h4{margin:0 0 4px;font-size:15px;color:var(--navy)}
 .bf .msg{font-size:14px;margin:6px 0 4px;padding:8px 12px;border-radius:8px}.bf .msg.ok{background:#e9f7ef;color:#1e6b3a}.bf .msg.warn{background:#fff6e0;color:#7a5200}.bf .msg.bad{background:#fdecea;color:#8e2b20}
 .bf .sum{position:sticky;bottom:0;background:#fff;border-top:2px solid var(--navy);padding:12px 4px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;z-index:5}
-@media(max-width:760px){.bf .sum{bottom:calc(66px + env(safe-area-inset-bottom))}}
 .bf .sum b{display:block;font-size:20px;color:var(--navy)}.bf .sum small{display:block;color:#666;font-size:13px}
 .bf button.go{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:10px;padding:14px 24px;background:var(--navy);color:#fff;cursor:pointer}.bf button.go[disabled]{opacity:.5;cursor:wait}
 .bf .medbox{background:#f7fafb;border-radius:8px;padding:8px 10px;margin:4px 0}.bf .medbox .chips span{font-size:13.5px;padding:6px 11px;border-radius:8px}.chips input[type=checkbox]:checked+span{background:var(--teal-d,#2a8f9a);border-color:var(--teal-d,#2a8f9a);color:#fff}
 .bf .hint{font-size:13.5px;color:#666;margin:2px 0 6px}
 .bf-done{border:2px solid var(--teal);border-radius:12px;padding:20px;background:#f1fbfc}.bf-done .id{font-size:24px;font-weight:700;color:var(--navy);letter-spacing:.5px}
 @media(max-width:560px){.bf .row3{grid-template-columns:1fr 1fr}.bf .row3 .shoe{grid-column:1/-1}.bf .row3 select{padding-left:6px;padding-right:2px}.bf .row2{grid-template-columns:1fr}}
+/* 양식을 적는 동안에는 떠 있는 상담 버튼을 숨김. 문의는 아래 '직접 문의하기' 상자 */
+.mbar,.fc-launch{display:none!important}
+.nx{list-style:none;counter-reset:n;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 28px;font-size:16px;color:#333}
+.nx li{counter-increment:n;display:flex;align-items:center;gap:8px;margin:0}
+.nx li::before{content:counter(n);width:22px;height:22px;border-radius:50%;background:#54C4D0;color:var(--navy);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}
+@media(max-width:760px){body{padding-bottom:0}.nx{flex-direction:column}
+.bf .sum{flex-wrap:nowrap;padding:10px 4px calc(10px + env(safe-area-inset-bottom))}.bf .sum #bf-brk,.bf .sum #bf-sumt{display:none}.bf .sum>div{flex:1 1 auto}.bf .sum b{font-size:18px}.bf .sum small{font-size:12px}.bf button.go{padding:12px 16px;white-space:nowrap;flex:none}}
 </style>'''
-bf_body=f'''<div class="pt"><div class="wrap"><h1>예약 양식</h1><p>대부분 고르기만 하시면 됩니다. 3분 정도 걸립니다. AI 상담 창에서 대화로 예약하셔도 됩니다. 제출하면 예약번호가 바로 나오고, 확인이 끝나면 예약금(1인 ¥20,000) 결제 링크가 메일로 갑니다.</p></div></div>
+bf_body=f'''<div class="pt"><div class="wrap"><h1>예약 양식</h1><ol class="nx"><li>제출하면 예약번호가 바로 나옵니다.</li><li>확인 후 결제 안내를 메일로 보냅니다.</li><li>24시간 안에 결제하면 예약이 확정됩니다.</li></ol></div></div>
 <section class="band" style="padding-top:8px"><div class="wrap bf">
 <form id="bf" novalidate>
 <fieldset><legend>1. 대표자</legend>

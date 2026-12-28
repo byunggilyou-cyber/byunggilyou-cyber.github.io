@@ -373,10 +373,13 @@ details p a{color:var(--teal-d);font-weight:500}
 @media(max-width:900px){.kstr{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.kstr{grid-template-columns:minmax(0,1fr)}}
 /* 언어 바꾸기, WhatsApp·LINE 버튼 (영어·일본어 페이지) */
-.lsw{display:flex;gap:2px;font-size:13px;margin-left:8px;flex:none}
-.lsw a{padding:4px 7px;border-radius:6px;color:var(--mute);text-decoration:none;min-height:0}
-.lsw a[aria-current]{color:var(--navy);font-weight:700;background:var(--pane)}
-@media(max-width:760px){.lsw{order:-1;width:100%;justify-content:flex-end;margin:0}}
+.lsw{display:flex;align-items:center;font-size:14px;margin-left:8px;flex:none;border:1.5px solid var(--navy);border-radius:999px;padding:2px 3px 2px 10px;background:#fff}
+.lsw::before{content:"";width:17px;height:17px;margin-right:5px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231c244b' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19'/%3E%3C/svg%3E") center/contain no-repeat}
+.lsw a{padding:5px 11px;border-radius:999px;color:var(--navy);font-weight:600;text-decoration:none;min-height:0;white-space:nowrap}
+.lsw a[aria-current]{color:#fff;background:var(--navy)}
+@media(max-width:760px){.lsw{order:-1;margin:0 0 0 auto}}
+@media(min-width:761px) and (max-width:1250px){.logo small{display:none}.lsw a{padding:5px 8px}}
+@media(min-width:761px) and (max-width:1060px){.hd{flex-wrap:wrap;gap:4px 12px}.hd nav{order:3;width:100%;margin:0 -8px}.lsw{margin-left:auto}}
 .btn.kakao.wa,.cbtn.k.wa{background:#25D366;border-color:#25D366;color:#fff}.btn.kakao.wa:hover{background:#1ebe5a}
 .btn.kakao.ln,.cbtn.k.ln{background:#06C755;border-color:#06C755;color:#fff}.btn.kakao.ln:hover{background:#05b04b}
 @media(max-width:760px){
