@@ -156,7 +156,7 @@
         var s = ALL ? merged(byDate[sel]) : byDate[sel][P.key];
         var msg = ALL ? '<p><b>' + fmtDate(sel) + '</b><br>' + mergedText(byDate[sel]) + '</p>'
           : '<p><b>' + fmtDate(sel) + ' · ' + P.name + '</b><br><span class="s s-' + (s === 'one' ? 'open' : s) + '">' + (P.text[s] || SHORT[s]) + '</span></p>';
-        if (s !== 'closed' && opt.book && BOOK[product]) msg += '<a class="btn av-book" href="booking-form.html?course=' + BOOK[product] + '&date=' + sel + '">' + (+sel.slice(5, 7)) + '월 ' + (+sel.slice(8)) + '일로 예약 양식 작성</a>' + (s === 'ask' ? kakao('카톡으로 먼저 문의') : '');
+        if (s !== 'closed' && opt.book && BOOK[product]) msg += '<a class="btn av-book" href="booking-form.html?course=' + BOOK[product] + '&date=' + sel + '">' + 'Book for ' + fmtDate(sel) + '</a>' + (s === 'ask' ? kakao('Ask on WhatsApp first') : '');
         else if (s !== 'closed') msg += kakao(s === 'ask' ? 'Ask on WhatsApp' : 'Book on WhatsApp');
         else msg += '<p class="av-alt">Please choose another date or talk to us on WhatsApp.</p>';
         detail.innerHTML = msg;

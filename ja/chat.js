@@ -104,7 +104,7 @@
     d.setAttribute('data-ym', av.ym); if (av.date) d.setAttribute('data-sel', av.date);
     log.appendChild(d);
     needAvail().then(function () { d.setAttribute('data-src', '/api/avail'); window.FDAvail.mount(d); })
-      .catch(function () { d.innerHTML = '<a href="/booking#avail">공석 달력 보기</a>'; });
+      .catch(function () { d.innerHTML = '<a href="/ja/booking#avail">空き状況カレンダーを見る</a>'; });
   }
   function chips() {
     var wrap = document.createElement('div');

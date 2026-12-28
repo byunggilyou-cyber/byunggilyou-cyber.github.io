@@ -22,6 +22,7 @@
     var a = e.target.closest && e.target.closest('a');
     if (a) {
       var h = a.getAttribute('href') || '';
+      if (a.closest('.lsw')) return; // 언어 바꾸기는 예약 양식 열기로 세지 않음
       if (h.indexOf('pf.kakao.com') >= 0) send('click_kakao_inquiry', { position: where(a) });
       else if (a.classList.contains('hbk')) send('click_hotel_affiliate', { partner: a.getAttribute('data-p') || '', hotel: (a.closest('li') && a.closest('li').firstChild.textContent) || '' });
       else if (h.indexOf('line.me') >= 0) send('click_line_inquiry', { position: where(a) });
@@ -41,4 +42,22 @@
   document.addEventListener('change', function (e) {
     if (!calcUsed && e.target.closest && e.target.closest('#calc, .calc')) { calcUsed = true; send('use_calculator'); }
   }, true);
+  // 예약 양식: 어느 단계까지 적었는지 단계마다 한 번씩만. 적은 내용은 보내지 않습니다.
+  var bf = document.getElementById('bf');
+  if (bf) {
+    var STEPS = ['form_1_contact', 'form_2_tour', 'form_3_people', 'form_4_hotel', 'form_5_agree'], done = {};
+    var once = function (name) { if (!done[name]) { done[name] = 1; send(name); } };
+    var sets = [].slice.call(bf.querySelectorAll('fieldset'));
+    var step = function (e) {
+      var name = STEPS[sets.indexOf(e.target.closest('fieldset'))];
+      if (name) once(name);
+    };
+    bf.addEventListener('input', step);
+    bf.addEventListener('change', step);
+    // 접수 버튼을 눌렀지만 빠진 항목이 있어 멈춘 경우 (양식의 점검이 끝난 뒤 확인)
+    document.addEventListener('submit', function (e) {
+      var err = document.getElementById('bf-err');
+      if (e.target === bf && err && !err.hidden) once('form_blocked');
+    });
+  }
 })();
