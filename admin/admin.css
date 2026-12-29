@@ -171,3 +171,4 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sqpay span { font-size: 12.5px; color: #666; }
 .sqpay.same { border-color: #54C4D0; background: #f0fbfc; }
 .sqpay.on { border-color: #1d7a3d; background: #eef8f1; }
+.when { margin: -4px 0 8px; color: #555; font-size: 14px; }

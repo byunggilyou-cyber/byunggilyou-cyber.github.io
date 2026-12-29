@@ -664,7 +664,27 @@ var GUEST_SHEET = '손님';
 var GUEST_COLS = ['손님 ID', '이름', '영문 이름', '연락처', '이메일', '연락 메신저', '메신저 아이디', '국적·언어', '레벨·자격', '첫 방문', '메모', '사진 폴더', '만든 시각'];
 var PAY_WAYS = ['Square', '현금', '계좌 이체(엔)', '한국 계좌(원)', '기타', '없음'];
 var LICENSE_WAYS = ['미확인', '메일로 받음', '카카오톡으로 받음', '현장에서 확인 예정', '현장에서 확인함', '해당 없음(오픈워터)'];
-var MESSENGERS = ['카카오톡', '이메일', '왓츠앱', '인스타그램 DM', '라인', '전화', '기타'];
+var MESSENGERS = ['공식 카톡', '개인 카톡', '이메일', '왓츠앱', '인스타그램 DM', '라인', '전화', '기타'];   // 유님 12/29: 공식·개인 카톡 구분
+var OLD_MESSENGERS = ['카카오톡'];   // 예전에 저장한 값도 그대로 받습니다.
+// 캘린더 일정에 적는 연락 줄: "연락: 공식 카톡 · 아이디". 구글 캘린더에서 직접 적어도 앱이 읽습니다.
+var CONTACT_RE = /^연락: *(.*)$/m;
+function contactLine_(m, id) { return m ? '연락: ' + m + (id ? ' · ' + id : '') : ''; }
+function contactParse_(t) {
+  var x = String(t || '').match(CONTACT_RE); if (!x || !x[1].trim()) return null;
+  var parts = x[1].split(/\s*[·|]\s*/), w = parts[0].trim(), id = parts.slice(1).join(' · ').trim();
+  var k = w.replace(/\s/g, '').toLowerCase(), m = '';
+  if (MESSENGERS.indexOf(w) >= 0 || OLD_MESSENGERS.indexOf(w) >= 0) m = w;
+  else if (/개인/.test(k) && /카톡|카카오/.test(k)) m = '개인 카톡';
+  else if (/카톡|카카오|kakao/.test(k)) m = '공식 카톡';
+  else if (/왓츠|whatsapp/.test(k)) m = '왓츠앱';
+  else if (/인스타|insta|dm/.test(k)) m = '인스타그램 DM';
+  else if (/메일|mail/.test(k)) m = '이메일';
+  else if (/라인|line/.test(k)) m = '라인';
+  else if (/전화|tel|phone/.test(k)) m = '전화';
+  else { m = '기타'; id = x[1].trim(); }
+  return { m: m, id: id.slice(0, 200) };
+}
+function whenText_(d) { var t = d instanceof Date ? d : new Date(d); return isNaN(t) ? String(d || '') : Utilities.formatDate(t, CFG.TZ, 'yyyy-MM-dd HH:mm'); }
 
 function admin_(req) {
   if (req.op === 'calendars') {
@@ -682,8 +702,11 @@ function admin_(req) {
       var t = textOf_(x.desc), bid = ((x.title + '\n' + t).match(/FD-\d{6}-[A-Z0-9]{4}/) || [])[0] || '';
       x.bid = bid;
       x.desc = bid && (t.indexOf(MEMO_LINE) >= 0 || /^예약번호 FD-/.test(t)) ? memoOf_(t) : t;
-      x.desc = x.desc.replace(/^잔금 받음: .*(\n|$)/mg, '').replace(/^\s+|\s+$/g, '').slice(0, 4000);
+      var ct = contactParse_(x.desc);
+      x.desc = x.desc.replace(/^잔금 받음: .*(\n|$)/mg, '').replace(/^연락: .*(\n|$)/mg, '').replace(/^\s+|\s+$/g, '').slice(0, 4000);
       x.note = notes[x.id] ? notes[x.id].v : null;
+      // 구글 캘린더에서 직접 적은 연락 줄은 앱의 '연락 방식'에 미리 채웁니다(앱에서 저장하면 기록됨).
+      if (ct && !(x.note && x.note['연락 메신저'])) { var nn = {}; if (x.note) for (var kk in x.note) nn[kk] = x.note[kk]; nn['연락 메신저'] = ct.m; nn['메신저 아이디'] = ct.id; x.note = nn; }
       list.push(x);
     });
     return { ok: true, events: list };
@@ -921,7 +944,7 @@ function noteSave_(n) {
   if (!eid) return { ok: false, error: 'bad_request' };
   var clip = function (x, m) { return String(x == null ? '' : x).slice(0, m); };
   var way = PAY_WAYS.indexOf(n.payWay) >= 0 ? n.payWay : '';
-  var msg = MESSENGERS.indexOf(n.messenger) >= 0 ? n.messenger : '';
+  var msg = MESSENGERS.indexOf(n.messenger) >= 0 || OLD_MESSENGERS.indexOf(n.messenger) >= 0 ? n.messenger : '';
   var lic = LICENSE_WAYS.indexOf(n.license) >= 0 ? n.license : '';
   var balWay = BAL_WAYS.indexOf(n.balWay) >= 0 ? n.balWay : '';
   var bal = clip(n.balance, 40).trim(), balDate = /^\d{4}-\d{2}-\d{2}$/.test(n.balDate || '') ? n.balDate : '';
@@ -948,6 +971,8 @@ function noteSave_(n) {
     var balText = balLine_(saved.v), oldText = cur ? balLine_(v) : '';
     var calWarn = '';
     if (balText !== oldText) { if (!balanceToEvent_(saved.v['캘린더'], eid, balText)) calWarn = 'calendar'; }
+    var cText = contactLine_(saved.v['연락 메신저'], saved.v['메신저 아이디']), cOld = cur ? contactLine_(v['연락 메신저'], v['메신저 아이디']) : '';
+    if (cText !== cOld && (cText || cOld)) { if (!lineToEvent_(saved.v['캘린더'], eid, /^연락: .*(\n|$)/mg, cText, true)) calWarn = 'calendar'; }
     if (way === 'Square' && link && !/^결제 완료/.test(saved.v['결제 확인'] || '')) payCheck_(saved);
     return { ok: true, note: saved.v, warn: calWarn };
   } finally { lock.releaseLock(); }
@@ -959,14 +984,17 @@ function balLine_(v) {
 }
 // 캘린더 일정 설명에 '잔금 받음: …' 한 줄을 넣거나 바꿉니다(text가 비면 지웁니다).
 // 예약 일정은 메모 표시선 바로 아래(설명을 다시 써도 남는 자리), 그 밖의 일정은 설명 맨 끝에 둡니다.
-function balanceToEvent_(calId, eid, text) {
+function balanceToEvent_(calId, eid, text) { return lineToEvent_(calId, eid, /^잔금 받음: .*(\n|$)/mg, text); }
+// 일정 설명에서 re에 맞는 줄을 지우고 text 한 줄을 메모 표시선 바로 아래(없으면 맨 끝)에 넣습니다. first=true면 다른 줄보다 위에 둡니다.
+function lineToEvent_(calId, eid, re, text, first) {
   var ev = null, ids = calId ? [calId] : Object.keys(CFG.CAL).map(function (k) { return CFG.CAL[k]; });
   for (var i = 0; i < ids.length && !ev; i++) { try { ev = CalendarApp.getCalendarById(ids[i]).getEventById(eid); } catch (x) {} }
   if (!ev) return false;
-  var t = textOf_(ev.getDescription()).replace(/^잔금 받음: .*(\n|$)/mg, '').replace(/\s+$/, '');
+  var t = textOf_(ev.getDescription()).replace(re, '').replace(/\s+$/, '');
   var k = t.indexOf(MEMO_LINE);
   if (text) {
     if (k >= 0) t = t.slice(0, k + MEMO_LINE.length) + '\n' + text + t.slice(k + MEMO_LINE.length);
+    else if (first && t) t = text + '\n\n' + t;
     else t = (t ? t + '\n\n' : '') + text;
   }
   ev.setDescription(t);
@@ -1016,7 +1044,7 @@ function makeEvent_(b, c, start, days, n, id, row) {
   var cal = CalendarApp.getCalendarById(CFG.CAL[c.cal]);
   var s = new Date(start + 'T00:00:00+09:00'), e = new Date(addDays_(start, days) + 'T00:00:00+09:00');
   var title = '(가)' + b.name + n + c.word;
-  var ev = cal.createAllDayEvent(title, s, e, { description: descOf_(row, '') });
+  var ev = cal.createAllDayEvent(title, s, e, { description: descOf_(row, contactLine_('이메일', row['이메일'])) });   // 처음 연락은 메일. 바뀌면 앱이나 캘린더에서 고칩니다.
   try { ev.removeAllReminders(); } catch (x) {}   // 유님 요청: 예약 일정은 알림 없음
   try { ev.setColor(CalendarApp.EventColor.YELLOW); } catch (x) {}   // 가예약 = 바나나 (유님 캘린더 규칙)
   return ev.getId();
@@ -1047,7 +1075,7 @@ function personLines_(p, i) {
 function descOf_(row, memo) {
   var o; try { o = JSON.parse(row['원본'] || '{}'); } catch (x) { o = {}; }
   var days = +row['일수'] || 1, start = fmt_(row['시작일']);
-  var out = ['예약번호: ' + row['예약번호'], '코스: ' + row['코스'],
+  var out = ['예약번호: ' + row['예약번호'], '접수: ' + whenText_(row['접수 시각']) + (row['접수 경로'] ? ' (' + row['접수 경로'] + ')' : ''), '코스: ' + row['코스'],
     '날짜: ' + start + (days > 1 ? ' ~ ' + addDays_(start, days - 1) + ' (' + days + '일)' : ''), '인원: ' + row['인원'] + '명', '',
     '대표자: ' + row['대표자'], '전화: ' + row['전화'], '이메일: ' + row['이메일'], '숙소: ' + (row['숙소'] || '미정')];
   var people = o.people || [];
@@ -1055,7 +1083,7 @@ function descOf_(row, memo) {
   else if (row['참가자']) out.push('', '[참가자]', String(row['참가자']));
   if (row['요청 사항']) out.push('', '[요청 사항]', String(row['요청 사항']));
   if (row['확인 사유']) out.push('', '[확인 사유]', String(row['확인 사유']));
-  out.push('', '접수 경로: ' + (row['접수 경로'] || ''), '', MEMO_LINE);
+  out.push('', MEMO_LINE);
   return out.join('\n') + (memo ? '\n' + memo : '');
 }
 // 구글 캘린더에서 고친 설명은 HTML(<br> 등)이 섞여 있어 글자만 남깁니다.
