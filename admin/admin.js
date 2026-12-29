@@ -759,6 +759,10 @@
         ro.append(dt, dd);
       }
       if (ro.children.length) { const h4 = document.createElement('h4'); h4.textContent = '접수·결제'; box.append(h4, ro); }
+      if (j.cancelUrl && /^https:\/\/[\w.-]+\/act\?a=cancel&/.test(j.cancelUrl)) {
+        const c = document.createElement('a'); c.className = 'open'; c.href = j.cancelUrl; c.target = '_blank'; c.rel = 'noopener'; c.textContent = '예약 취소하기 (손님께 안내 메일) ↗';
+        box.append(c);
+      }
       if (j.sheetUrl && /^https:\/\/docs\.google\.com\//.test(j.sheetUrl)) {
         const a = document.createElement('a'); a.className = 'open'; a.href = j.sheetUrl; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '시트에서 보기 ↗';
         box.append(a);
