@@ -122,7 +122,7 @@
 const C=[{"id": "kerama", "n": "慶良間諸島ファンダイビング(1日ボート3ダイブ)", "p": 25000, "min": 1, "fix": null, "rent": false, "single": 5000, "priv": 10000}, {"id": "padi0", "n": "PADIオープンウォーター・ダイバー(2日間)", "p": 65000, "min": 1, "fix": 1, "rent": true, "single": 10000, "priv": 0}, {"id": "padi1", "n": "PADIアドバンスド・オープンウォーター・ダイバー(2日間)", "p": 78000, "min": 1, "fix": 1, "rent": true, "single": 0, "priv": 0}, {"id": "free", "n": "ボートフリーダイビング(1日)", "p": 23000, "min": 4, "fix": null, "rent": null, "single": 0, "priv": 0}];
 const K="https://page.line.me/203zwhso";
 const $=s=>document.getElementById(s);
-const yen=v=>'¥'+v.toLocaleString('ko-KR');
+const yen=v=>(v<0?'-':'')+'¥'+Math.abs(v).toLocaleString('ko-KR');
 const num=(id,lo,hi)=>Math.max(lo,Math.min(hi,parseInt($(id).value,10)||lo));
 $('c-course').innerHTML=C.map(c=>`<option value="${c.id}">${c.n} · ${yen(c.p)}</option>`).join('');
 const d0=new Date();d0.setDate(d0.getDate()+14);$('c-date').value=d0.toISOString().slice(0,10);
@@ -139,10 +139,11 @@ const calc=()=>{
   const priv=c.priv&&$('c-priv').checked?c.priv*days:0;
   const single=c.single&&n===1&&!priv?c.single*days:0;
   const dayRent=(first,next)=>first+(days-1)*next;
-  const base=c.p*n*(c.fix?1:days), rent=rf*dayRent(5000,3500)+rb*dayRent(4000,3000);
-  const tot=base+single+priv+rent, dep=n*20000, bal=Math.max(0,tot-dep);
+  const base=c.p*n*(c.fix?1:days), rent=rf*dayRent(5000,3500)+rb*dayRent(4000,3000), duo=c.id==='padi0'&&n>1?5000*n:0;
+  const tot=base-duo+single+priv+rent, dep=n*20000, bal=Math.max(0,tot-dep);
   const L=[];
   L.push([`${c.n} × ${n}名`+(c.fix?'':` × ${days}日`),base]);
+  if(duo)L.push([`同時申込割引（お一人¥5,000）`,-duo]);
   if(single)L.push([`シングルチャージ(合流があれば不要)`,single]);
   if(priv)L.push([`プライベートガイド`,priv]);
   if(rf)L.push([`フルレンタル × ${rf}(2日目から¥3,500)`,rf*dayRent(5000,3500)]);

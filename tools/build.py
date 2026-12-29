@@ -400,6 +400,8 @@ main .cta-row:not(:has(> :not(.kakao):not([data-chat]))){display:none}
 .bkp{padding-bottom:88px}.bkp .pt{padding-bottom:24px}
 @media(max-width:760px){.bkp .bkbar{gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}.bkbar .btn{font-size:16px;min-height:58px;word-break:keep-all}
 .bkp main .btn.kakao{display:inline-flex!important}}
+/* 오픈워터 2명 혜택 */
+.duo{display:grid;grid-template-columns:1fr 1.4fr;gap:14px;margin:18px 0}.duo>div{background:#fff;border:1px solid var(--line);border-top:3px solid var(--teal);border-radius:8px;padding:18px 20px}.duo h3{margin:0 0 8px}.duo ul{list-style:none;padding:0;margin:12px 0;display:flex;flex-wrap:wrap;gap:8px}.duo li{margin:0;padding:6px 12px;border-radius:6px;background:#e9f7f9;color:var(--navy);font-size:15px}.duo .note{font-size:14px;margin:0 0 12px}@media(max-width:760px){.duo{grid-template-columns:minmax(0,1fr)}}
 '''
 open(OUT+'style.css','w').write(css)
 
@@ -552,7 +554,7 @@ llms=f'''# 플레어다이브 FLARE DIVE (오키나와 한국어 다이빙 가�
 - 체험다이빙(무자격자 대상)은 진행하지 않습니다. 고래 투어는 2027년도 시즌에 진행하지 않습니다
 
 ## PADI 강습 (한국어 진행)
-- 오픈워터 다이버: 2일, 65,000엔, 전 과정 비치에서 진행. 2명부터 진행(1명이면 싱글차지 코스당 10,000엔), 2일차를 보트로 바꾸면 7,500엔 추가
+- 오픈워터 다이버: 2일, 65,000엔, 전 과정 비치에서 진행. 2명부터 진행(1명이면 싱글차지 코스당 10,000엔, 2명 이상 함께 예약하면 1인 5,000엔 할인), 2일차를 보트로 바꾸면 7,500엔 추가
 - 어드밴스드 오픈워터: 2일, 78,000엔, 어드벤처 다이브 5회(1일 보트 승선료 포함)
 - PADI 강습은 오픈워터와 어드밴스드만 진행. 라이센스는 PADI 앱 디지털 카드(eCard)로 확인
 - 포함: PADI eLearning 교재, 라이센스 발급비, 교육비, 장비 렌탈, 나하 숙소 픽업·드롭

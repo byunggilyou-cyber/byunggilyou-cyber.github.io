@@ -122,7 +122,7 @@
 const C=[{"id": "kerama", "n": "케라마 제도 펀다이빙 (보트 3회/일)", "p": 25000, "min": 1, "fix": null, "rent": false, "single": 5000, "priv": 10000}, {"id": "padi0", "n": "PADI 오픈워터 다이버 (2일)", "p": 65000, "min": 1, "fix": 1, "rent": true, "single": 10000, "priv": 0}, {"id": "padi1", "n": "PADI 어드밴스드 오픈워터 다이버 (2일)", "p": 78000, "min": 1, "fix": 1, "rent": true, "single": 0, "priv": 0}, {"id": "free", "n": "보트 프리다이빙 종일", "p": 23000, "min": 4, "fix": null, "rent": null, "single": 0, "priv": 0}];
 const K="https://pf.kakao.com/_zFlZd/chat";
 const $=s=>document.getElementById(s);
-const yen=v=>'¥'+v.toLocaleString('ko-KR');
+const yen=v=>(v<0?'-':'')+'¥'+Math.abs(v).toLocaleString('ko-KR');
 const num=(id,lo,hi)=>Math.max(lo,Math.min(hi,parseInt($(id).value,10)||lo));
 $('c-course').innerHTML=C.map(c=>`<option value="${c.id}">${c.n} · ${yen(c.p)}</option>`).join('');
 const d0=new Date();d0.setDate(d0.getDate()+14);$('c-date').value=d0.toISOString().slice(0,10);
@@ -139,10 +139,11 @@ const calc=()=>{
   const priv=c.priv&&$('c-priv').checked?c.priv*days:0;
   const single=c.single&&n===1&&!priv?c.single*days:0;
   const dayRent=(first,next)=>first+(days-1)*next;
-  const base=c.p*n*(c.fix?1:days), rent=rf*dayRent(5000,3500)+rb*dayRent(4000,3000);
-  const tot=base+single+priv+rent, dep=n*20000, bal=Math.max(0,tot-dep);
+  const base=c.p*n*(c.fix?1:days), rent=rf*dayRent(5000,3500)+rb*dayRent(4000,3000), duo=c.id==='padi0'&&n>1?5000*n:0;
+  const tot=base-duo+single+priv+rent, dep=n*20000, bal=Math.max(0,tot-dep);
   const L=[];
   L.push([`${c.n} × ${n}명`+(c.fix?'':` × ${days}일`),base]);
+  if(duo)L.push([`동반 할인 (1인 ¥5,000)`,-duo]);
   if(single)L.push([`싱글차지 (합류자가 생기면 받지 않음)`,single]);
   if(priv)L.push([`프라이빗 가이드`,priv]);
   if(rf)L.push([`풀렌탈 × ${rf}명 (2일차부터 ¥3,500)`,rf*dayRent(5000,3500)]);

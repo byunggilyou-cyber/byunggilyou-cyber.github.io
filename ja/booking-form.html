@@ -242,10 +242,10 @@ const check=()=>{const c=course(),n=+$('bf-n').value,days=c.fix||+$('bf-days').v
  $('bf-avail').innerHTML=am;
  const h=$('bf-hotel').value;$('bf-hotelo').hidden=h!=='other';
  if(c.id==='special'){$('bf-total').textContent='ご相談のうえお見積もり';$('bf-brk').textContent='';$('bf-brkn').textContent='';}
- else{const base=c.p*n*(c.fix?1:days),sc=n===1&&c.single?c.single*(c.fix?1:days):0;let rent=0,rn=0;
+ else{const base=c.p*n*(c.fix?1:days),sc=n===1&&c.single?c.single*(c.fix?1:days):0,duo=c.id==='ow'&&n>1?5000*n:0;let rent=0,rn=0;
   if(!c.fix&&c.id!=='free')for(let i=0;i<n;i++){const md=val('mode',i);if(md==='rent'||md==='later'){rn++;rent+=5000+3500*(days-1);}}
-  $('bf-total').textContent=yen(base+sc+rent);
-  $('bf-brk').textContent=[`ツアー ${yen(base)}`,sc?`シングルチャージ ${yen(sc)}`:'',rent?`レンタル ${yen(rent)}`:'',c.fix?'レンタル込み':''].filter(Boolean).join(' + ');
+  $('bf-total').textContent=yen(base-duo+sc+rent);
+  $('bf-brk').textContent=[`ツアー ${yen(base)}`,sc?`シングルチャージ ${yen(sc)}`:'',rent?`レンタル ${yen(rent)}`:'',c.fix?'レンタル込み':''].filter(Boolean).join(' + ')+(duo?` − 同時申込割引 ${yen(duo)}`:'');
   $('bf-brkn').textContent=[sc?(c.fix?'お一人で受講の場合、シングルチャージ（1コース¥10,000）がかかります。':'お一人で参加の場合、シングルチャージ（1日¥5,000）がかかります。同じ日に他のお客様が合流した場合はかかりません。'):'',rent?`レンタルは${rn}名分のフルレンタルで計算しています。お持ちの器材があれば安くなります。`:''].filter(Boolean).join(' ');}
  $('bf-sumt').textContent=c.id==='special'?'料金':'お見積り合計';
  const P=c.id==='ow'||c.id==='aow';$('bf-padiw').hidden=!P;

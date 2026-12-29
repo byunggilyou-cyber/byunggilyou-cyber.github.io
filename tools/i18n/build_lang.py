@@ -96,6 +96,8 @@ def localize(html, fn, lang, conf):
 
 
 def translate(html, table, missing):
+    # 짝꿍 모집일은 한국어 강습 손님용이라 영어·일본어판에서는 비우고, post_re가 그 언어 안내로 채움
+    html = re.sub(r'<div id="pair-days">.*?</script>', '<div id="pair-days"></div></div>', html, flags=re.S)
     strings, code = table['strings'], table['code']
     def fn(kind, s):
         if s in code:

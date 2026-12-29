@@ -203,10 +203,10 @@ const check=()=>{const c=course(),n=+$('bf-n').value,days=c.fix||+$('bf-days').v
  $('bf-avail').innerHTML=am;
  const h=$('bf-hotel').value;$('bf-hotelo').hidden=h!=='other';
  if(c.id==='special'){$('bf-total').textContent='상담 후 안내';$('bf-brk').textContent='';$('bf-brkn').textContent='';}
- else{const base=c.p*n*(c.fix?1:days),sc=n===1&&c.single?c.single*(c.fix?1:days):0;let rent=0,rn=0;
+ else{const base=c.p*n*(c.fix?1:days),sc=n===1&&c.single?c.single*(c.fix?1:days):0,duo=c.id==='ow'&&n>1?5000*n:0;let rent=0,rn=0;
   if(!c.fix&&c.id!=='free')for(let i=0;i<n;i++){const md=val('mode',i);if(md==='rent'||md==='later'){rn++;rent+=5000+3500*(days-1);}}
-  $('bf-total').textContent=yen(base+sc+rent);
-  $('bf-brk').textContent=[`투어 ${yen(base)}`,sc?`싱글차지 ${yen(sc)}`:'',rent?`렌탈 ${yen(rent)}`:'',c.fix?'렌탈 포함':''].filter(Boolean).join(' + ');
+  $('bf-total').textContent=yen(base-duo+sc+rent);
+  $('bf-brk').textContent=[`투어 ${yen(base)}`,sc?`싱글차지 ${yen(sc)}`:'',rent?`렌탈 ${yen(rent)}`:'',c.fix?'렌탈 포함':''].filter(Boolean).join(' + ')+(duo?` − 동반 할인 ${yen(duo)}`:'');
   $('bf-brkn').textContent=[sc?(c.fix?'1명이 수강하면 싱글차지(코스당 ¥10,000)가 붙습니다.':'1명이 참가하면 싱글차지(하루 ¥5,000)가 붙습니다. 같은 날 다른 손님이 합류하면 받지 않습니다.'):'',rent?`렌탈은 ${rn}명 풀렌탈 기준입니다. 가져오시는 장비가 있으면 줄어듭니다.`:''].filter(Boolean).join(' ');}
  $('bf-sumt').textContent=c.id==='special'?'요금':'예상 총액';
  const P=c.id==='ow'||c.id==='aow';$('bf-padiw').hidden=!P;

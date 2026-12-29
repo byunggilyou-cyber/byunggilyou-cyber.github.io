@@ -242,10 +242,10 @@ const check=()=>{const c=course(),n=+$('bf-n').value,days=c.fix||+$('bf-days').v
  $('bf-avail').innerHTML=am;
  const h=$('bf-hotel').value;$('bf-hotelo').hidden=h!=='other';
  if(c.id==='special'){$('bf-total').textContent='Quoted after consultation';$('bf-brk').textContent='';$('bf-brkn').textContent='';}
- else{const base=c.p*n*(c.fix?1:days),sc=n===1&&c.single?c.single*(c.fix?1:days):0;let rent=0,rn=0;
+ else{const base=c.p*n*(c.fix?1:days),sc=n===1&&c.single?c.single*(c.fix?1:days):0,duo=c.id==='ow'&&n>1?5000*n:0;let rent=0,rn=0;
   if(!c.fix&&c.id!=='free')for(let i=0;i<n;i++){const md=val('mode',i);if(md==='rent'||md==='later'){rn++;rent+=5000+3500*(days-1);}}
-  $('bf-total').textContent=yen(base+sc+rent);
-  $('bf-brk').textContent=[`Tour ${yen(base)}`,sc?`Single charge ${yen(sc)}`:'',rent?`Rental ${yen(rent)}`:'',c.fix?'rental included':''].filter(Boolean).join(' + ');
+  $('bf-total').textContent=yen(base-duo+sc+rent);
+  $('bf-brk').textContent=[`Tour ${yen(base)}`,sc?`Single charge ${yen(sc)}`:'',rent?`Rental ${yen(rent)}`:'',c.fix?'rental included':''].filter(Boolean).join(' + ')+(duo?` − Together discount ${yen(duo)}`:'');
   $('bf-brkn').textContent=[sc?(c.fix?'A single student pays a single charge (¥10,000 per course).':'A single guest pays a single charge (¥5,000 per day). It is waived if another guest joins that day.'):'',rent?`Rental is priced as a full set for ${rn}. It is less if you bring some of your own gear.`:''].filter(Boolean).join(' ');}
  $('bf-sumt').textContent=c.id==='special'?'Price':'Estimated total';
  const P=c.id==='ow'||c.id==='aow';$('bf-padiw').hidden=!P;
