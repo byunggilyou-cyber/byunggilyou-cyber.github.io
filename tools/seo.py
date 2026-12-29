@@ -18,7 +18,7 @@ KAKAO = 'https://pf.kakao.com/_zFlZd/chat'
 KAKAO_NAME = 'FLARE Dive n Travel'  # 카카오톡 채널 검색 이름
 LINE_URL = 'https://page.line.me/203zwhso'
 LINE_ID = '@203zwhso'
-EMAIL = 'padi261547@gmail.com'
+EMAIL = 'booking@flaredive.com'
 # Google Analytics 4 측정 ID (예: 'G-ABC123XYZ'). 비워 두면 분석 코드를 넣지 않습니다.
 GA4_ID = 'G-LNM2TRGQQ9'  # 기존 flaredive.com과 같은 속성
 CLARITY_ID = ''  # Microsoft Clarity 프로젝트 ID(clarity.microsoft.com → 설정 → 설치). 넣으면 화면 클릭 지도·익명 방문 녹화가 켜짐
