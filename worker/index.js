@@ -315,19 +315,47 @@ async function handleWaiverDone(request, env) {
   } catch { return json({ ok: false, error: 'upstream' }, 502); }
 }
 // 유님 메일의 승인·입금 확인·취소 버튼 (/act): 서명은 Apps Script가 확인합니다. 여기서는 그대로 전달만 합니다.
-async function handleAct(url) {
-  const a = url.searchParams.get('a') || '', id = url.searchParams.get('id') || '', t = url.searchParams.get('t') || '';
+// 취소는 손님께 메일이 가므로, 링크를 열면 확인 화면만 보이고 화면의 버튼(POST)을 눌러야 취소됩니다.
+const actEsc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const actPage = (html) => new Response(`<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>플레어다이브 예약 처리</title><style>body{font:16px/1.7 sans-serif;padding:28px;max-width:560px;margin:auto;color:#222}h1{font-size:20px;color:#1c244b}fieldset{border:1px solid #d5dde0;border-radius:8px;margin:0 0 16px;padding:10px 14px}legend{font-weight:700;padding:0 6px}label{display:block;padding:5px 0}button{font:inherit;font-weight:700;background:#a33;color:#fff;border:0;border-radius:8px;padding:12px 20px}.s{color:#666;font-size:14px}</style><body><h1>예약 처리</h1>${html}</body></html>`,
+  { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' } });
+const ACT_FAIL = '처리하지 못했습니다. 잠시 후 다시 눌러 주십시오.';
+async function actCall(q) {
+  const r = await fetch(BOOKING_URL + '?' + new URLSearchParams(q), { redirect: 'follow' });
+  const body = (await r.text()).trim();
+  return r.ok && body && !body.startsWith('<') ? body : '';
+}
+function cancelForm(i, id, t) {
+  const radio = (name, val, text, on) => `<label><input type="radio" name="${name}" value="${val}"${on ? ' checked' : ''} required> ${text}</label>`;
+  const dep = actEsc(i.dep), late = i.left < 8;
+  // 결제한 예약의 환불 안내 기본값: PADI 교재 대금은 등록 여부를 유님만 아시므로 '따로 연락', 그 밖에는 환불 정책(8일 전까지 전액)대로 고릅니다.
+  const def = i.padi ? 'ask' : late ? 'none' : 'full';
+  const money = i.paid ? `<fieldset><legend>${dep} 환불 안내</legend>${radio('refund', 'full', '전액 환불한다고 안내', def === 'full')}${radio('refund', 'none', '환불되지 않는다고 안내', def === 'none')}${radio('refund', 'ask', '확인 후 따로 연락드린다고 안내', def === 'ask')}<p class="s">투어까지 ${Number(i.left)}일 남았습니다. ${i.padi ? '교재를 이미 등록했으면 환불되지 않습니다.' : '손님 사정이면 8일 전까지 전액 환불, 7일 전부터 환불 불가입니다. 날씨나 샵 사정이면 전액 환불입니다.'} 실제 환불은 자동으로 되지 않으니 직접 처리해 주십시오.${i.left <= 1 ? ' 전날·당일 취소 요금(투어 요금 전액) 청구는 이 메일에 들어가지 않습니다.' : ''}</p></fieldset>` : '<p class="s">아직 결제하지 않은 예약입니다. 보내 둔 결제 링크도 함께 지웁니다.</p>';
+  const js = i.paid && !i.padi ? `<script>document.querySelectorAll('[name=why]').forEach(function(e){e.addEventListener('change',function(){document.querySelector('[name=refund][value='+(e.value==='guest'?'${def}':'full')+']').checked=true;});});</script>` : '';
+  return `<p><b>${actEsc(i.name)}</b> · ${Number(i.n)}명 · ${actEsc(i.course)}<br>${actEsc(i.date)} · 현재 상태: ${actEsc(i.status)}<br>${actEsc(id)}</p>
+<form method="post" action="/act" onsubmit="this.querySelector('button').disabled=true"><input type="hidden" name="a" value="cancel"><input type="hidden" name="id" value="${actEsc(id)}"><input type="hidden" name="t" value="${actEsc(t)}">
+<fieldset><legend>취소 사유</legend>${radio('why', 'guest', '손님 요청')}${radio('why', 'sea', '날씨·바다 상황')}${radio('why', 'shop', '샵 사정')}</fieldset>${money}
+<label><input type="checkbox" name="mail" value="1" checked> 손님께 취소 안내 메일 보내기 (${actEsc(i.email || '이메일 없음')})</label>
+<p><button type="submit">예약 취소하기</button></p></form><p class="s">취소하면 캘린더 일정이 지워지고 되돌릴 수 없습니다. 취소하지 않으시려면 이 화면을 닫으십시오.</p>${js}`;
+}
+async function handleAct(url, request) {
+  const post = request.method === 'POST';
+  let p = url.searchParams;
+  if (post) { try { p = new URLSearchParams(await request.text()); } catch { p = new URLSearchParams(); } }
+  const a = p.get('a') || '', id = p.get('id') || '', t = p.get('t') || '';
   let msg = '잘못된 주소입니다.';
-  if (/^(approve|paid|cancel)$/.test(a) && /^FD-\d{6}-[A-Z0-9]{4}$/.test(id) && /^[\w-]{10,64}$/.test(t) && BOOKING_URL) {
+  if (/^(approve|paid|cancel)$/.test(a) && (!post || a === 'cancel') && /^FD-\d{6}-[A-Z0-9]{4}$/.test(id) && /^[\w-]{10,64}$/.test(t) && BOOKING_URL) {
     try {
-      const r = await fetch(BOOKING_URL + '?a=' + a + '&id=' + encodeURIComponent(id) + '&t=' + encodeURIComponent(t), { redirect: 'follow' });
-      const body = (await r.text()).trim();
-      msg = r.ok && body && !body.startsWith('<') ? body.slice(0, 500) : '처리하지 못했습니다. 잠시 후 다시 눌러 주십시오.';
-    } catch { msg = '처리하지 못했습니다. 잠시 후 다시 눌러 주십시오.'; }
+      if (a === 'cancel' && !post) {
+        const i = JSON.parse((await actCall({ a: 'cancelinfo', id, t })) || '{}');
+        if (i.ok) return actPage(cancelForm(i, id, t));
+        msg = i.msg || ACT_FAIL;
+      } else if (a === 'cancel') {
+        msg = (await actCall({ a, id, t, go: '1', why: (p.get('why') || '').slice(0, 10), refund: (p.get('refund') || '').slice(0, 10), mail: p.get('mail') === '1' ? '1' : '' })) || ACT_FAIL;
+      } else msg = (await actCall({ a, id, t })) || ACT_FAIL;
+    } catch { msg = ACT_FAIL; }
   }
-  const esc = (x) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  return new Response(`<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>플레어다이브 예약 처리</title><body style="font:16px/1.7 sans-serif;padding:28px;max-width:560px;margin:auto"><h1 style="font-size:20px;color:#1c244b">예약 처리</h1><p>${esc(msg)}</p></body>`,
-    { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' } });
+  return actPage(`<p>${actEsc(msg.slice(0, 500))}</p>`);
 }
 // AI 상담 → 카카오톡 연결 (/api/handoff): 상담번호를 만들고, 대화를 요약해 강사에게 시트·메일로 먼저 남깁니다.
 async function handleHandoff(request, env) {
@@ -707,7 +735,7 @@ export default {
     if (url.pathname === '/api/booking') return handleBooking(request, env);
     if (url.pathname === '/api/handoff') return handleHandoff(request, env);
     if (url.pathname === '/api/waiver-done') return handleWaiverDone(request, env);
-    if (url.pathname === '/act') return handleAct(url);
+    if (url.pathname === '/act') return handleAct(url, request);
     if (url.pathname.startsWith('/api/admin/')) return handleAdmin(request, env, url);
     if (url.pathname === '/api/chat') {
       if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
