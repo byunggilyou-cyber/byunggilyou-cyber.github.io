@@ -112,19 +112,15 @@ sub('tour-fun.html','오키나와 펀다이빙 · 케라마 스쿠버다이빙 2
   <p class="note">본섬 다이빙은 포인트 근처 항구까지 차로 이동하며, 매 다이빙 후 항구로 돌아옵니다. 샤워는 현지 샵이나 항구 시설을, 환복은 간이 탈의실(텐트)을 이용합니다.</p>
 </div></section>''',ld=[offer_ld('케라마 제도 펀다이빙 보트 3회',25000,'오픈워터 이상, 2명 기준(1명은 싱글차지 ¥5,000). 탱크·웨이트, 승선료, 나하 숙소 픽업·드롭, 수중 사진 포함','tour-fun.html')])
 
-# 오픈워터 2명 혜택(12/29 유님 결정). 짝꿍 모집일은 오픈워터 시작일이며, 지난 날짜는 화면에서 저절로 빠집니다. 새 날짜는 여기에 추가합니다.
-PAIR_DAYS=['2027-02-25','2027-03-05','2027-03-13','2027-04-09','2027-04-23']
-def pair_li(d):
-    from datetime import date,timedelta
-    a=date.fromisoformat(d);b=a+timedelta(1);w='월화수목금토일'
-    return f'<li data-d="{d}"><b>{a.month}월 {a.day}일({w[a.weekday()]})~{b.day if a.month==b.month else f"{b.month}월 {b.day}"}일({w[b.weekday()]})</b></li>'
-PAIR=f'''<div class="duo" id="pair">
+# 오픈워터 2명 혜택(12/29 유님 결정): 동반 할인 + 혼자 예약한 날짜의 '1명 더 모집' 자동 표시.
+# 날짜는 /api/pairs(예약 시트)에서 이 페이지 언어의 것만 받아 보여 줍니다. 없으면 목록이 숨겨집니다.
+PAIR='''<div class="duo" id="pair">
   <div><h3>둘이 함께 신청하면 1인 ¥60,000</h3><p>두 분 이상이 함께 예약하시면 1인당 ¥5,000을 할인해 드립니다.</p></div>
-  <div id="pair-days"><h3>혼자라면 짝꿍 모집일</h3><p>아래 날짜에는 혼자 신청하신 분끼리 한 팀으로 진행합니다. 짝이 정해지면 싱글차지 없이 1인 ¥65,000입니다.</p>
-  <ul>{''.join(pair_li(d) for d in PAIR_DAYS)}</ul>
-  <p class="note">교재 대금은 짝이 정해진 뒤에 받습니다. 시작 10일 전까지 짝이 없으면 날짜 변경, 싱글차지로 진행, 취소 중에서 고르실 수 있습니다.</p>
-  <div class="cta-row">{kbtn('짝꿍 모집일 문의하기')}</div></div>
-</div><script>{{const t=new Date(Date.now()+9*36e5).toISOString().slice(0,10),b=document.getElementById('pair-days');b.querySelectorAll('[data-d]').forEach(x=>{{if(x.dataset.d<=t)x.remove();}});if(!b.querySelector('[data-d]'))b.remove();}}</script>'''
+  <div><h3>혼자 신청하셔도 1명을 더 모집합니다</h3><p>혼자 예약하시면 같은 날짜에 함께할 분을 홈페이지와 인스타그램에서 모집합니다. 짝이 정해지면 싱글차지 ¥10,000을 받지 않습니다.</p>
+  <div id="pair-days" hidden style="margin-top:14px"><p><b>지금 1명을 더 모집하는 날짜</b></p><ul></ul><p class="note">날짜를 누르면 예약 양식이 열립니다. 싱글차지 없이 1인 ¥65,000입니다.</p></div></div>
+</div><script>{const b=document.getElementById('pair-days'),L=document.documentElement.lang,f=new Intl.DateTimeFormat(L,{month:'long',day:'numeric',weekday:'short',timeZone:'UTC'});
+fetch('/api/pairs').then(r=>r.ok?r.json():null).then(d=>{const p=(d&&d.pairs||[]).filter(x=>x.lang===L);if(!p.length)return;
+b.querySelector('ul').innerHTML=p.map(x=>{const a=new Date(x.date+'T00:00:00Z'),e=new Date(+a+864e5);return `<li><a href="${L==='ko'?'':'/'+L}/booking-form?course=ow&n=1&date=${x.date}">${f.format(a)} ~ ${f.format(e)}</a></li>`;}).join('');b.hidden=false;}).catch(()=>{});}</script>'''
 OW_SKILLS=['스노클링 300m 또는 10분간 수영·떠 있기','스쿠버 장비 조립과 해체','수중·수면에서 장비와 웨이트를 벗고 다시 착용','마스크와 호흡기에 들어간 물 빼기','공기 잔량 관리와 공기 고갈 상황 대처','비상 수영 상승(CESA)','수중 부력 조절','수중 컴퍼스를 이용한 항법','호흡기 트러블과 다리 쥐 대처, 지친 다이버 끌기','다이빙 후 로그 작성과 복습']
 padi_incl='<div class="scroll"><table class="ptab"><thead><tr><th>항목</th><th>오픈워터</th><th>어드밴스드</th></tr></thead><tbody>'+''.join(f'<tr><td>{a}</td>'+''.join(f'<td>{x}</td>' for x in xs)+'</tr>' for a,xs in [
  ('온라인 교재 (PADI eLearning)',['포함']*2),('라이센스 발급비',['포함']*2),('교육비',['포함']*2),('장비 렌탈',['포함']*2),

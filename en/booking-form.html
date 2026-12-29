@@ -87,6 +87,7 @@
     <div><label class="f" for="bf-n">Group</label><select id="bf-n"><option value="1">1 person</option><option value="2">2 people</option><option value="3">3 people</option><option value="4">4 people</option><option value="5">5 people</option><option value="6">6 people</option><option value="7">7 people</option><option value="8">8 people</option></select></div>
   </div>
   <div id="bf-avail"></div>
+  <div id="bf-pairw" hidden style="background:#e9f7f9;border-radius:8px;padding:10px 12px;margin:8px 0;font-size:14.5px"><label style="display:flex;gap:8px"><input type="checkbox" id="bf-pair" checked style="flex:none;width:18px;height:18px;margin-top:3px"> <span>You may look for one more student for my dates. If someone joins, the ¥10,000 single charge does not apply. Only the dates are shown on the website and Instagram, never your name or contact details.</span></label></div>
   <p class="hint">We do not accept bookings for the next day or the same day. For team discounts for 4 or more, please ask on <a href="https://wa.me/818022206583">WhatsApp</a>.</p>
 </fieldset>
 <fieldset><legend>3. Participants</legend><p class="hint">For each participant, choose the health pre-check, certification and equipment. Fields marked * are required.</p><div id="bf-people"></div></fieldset>
@@ -224,7 +225,8 @@ const need=(i,c,n)=>{const p=read(i),e=[],pre=`Participant ${i+1} `;
  if(c.id!=='ow'&&c.id!=='free'){if(!p.logs)e.push(pre+'Logged dives');if(!p.last)e.push(pre+'Last dive');}
  if(c.id!=='free'){if(!p.mode)e.push(pre+'Equipment rental');if(p.mode==='rent'){if(!(p.gear||[]).length)e.push(pre+'Equipment needed (if none, choose "No rental needed")');if(!(p.h&&p.w&&p.s.trim()))e.push(pre+'Height, weight, shoe size');else if(noUnit(p.s))e.push(pre+'shoe size unit (e.g. US 9, EU 42, 270 mm)');}}
  return e;};
-let av={};
+let av={},pairs=[];
+fetch('/api/pairs').then(r=>r.ok?r.json():null).then(d=>{pairs=(d&&d.pairs||[]).filter(x=>x.lang===document.documentElement.lang).map(x=>x.date);check();}).catch(()=>{});
 fetch('/api/avail').then(r=>r.ok?r.json():null).then(d=>{(d&&d.days||[]).forEach(x=>av[x.date]=x);check();}).catch(()=>{});
 const add=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const check=()=>{const c=course(),n=+$('bf-n').value,days=c.fix||+$('bf-days').value;
@@ -242,11 +244,12 @@ const check=()=>{const c=course(),n=+$('bf-n').value,days=c.fix||+$('bf-days').v
  $('bf-avail').innerHTML=am;
  const h=$('bf-hotel').value;$('bf-hotelo').hidden=h!=='other';
  if(c.id==='special'){$('bf-total').textContent='Quoted after consultation';$('bf-brk').textContent='';$('bf-brkn').textContent='';}
- else{const base=c.p*n*(c.fix?1:days),sc=n===1&&c.single?c.single*(c.fix?1:days):0,duo=c.id==='ow'&&n>1?5000*n:0;let rent=0,rn=0;
+ else{const base=c.p*n*(c.fix?1:days),mate=c.id==='ow'&&n===1&&pairs.includes($('bf-date').value),sc=n===1&&c.single&&!mate?c.single*(c.fix?1:days):0,duo=c.id==='ow'&&n>1?5000*n:0;let rent=0,rn=0;
   if(!c.fix&&c.id!=='free')for(let i=0;i<n;i++){const md=val('mode',i);if(md==='rent'||md==='later'){rn++;rent+=5000+3500*(days-1);}}
   $('bf-total').textContent=yen(base-duo+sc+rent);
   $('bf-brk').textContent=[`Tour ${yen(base)}`,sc?`Single charge ${yen(sc)}`:'',rent?`Rental ${yen(rent)}`:'',c.fix?'rental included':''].filter(Boolean).join(' + ')+(duo?` − Together discount ${yen(duo)}`:'');
-  $('bf-brkn').textContent=[sc?(c.fix?'A single student pays a single charge (¥10,000 per course).':'A single guest pays a single charge (¥5,000 per day). It is waived if another guest joins that day.'):'',rent?`Rental is priced as a full set for ${rn}. It is less if you bring some of your own gear.`:''].filter(Boolean).join(' ');}
+  $('bf-brkn').textContent=[mate?'One student is already booked for these dates, so there is no single charge. If that person cancels, the single charge may apply, and we will tell you in advance.':'',sc?(c.fix?'A single student pays a single charge (¥10,000 per course).':'A single guest pays a single charge (¥5,000 per day). It is waived if another guest joins that day.'):'',rent?`Rental is priced as a full set for ${rn}. It is less if you bring some of your own gear.`:''].filter(Boolean).join(' ');}
+ $('bf-pairw').hidden=!(c.id==='ow'&&n===1&&!pairs.includes(date));
  $('bf-sumt').textContent=c.id==='special'?'Price':'Estimated total';
  const P=c.id==='ow'||c.id==='aow';$('bf-padiw').hidden=!P;
  $('bf-dep').textContent=`${P?'Materials fee (non-refundable once registered)':'Deposit'} ${yen(20000*n)} (${n} × ¥20,000)`;
@@ -274,7 +277,7 @@ $('bf').addEventListener('submit',async e=>{e.preventDefault();save();const c=co
  const h=$('bf-hotel').value;
  const booking={course:c.id,date:$('bf-date').value,days:c.fix||+$('bf-days').value,n,name:$('bf-name').value.trim(),phone:$('bf-phone').value.trim(),email:$('bf-email').value.trim(),
   people:Array.from({length:n},(_,i)=>{const {birth,birthRaw,email,years,sz,...p}=read(i);return P?{...p,birth,email}:p;}),hotel:h==='other'||h==='later'?h:h,hotelOther:$('bf-hotelt').value.trim(),selfMeet:$('bf-self').checked,
-  note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,padiAgree:P&&$('bf-padi').checked,src:SRC,lang:document.documentElement.lang};
+  note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,padiAgree:P&&$('bf-padi').checked,pair:c.id==='ow'&&n===1&&$('bf-pair').checked,src:SRC,lang:document.documentElement.lang};
  let r;try{r=await fetch('/api/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'submit',booking})}).then(x=>x.json());}catch(x){r={ok:false,error:'network'};}
  $('bf-go').disabled=false;$('bf-go').textContent='Submit booking';
  if(!r.ok){box.innerHTML=r.error==='not_ready'?'Online booking is being prepared. For now, please send your dates, group size and course on <a href="https://wa.me/818022206583">WhatsApp</a>.':r.error==='busy'?'Please try again in a moment.':(r.error&&r.error.length>12?esc(r.error):'We could not submit your booking. Please try again in a moment or contact us on WhatsApp.');box.hidden=false;return;}

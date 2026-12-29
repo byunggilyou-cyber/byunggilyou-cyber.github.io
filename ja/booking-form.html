@@ -87,6 +87,7 @@
     <div><label class="f" for="bf-n">人数</label><select id="bf-n"><option value="1">1名</option><option value="2">2名</option><option value="3">3名</option><option value="4">4名</option><option value="5">5名</option><option value="6">6名</option><option value="7">7名</option><option value="8">8名</option></select></div>
   </div>
   <div id="bf-avail"></div>
+  <div id="bf-pairw" hidden style="background:#e9f7f9;border-radius:8px;padding:10px 12px;margin:8px 0;font-size:14.5px"><label style="display:flex;gap:8px"><input type="checkbox" id="bf-pair" checked style="flex:none;width:18px;height:18px;margin-top:3px"> <span>同じ日程で一緒に受講する方をあと1名募集してもかまいません。決まればシングルチャージ¥10,000はかかりません。ホームページとInstagramに載せるのは日程のみで、お名前や連絡先は載せません。</span></label></div>
   <p class="hint">前日・当日のご予約は受け付けていません。4名以上のチーム割引は<a href="https://page.line.me/203zwhso">LINE</a>でお問い合わせください。</p>
 </fieldset>
 <fieldset><legend>3. 参加者</legend><p class="hint">参加者ごとに健康の事前確認、ライセンス、器材を選んでください。*は必須項目です。</p><div id="bf-people"></div></fieldset>
@@ -224,7 +225,8 @@ const need=(i,c,n)=>{const p=read(i),e=[],pre=`参加者 ${i+1} `;
  if(c.id!=='ow'&&c.id!=='free'){if(!p.logs)e.push(pre+'経験本数');if(!p.last)e.push(pre+'最後のダイビング');}
  if(c.id!=='free'){if(!p.mode)e.push(pre+'器材レンタル');if(p.mode==='rent'){if(!(p.gear||[]).length)e.push(pre+'必要な器材(不要なら「レンタル不要」を選択)');if(!(p.h&&p.w&&p.s.trim()))e.push(pre+'身長・体重・靴のサイズ');else if(noUnit(p.s))e.push(pre+'靴のサイズの単位 (例: 27cm、US 9、EU 42)');}}
  return e;};
-let av={};
+let av={},pairs=[];
+fetch('/api/pairs').then(r=>r.ok?r.json():null).then(d=>{pairs=(d&&d.pairs||[]).filter(x=>x.lang===document.documentElement.lang).map(x=>x.date);check();}).catch(()=>{});
 fetch('/api/avail').then(r=>r.ok?r.json():null).then(d=>{(d&&d.days||[]).forEach(x=>av[x.date]=x);check();}).catch(()=>{});
 const add=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const check=()=>{const c=course(),n=+$('bf-n').value,days=c.fix||+$('bf-days').value;
@@ -242,11 +244,12 @@ const check=()=>{const c=course(),n=+$('bf-n').value,days=c.fix||+$('bf-days').v
  $('bf-avail').innerHTML=am;
  const h=$('bf-hotel').value;$('bf-hotelo').hidden=h!=='other';
  if(c.id==='special'){$('bf-total').textContent='ご相談のうえお見積もり';$('bf-brk').textContent='';$('bf-brkn').textContent='';}
- else{const base=c.p*n*(c.fix?1:days),sc=n===1&&c.single?c.single*(c.fix?1:days):0,duo=c.id==='ow'&&n>1?5000*n:0;let rent=0,rn=0;
+ else{const base=c.p*n*(c.fix?1:days),mate=c.id==='ow'&&n===1&&pairs.includes($('bf-date').value),sc=n===1&&c.single&&!mate?c.single*(c.fix?1:days):0,duo=c.id==='ow'&&n>1?5000*n:0;let rent=0,rn=0;
   if(!c.fix&&c.id!=='free')for(let i=0;i<n;i++){const md=val('mode',i);if(md==='rent'||md==='later'){rn++;rent+=5000+3500*(days-1);}}
   $('bf-total').textContent=yen(base-duo+sc+rent);
   $('bf-brk').textContent=[`ツアー ${yen(base)}`,sc?`シングルチャージ ${yen(sc)}`:'',rent?`レンタル ${yen(rent)}`:'',c.fix?'レンタル込み':''].filter(Boolean).join(' + ')+(duo?` − 同時申込割引 ${yen(duo)}`:'');
-  $('bf-brkn').textContent=[sc?(c.fix?'お一人で受講の場合、シングルチャージ（1コース¥10,000）がかかります。':'お一人で参加の場合、シングルチャージ（1日¥5,000）がかかります。同じ日に他のお客様が合流した場合はかかりません。'):'',rent?`レンタルは${rn}名分のフルレンタルで計算しています。お持ちの器材があれば安くなります。`:''].filter(Boolean).join(' ');}
+  $('bf-brkn').textContent=[mate?'この日程はすでに1名様のご予約があるため、シングルチャージはかかりません。先にご予約の方がキャンセルされた場合はかかることがあり、その際は事前にお知らせします。':'',sc?(c.fix?'お一人で受講の場合、シングルチャージ（1コース¥10,000）がかかります。':'お一人で参加の場合、シングルチャージ（1日¥5,000）がかかります。同じ日に他のお客様が合流した場合はかかりません。'):'',rent?`レンタルは${rn}名分のフルレンタルで計算しています。お持ちの器材があれば安くなります。`:''].filter(Boolean).join(' ');}
+ $('bf-pairw').hidden=!(c.id==='ow'&&n===1&&!pairs.includes(date));
  $('bf-sumt').textContent=c.id==='special'?'料金':'お見積り合計';
  const P=c.id==='ow'||c.id==='aow';$('bf-padiw').hidden=!P;
  $('bf-dep').textContent=`${P?'教材費（登録後は返金不可）':'予約金'} ${yen(20000*n)}（${n}名 × ¥20,000）`;
@@ -274,7 +277,7 @@ $('bf').addEventListener('submit',async e=>{e.preventDefault();save();const c=co
  const h=$('bf-hotel').value;
  const booking={course:c.id,date:$('bf-date').value,days:c.fix||+$('bf-days').value,n,name:$('bf-name').value.trim(),phone:$('bf-phone').value.trim(),email:$('bf-email').value.trim(),
   people:Array.from({length:n},(_,i)=>{const {birth,birthRaw,email,years,sz,...p}=read(i);return P?{...p,birth,email}:p;}),hotel:h==='other'||h==='later'?h:h,hotelOther:$('bf-hotelt').value.trim(),selfMeet:$('bf-self').checked,
-  note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,padiAgree:P&&$('bf-padi').checked,src:SRC,lang:document.documentElement.lang};
+  note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,padiAgree:P&&$('bf-padi').checked,pair:c.id==='ow'&&n===1&&$('bf-pair').checked,src:SRC,lang:document.documentElement.lang};
  let r;try{r=await fetch('/api/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'submit',booking})}).then(x=>x.json());}catch(x){r={ok:false,error:'network'};}
  $('bf-go').disabled=false;$('bf-go').textContent='予約を送信する';
  if(!r.ok){box.innerHTML=r.error==='not_ready'?'オンライン予約を準備中です。現在は<a href="https://page.line.me/203zwhso">LINE</a>で日程・人数・コースをお知らせください。':r.error==='busy'?'少し時間をおいてもう一度お試しください。':(r.error&&r.error.length>12?esc(r.error):'予約を送信できませんでした。少し時間をおいてもう一度お試しいただくか、LINEでご連絡ください。');box.hidden=false;return;}

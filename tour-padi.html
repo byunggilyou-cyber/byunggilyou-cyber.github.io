@@ -55,11 +55,11 @@
   <p>PADI 오픈워터 다이버는 처음 스쿠버다이빙을 배우는 분을 위한 입문 자격으로, 수료하면 버디와 함께 최대 수심 18m까지 전 세계에서 다이빙할 수 있습니다. 플레어다이브의 오픈워터 과정은 2일 동안 모두 비치에서 진행합니다. 2일차를 보트 다이빙으로 바꾸면 1인 ¥7,500이 추가됩니다.</p>
   <div class="duo" id="pair">
   <div><h3>둘이 함께 신청하면 1인 ¥60,000</h3><p>두 분 이상이 함께 예약하시면 1인당 ¥5,000을 할인해 드립니다.</p></div>
-  <div id="pair-days"><h3>혼자라면 짝꿍 모집일</h3><p>아래 날짜에는 혼자 신청하신 분끼리 한 팀으로 진행합니다. 짝이 정해지면 싱글차지 없이 1인 ¥65,000입니다.</p>
-  <ul><li data-d="2027-02-25"><b>2월 25일(목)~26일(금)</b></li><li data-d="2027-03-05"><b>3월 5일(금)~6일(토)</b></li><li data-d="2027-03-13"><b>3월 13일(토)~14일(일)</b></li><li data-d="2027-04-09"><b>4월 9일(금)~10일(토)</b></li><li data-d="2027-04-23"><b>4월 23일(금)~24일(토)</b></li></ul>
-  <p class="note">교재 대금은 짝이 정해진 뒤에 받습니다. 시작 10일 전까지 짝이 없으면 날짜 변경, 싱글차지로 진행, 취소 중에서 고르실 수 있습니다.</p>
-  <div class="cta-row"><a class="btn kakao" href="https://pf.kakao.com/_zFlZd/chat"><svg class="kico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.48 3 2 6.58 2 11c0 2.85 1.86 5.35 4.66 6.77-.15.53-.97 3.4-1 3.63 0 0-.02.17.09.24.11.06.24.01.24.01.32-.04 3.7-2.43 4.28-2.84.56.08 1.14.12 1.73.12 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>짝꿍 모집일 문의하기</a></div></div>
-</div><script>{const t=new Date(Date.now()+9*36e5).toISOString().slice(0,10),b=document.getElementById('pair-days');b.querySelectorAll('[data-d]').forEach(x=>{if(x.dataset.d<=t)x.remove();});if(!b.querySelector('[data-d]'))b.remove();}</script>
+  <div><h3>혼자 신청하셔도 1명을 더 모집합니다</h3><p>혼자 예약하시면 같은 날짜에 함께할 분을 홈페이지와 인스타그램에서 모집합니다. 짝이 정해지면 싱글차지 ¥10,000을 받지 않습니다.</p>
+  <div id="pair-days" hidden style="margin-top:14px"><p><b>지금 1명을 더 모집하는 날짜</b></p><ul></ul><p class="note">날짜를 누르면 예약 양식이 열립니다. 싱글차지 없이 1인 ¥65,000입니다.</p></div></div>
+</div><script>{const b=document.getElementById('pair-days'),L=document.documentElement.lang,f=new Intl.DateTimeFormat(L,{month:'long',day:'numeric',weekday:'short',timeZone:'UTC'});
+fetch('/api/pairs').then(r=>r.ok?r.json():null).then(d=>{const p=(d&&d.pairs||[]).filter(x=>x.lang===L);if(!p.length)return;
+b.querySelector('ul').innerHTML=p.map(x=>{const a=new Date(x.date+'T00:00:00Z'),e=new Date(+a+864e5);return `<li><a href="${L==='ko'?'':'/'+L}/booking-form?course=ow&n=1&date=${x.date}">${f.format(a)} ~ ${f.format(e)}</a></li>`;}).join('');b.hidden=false;}).catch(()=>{});}</script>
   <h3>과정 구성</h3>
   <ol><li><b>지식 개발</b> 다이빙 이론과 기본 지식은 PADI eLearning(온라인 교재)으로 미리 공부합니다. 전 섹션과 퀴즈, 최종 시험까지 5~10시간 정도 걸리며, 오키나와에 오기 전에 반드시 마쳐야 합니다. 이론 과정을 마치지 않으면 바다 실습을 시작할 수 없습니다.</li>
   <li><b>제한 수역 실습</b> 비치의 얕고 잔잔한 곳에서 장비 사용법과 수중에서 생길 수 있는 문제의 대처 방법을 익힙니다.</li>

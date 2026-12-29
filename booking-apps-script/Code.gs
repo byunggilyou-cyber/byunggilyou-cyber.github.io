@@ -127,6 +127,7 @@ function doPost(e) {
     if (req.action === 'lookup') return out_(lookup_(req.id, req.email));
     if (req.action === 'update') return out_(update_(req.id, req.email, req.update || {}));
     if (req.action === 'handoff') return out_(handoff_(req.handoff || {}));
+    if (req.action === 'pairs') return out_({ ok: true, pairs: pairs_() });
     if (req.action === 'admin') return out_(admin_(req));
     if (req.action === 'waiver') return out_(waiverDone_(req.waiver || {}));
     return out_({ ok: false, error: 'bad_action' });
@@ -249,7 +250,7 @@ function submit_(b) {
       '참가자': people.map(personText_).join('\n'), '렌탈': people.map(rentText_).join('\n'),
       '숙소': hotelText_(b), '건강 확인': people.map(medText_).join('\n'), '요청 사항': b.note || '',
       '알게 된 경로': b.ref || '', '예약금': depText_(n, lang, c.n), '결제 링크': '', '주문 ID': '', '결제 시각': '', '캘린더 일정 ID': '',
-      '추가 입력 필요': missingText_(people, b), '미입력 알림': '', '원본': JSON.stringify({ src: String(b.src || ''), people: people, hotel: b.hotel, hotelOther: b.hotelOther || '', selfMeet: !!b.selfMeet, lang: lang })
+      '추가 입력 필요': missingText_(people, b), '미입력 알림': '', '원본': JSON.stringify({ src: String(b.src || ''), people: people, hotel: b.hotel, hotelOther: b.hotelOther || '', selfMeet: !!b.selfMeet, lang: lang, pair: b.course === 'ow' && n === 1 && b.pair === true })
     };
     sh.appendRow(HEAD_.map(function (k) { return row[k] === undefined ? '' : row[k]; }));
     var r = findRow_(id);
@@ -350,6 +351,7 @@ function checkPayments() {
   // 유님이 봇 토큰을 넣으면 다음 점검 때 자동으로 대화방을 연결하고 시험 알림을 보냅니다.
   if (prop_('TELEGRAM_TOKEN') && !prop_('TELEGRAM_CHAT')) { try { telegramConnect(); } catch (x) { Logger.log('텔레그램 연결 실패'); } }
   try { checkNoteLinks_(); } catch (x) { Logger.log(x); }
+  try { pairPost_(); } catch (x) { Logger.log(x); }
   var sh = sheet_(), data = sh.getDataRange().getValues(), head = data[0];
   var ix = {}; head.forEach(function (h, i) { ix[h] = i; });
   for (var i = 1; i < data.length; i++) {
@@ -381,6 +383,7 @@ function confirm_(r, quiet, label) {
     clearColor_(ev);   // 확정 = 캘린더 원래 색
   }
   tg_('[' + (label || '예약 확정') + '] ' + tgLine_(v) + '\n' + depWord_(v['코스'], 'ko') + ' ' + tgMoney_(v['예약금']) + (padi_(v['코스']) ? '\nPADI eLearning 교재를 등록해 주십시오.' : ''));
+  try { pairMatched_(r); } catch (x) { Logger.log(x); }
   if (quiet) return;   // 앱에서 '메일 없이 확정'을 고른 경우 (나중에 앱에서 보낼 수 있음)
   sendConfirmMail_(r);
   MailApp.sendEmail(CFG.OWNER_EMAIL, '[예약 확정] ' + v['예약번호'] + ' ' + v['대표자'] + ' ' + v['인원'] + '명 ' + fmt_(v['시작일']), (lang !== 'ko' ? '(' + lang.toUpperCase() + ' 손님) ' : '') + dw + '이 확인되어 확정 메일을 보냈습니다.' + (padi_(v['코스']) ? ' PADI eLearning 교재를 등록해 주십시오.' : '') + (team ? ' 투어 후 예약금 ' + num_(CFG.KRW_DEPOSIT * v['인원']) + '원을 손님 계좌로 돌려 드려야 합니다.' : ''));
@@ -444,6 +447,9 @@ function confirmHtml_(v, lang) {
       ? T({ ko: '<b>일정</b>: 2일 동안 5회 다이빙합니다(1일차 비치 3회, 2일차 보트 2회).', en: '<b>Schedule</b>: 5 dives over 2 days (3 beach dives on day 1, 2 boat dives on day 2).', ja: '<b>日程</b>: 2日間で5ダイブです(1日目ビーチ3本、2日目ボート2本)。' })
       : T({ ko: '<b>일정</b>: 2일 동안 비치에서 4회 다이빙합니다. 체력 소모가 큰 편이니 오키나와 일정은 여유 있게 잡아 주십시오.', en: '<b>Schedule</b>: 4 beach dives over 2 days. It can be tiring, so keep the rest of your schedule relaxed.', ja: '<b>日程</b>: 2日間でビーチ4ダイブです。体力を使うため、沖縄での予定はゆとりを持ってお組みください。' }));
     c.push(T({ ko: '<b>장비</b>: 다이빙 장비 일체가 강습 요금에 포함되어 있습니다.', en: '<b>Equipment</b>: all diving equipment is included in the course fee.', ja: '<b>器材</b>: ダイビング器材一式は講習料金に含まれています。' }));
+    if (k === 'ow' && n === 1 && pairOk_(v)) c.push(T({ ko: '<b>함께할 분 모집</b>: 같은 날짜에 1명을 더 모집합니다(날짜만 공개). 짝이 정해지면 알려 드리며, 싱글차지 ¥10,000을 받지 않습니다. 원하지 않으시면 답장으로 알려 주십시오.',
+      en: '<b>Finding you a partner</b>: we are looking for one more student for the same dates (only the dates are made public). If someone joins, we will let you know and the ¥10,000 single charge will not apply. If you would rather not, just reply to this email.',
+      ja: '<b>一緒に受講する方の募集</b>: 同じ日程であと1名様を募集します(公開するのは日程のみです)。決まりましたらお知らせし、シングルチャージ¥10,000はいただきません。ご希望でない場合は、このメールにご返信ください。' }));
     if (k === 'ow') c.push(T({ ko: '<b>라이센스 사진</b>: 과정을 마치면 라이센스용 증명사진(얼굴이 가려지지 않은 JPG, 350KB 이하)을 받습니다. 미리 준비해 두시면 편합니다.', en: '<b>Photo</b>: after the course we need a passport-style photo for your card (JPG, face clearly visible, under 350 KB).', ja: '<b>認定証用写真</b>: コース修了後、認定証用の顔写真(顔がはっきり写ったJPG、350KB以下)をいただきます。' }));
   }
   if (c.length) { h += h_('🤿 ' + T({ ko: '코스 안내', en: 'About your course', ja: 'コースのご案内' })); h += ul_(c); }
@@ -1081,6 +1087,67 @@ function availability_() {
     (data.days || []).forEach(function (d) { map[d.date] = d; });
   } catch (x) {}
   return map;
+}
+
+// ===================== 오픈워터 1명 더 모집 =====================
+// 혼자 예약해 확정된 오픈워터 날짜를 홈페이지(/api/pairs)와 '인스타 게시' 탭에 올립니다. 이름·연락처는 내보내지 않고 날짜와 언어만 씁니다.
+//  - 양식에서 모집에 동의한 예약만 올립니다(원본의 pair). 시작 8일 전까지만 올립니다.
+//  - 겹치는 날짜에 다른 PADI 강습 예약이 들어오거나 공석 달력이 마감이 되면 저절로 내려갑니다.
+//  - 카카오톡 등으로 받은 예약은 캘린더 일정 설명에 '1명 모집: 한국어'(또는 영어·일본어)라고 적으면 올라갑니다. 지우면 내려갑니다.
+var PAIR_AHEAD = 8, PAIR_TAB = '인스타 게시', PAIR_COLS = ['올린 시각', '키', '시작일', '언어', '사진', '글'];
+var PAIR_LANG = { '한국어': 'ko', '영어': 'en', '일본어': 'ja' };
+function pairOk_(v) { try { return JSON.parse(v['원본'] || '{}').pair === true; } catch (x) { return false; } }
+function pairs_() {
+  var today = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'), from = addDays_(today, PAIR_AHEAD);
+  var sh = sheet_(), data = sh.getDataRange().getValues(), head = data[0], act = [], found = {};
+  for (var i = 1; i < data.length; i++) {
+    var v = rowObj_(head, data[i]);
+    if (!padi_(v['코스']) || ['확정', '결제 대기', '확인 필요', '입금 대기'].indexOf(v['상태']) < 0) continue;
+    act.push({ date: fmt_(v['시작일']), solo: v['상태'] === '확정' && v['코스'] === COURSES.ow.n && +v['인원'] === 1 && pairOk_(v), lang: langOf_(v) });
+  }
+  var hit = function (a, b) { return a === b || addDays_(a, 1) === b || addDays_(b, 1) === a; };
+  act.forEach(function (a) {
+    if (!a.solo || a.date < from) return;
+    if (act.filter(function (b) { return hit(a.date, b.date); }).length === 1) found[a.date + '|' + a.lang] = 1;
+  });
+  eventsOf_([CFG.CAL.scuba], new Date(from + 'T00:00:00+09:00'), new Date(addDays_(from, 200) + 'T00:00:00+09:00')).forEach(function (e) {
+    var m = e.all && e.start >= from && textOf_(e.desc).match(/1명\s*모집\s*[:：]?\s*(한국어|영어|일본어)/);
+    if (m && act.filter(function (b) { return hit(e.start, b.date); }).length <= 1) found[e.start + '|' + PAIR_LANG[m[1]]] = 1;
+  });
+  var av = availability_();
+  return Object.keys(found).sort().map(function (k) { var p = k.split('|'); return { date: p[0], lang: p[1] }; })
+    .filter(function (p) { var d = av[p.date]; return !!d && d.courseStart !== 'closed'; });
+}
+function pairDate_(d, lang) {
+  var f = function (s) { var p = s.split('-'), w = new Date(s + 'T00:00:00Z').getUTCDay();
+    return lang === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][w] + ', ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][p[1] - 1] + ' ' + (+p[2])
+      : lang === 'ja' ? (+p[1]) + '月' + (+p[2]) + '日(' + '日月火水木金土'.charAt(w) + ')' : (+p[1]) + '월 ' + (+p[2]) + '일(' + '일월화수목금토'.charAt(w) + ')'; };
+  return f(d) + (lang === 'en' ? ' - ' : ' ~ ') + f(addDays_(d, 1));
+}
+function pairCaption_(d, lang) {
+  var when = pairDate_(d, lang);
+  return L_(lang, {
+    ko: '오키나와 PADI 오픈워터, 함께할 1명을 모집합니다.\n\n날짜: ' + when + '\n요금: 1인 ¥65,000 (싱글차지 없음)\n포함: PADI eLearning 교재, 라이센스 발급비, 장비 렌탈, 나하 국제거리 주변 숙소 픽업·드롭\n강습: 한국어\n\n예약은 프로필 링크의 홈페이지에서 받습니다. 모집이 끝나면 홈페이지 날짜 목록에서 사라지니, 신청 전에 확인해 주십시오.\n\n#오키나와다이빙 #오키나와오픈워터 #오픈워터 #스쿠버다이빙 #오키나와여행',
+    en: 'PADI Open Water in Okinawa: one more student wanted.\n\nDates: ' + when + '\nPrice: ¥65,000 per person (no single charge)\nIncluded: PADI eLearning, certification fee, gear rental, pickup around Kokusai-dori in Naha\nTaught in English\n\nBook on our website (link in profile). Once the spot is taken, the dates disappear from the website, so please check there first.\n\n#okinawadiving #padiopenwater #learntodive #okinawa #scubadiving',
+    ja: '沖縄でPADIオープン・ウォーター、一緒に受講する方をあと1名様募集します。\n\n日程: ' + when + '\n料金: お一人¥65,000(シングルチャージなし)\n含まれるもの: PADI eLearning教材、認定証発行料、器材レンタル、那覇・国際通り周辺ホテルの送迎\n講習: 日本語\n\nご予約はプロフィールのリンク先ホームページで承ります。募集が終わるとホームページの日程から消えますので、お申し込み前にご確認ください。\n\n#沖縄ダイビング #オープンウォーター #ダイビングライセンス #沖縄旅行 #スキューバダイビング'
+  });
+}
+// 10분 점검 때 새로 모집하는 날짜를 '인스타 게시' 탭에 한 줄씩 적습니다. 이 탭에 줄이 생기면 Zapier가 인스타그램에 올립니다. 같은 날짜·언어는 한 번만 적습니다.
+function pairPost_() {
+  var list = pairs_(); if (!list.length) return;
+  var sh = tab_(PAIR_TAB, PAIR_COLS), old = sh.getDataRange().getValues().map(function (r) { return String(r[1]); });
+  list.forEach(function (p) {
+    var key = p.date + '|' + p.lang; if (old.indexOf(key) >= 0) return;
+    sh.appendRow([new Date(), key, "'" + p.date, p.lang, 'https://flaredive.com/pair-image/' + p.lang + '-' + p.date + '.jpg', pairCaption_(p.date, p.lang)]);
+    tg_('[1명 더 모집] 오픈워터 ' + pairDate_(p.date, 'ko') + ' · ' + { ko: '한국어', en: '영어', ja: '일본어' }[p.lang] + '\n홈페이지에 모집 날짜를 올렸습니다.');
+  });
+}
+// 혼자 예약한 두 분이 같은 날짜로 모두 확정되면 유님께 알립니다.
+function pairMatched_(r) {
+  if (r.v['코스'] !== COURSES.ow.n || +r.v['인원'] !== 1) return;
+  var data = sheet_().getDataRange().getValues(), head = data[0], day = fmt_(r.v['시작일']), n = 0;
+  for (var i = 1; i < data.length; i++) { var v = rowObj_(head, data[i]); if (v['상태'] === '확정' && v['코스'] === COURSES.ow.n && +v['인원'] === 1 && fmt_(v['시작일']) === day) n++; }
+  if (n === 2) tg_('[짝이 정해졌습니다] 오픈워터 ' + pairDate_(day, 'ko') + '\n두 분 모두 싱글차지 없이 1인 ¥65,000입니다. 먼저 예약하신 분께 알려 주십시오.');
 }
 
 // ===================== Square =====================
