@@ -261,7 +261,8 @@ async function callBooking(env, payload) {
 async function handlePairs(env) {
   const cache = caches.default, key = new Request('https://pairs-cache.internal/v1');
   const hit = await cache.match(key);
-  if (hit) return new Response(hit.body, hit);
+  // 저장본의 유효 시간 표시는 Cloudflare가 4시간으로 바꾸므로 다시 적습니다(브라우저가 옛 날짜를 오래 들고 있지 않도록).
+  if (hit) return json(await hit.json(), 200, { 'cache-control': 'public, max-age=60' });
   let pairs = null;
   try {
     const r = await callBooking(env, { action: 'pairs' });
