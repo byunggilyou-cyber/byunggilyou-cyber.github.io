@@ -31,6 +31,7 @@
 var CFG = {
   TZ: 'Asia/Tokyo',
   OWNER_EMAIL: 'padi261547@gmail.com',
+  FROM_EMAIL: 'booking@flaredive.com',   // 손님께 보내는 메일 주소. 샵 Gmail 설정의 '다른 주소에서 메일 보내기'에 등록되어 있어야 합니다
   SHOP: '플레어다이브',
   KAKAO: 'https://pf.kakao.com/_zFlZd/chat',
   WHATSAPP: 'https://wa.me/818022206583',
@@ -47,6 +48,24 @@ var CFG = {
   CAL: { scuba: 'padi261547@gmail.com', free: 'd80662fe5a6b37b79ff8f9d48f6f6214c3360a3ba855034347d32cb49eca4c09@group.calendar.google.com' },
   SHEET_NAME: '예약 목록'
 };
+
+// 손님께 보내는 메일은 모두 이 함수로 보냅니다. 보내는 주소와 답장 주소는 booking@flaredive.com 입니다.
+// Gmail에 그 주소가 등록되어 있지 않거나 발송이 거절되면 예전처럼 샵 Gmail 주소로 보내, 손님 메일이 빠지지 않게 합니다.
+function sendGuest_(m) {
+  try {
+    if (GmailApp.getAliases().indexOf(CFG.FROM_EMAIL) >= 0) {
+      var text = m.body || String(m.htmlBody || '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<br\s*\/?>|<\/(p|div|tr|li|h\d)>/gi, '\n')
+        .replace(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, '$2 ($1)').replace(/<[^>]+>/g, '')
+        .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\n\s*\n+/g, '\n\n').trim();
+      var o = { from: CFG.FROM_EMAIL, replyTo: CFG.FROM_EMAIL, name: m.name };
+      if (m.htmlBody) o.htmlBody = m.htmlBody;
+      GmailApp.sendEmail(m.to, m.subject, text, o);
+      return;
+    }
+  } catch (x) { console.error('booking@ 발송 실패, 샵 Gmail로 보냅니다: ' + x); }
+  m.replyTo = CFG.FROM_EMAIL;
+  MailApp.sendEmail(m);
+}
 
 var COURSES = {
   kerama: { n: '케라마 제도 펀다이빙', cal: 'scuba', word: '펀', need: 'scuba', fixed: 0, min: 1 },
@@ -222,7 +241,7 @@ function sendCancelMail_(v, why, refund) {
     : refund === 'full' ? { ko: '💳 ⟦' + dw + ' ' + amt + '은 전액 환불해 드립니다.⟧ 카드로 결제하신 경우 카드사에 따라 반영까지 며칠 걸릴 수 있습니다.', en: '💳 ⟦We will refund your ' + dw + ' of ' + amt + ' in full.⟧ If you paid by card, it can take several days to appear, depending on your card company.', ja: '💳 ⟦' + dw + ' ' + amt + 'は全額返金いたします。⟧カードでお支払いの場合、カード会社により反映まで数日かかることがあります。' }
     : refund === 'none' ? { ko: '💳 ⟦' + dw + ' ' + amt + '은 환불되지 않습니다.⟧ 기준은 <a href="' + pol + '">환불 정책</a>에서 확인하실 수 있습니다.', en: '💳 ⟦Your ' + dw + ' of ' + amt + ' is not refundable.⟧ You can read the terms in our <a href="' + pol + '">refund policy</a>.', ja: '💳 ⟦' + dw + ' ' + amt + 'は返金の対象外となります。⟧基準は<a href="' + pol + '">キャンセルポリシー</a>をご確認ください。' }
     : { ko: '💳 결제하신 ' + dw + ' ' + amt + '의 환불 여부는 확인한 뒤 따로 연락드리겠습니다.', en: '💳 We will check the refund of your ' + dw + ' (' + amt + ') and contact you separately.', ja: '💳 お支払いいただいた' + dw + ' ' + amt + 'の返金については、確認のうえ別途ご連絡いたします。' };
-  MailApp.sendEmail({ to: v['이메일'], name: shop_(lang), replyTo: CFG.OWNER_EMAIL, subject: '[' + shop_(lang) + '] ' + L_(lang, { ko: '예약 취소 안내 ', en: 'Booking cancelled ', ja: 'ご予約キャンセルのお知らせ ' }) + v['예약번호'],
+  sendGuest_({ to: v['이메일'], name: shop_(lang), subject: '[' + shop_(lang) + '] ' + L_(lang, { ko: '예약 취소 안내 ', en: 'Booking cancelled ', ja: 'ご予約キャンセルのお知らせ ' }) + v['예약번호'],
     htmlBody: wrap_('<p>' + hi_(v['대표자'], lang) + L_(lang, top) + '</p>' + line_(v['예약번호'], cn, fmt_(v['시작일']), +v['인원'], lang) + '<p>' + L_(lang, money) + '</p>' +
       '<p>' + L_(lang, { ko: '다른 날짜로 다시 예약하시거나 궁금하신 점이 있으면 이 메일에 답장하시거나 카카오톡으로 문의해 주십시오.', en: 'To book another date, or if you have any questions, please reply to this email or message us on WhatsApp.', ja: '別の日程でのご予約やご不明な点は、このメールへの返信またはLINEでお問い合わせください。' }) + '</p>', lang) });
 }
@@ -320,7 +339,7 @@ function submit_(b) {
     var payUrl = '';
     if (!reasons.length) payUrl = sendPayLink_(findRow_(id), true);   // 접수 안내와 결제 안내를 한 통으로 보냅니다 (유님 12/29)
     if (bank_(n, lang, c.n) && !reasons.length) status = findRow_(id).v['상태'];
-    else if (!payUrl) MailApp.sendEmail({ to: b.email, name: shop_(lang), replyTo: CFG.OWNER_EMAIL, subject: '[' + shop_(lang) + '] ' + L_(lang, { ko: '예약 접수 ', en: 'Booking received ', ja: 'ご予約受付 ' }) + id,
+    else if (!payUrl) sendGuest_({ to: b.email, name: shop_(lang), subject: '[' + shop_(lang) + '] ' + L_(lang, { ko: '예약 접수 ', en: 'Booking received ', ja: 'ご予約受付 ' }) + id,
       htmlBody: wrap_('<p>' + hi_(b.name, lang) + L_(lang, { ko: '예약을 접수했습니다.', en: 'we have received your booking.', ja: 'ご予約を受け付けました。' }) + '</p>' + line_(id, c.n, start, n, lang) +
         L_(lang, { ko: '<p>강사가 내용을 확인한 뒤 ' + (bank_(n, lang, c.n) ? '예약금 입금 안내를' : depWord_(c.n, 'ko') + ' 결제 링크를') + ' 메일로 보내 드립니다. 투어 중에는 답변이 오후 늦게 갈 수 있습니다. ⏰ ⟦안내 메일을 받은 때부터 24시간 안에 ' + (bank_(n, lang, c.n) ? '입금' : '결제') + '⟧하시면 예약이 확정됩니다.</p>',
             en: '<p>The instructor will check the details and then email you the ' + depWord_(c.n, 'en') + ' payment link. During tours, replies may come late in the afternoon. ⏰ ⟦Pay within 24 hours of receiving that email⟧ to confirm your booking.</p>',
@@ -352,7 +371,7 @@ function sendBankInfo_(r) {
   var payer = v['예약번호'].slice(-4) + ' ' + v['대표자'];
   setCell_(r, '상태', '입금 대기');
   PropertiesService.getScriptProperties().setProperty('link:' + v['예약번호'], JSON.stringify({ at: Date.now(), bank: true }));
-  MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] 팀 예약금 입금 안내 ' + v['예약번호'],
+  sendGuest_({ to: v['이메일'], name: CFG.SHOP, subject: '[' + CFG.SHOP + '] 팀 예약금 입금 안내 ' + v['예약번호'],
     htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, 예약 내용을 확인했습니다.</p><p>예약번호 <b>' + v['예약번호'] + '</b><br>' + esc_(v['코스']) + ' · ' + fmt_(v['시작일']) + ' · ' + n + '명</p>' +
       '<p>4인 이상 팀은 예약금을 한국 계좌로 받습니다. 아래 계좌로 <b>' + num_(krw) + '원</b>(' + n + '명 × 50,000원)을 ⏰ ⟦' + CFG.HOLD_HOURS + '시간 안에 입금⟧해 주십시오. 입금이 확인되면 예약이 확정됩니다.</p>' +
       '<p style="background:#f4f7f8;padding:12px 14px;border-radius:8px">' + esc_(acct).replace(/\n/g, '<br>') + '<br>입금자명: <b>' + esc_(payer) + '</b></p>' +
@@ -386,7 +405,7 @@ function sendPayLink_(r, first) {
   // 결제 기한은 링크를 보낸 때부터 계산하고, 기한이 지나면 이 링크를 지워 결제할 수 없게 합니다.
   PropertiesService.getScriptProperties().setProperty('link:' + v['예약번호'], JSON.stringify({ id: res.payment_link.id, at: Date.now() }));
   if (lang !== 'ko') {
-    MailApp.sendEmail({ to: v['이메일'], name: shop_(lang), replyTo: CFG.OWNER_EMAIL, subject: '[' + shop_(lang) + '] ' + (first ? L_(lang, { en: 'Booking received: ', ja: 'ご予約受付・' }) : '') + (padi_(cn) ? L_(lang, { en: 'Materials fee payment ', ja: '教材費のお支払い ' }) : L_(lang, { en: 'Deposit payment ', ja: '予約金のお支払い ' })) + v['예약번호'],
+    sendGuest_({ to: v['이메일'], name: shop_(lang), subject: '[' + shop_(lang) + '] ' + (first ? L_(lang, { en: 'Booking received: ', ja: 'ご予約受付・' }) : '') + (padi_(cn) ? L_(lang, { en: 'Materials fee payment ', ja: '教材費のお支払い ' }) : L_(lang, { en: 'Deposit payment ', ja: '予約金のお支払い ' })) + v['예약번호'],
       htmlBody: wrap_('<p>' + hi_(v['대표자'], lang) + (first ? L_(lang, { en: 'we have received your booking.', ja: 'ご予約を受け付けました。' }) : L_(lang, { en: 'we have checked your booking.', ja: 'ご予約内容を確認しました。' })) + '</p>' + line_(v['예약번호'], v['코스'], fmt_(v['시작일']), n, lang) +
         L_(lang, { en: '<p>Please pay the ' + dw + ' of <b>¥' + num_(amount) + '</b> (' + n + ' × ¥20,000) at the link below to confirm your booking. ⏰ ⟦If we do not receive payment within ' + CFG.HOLD_HOURS + ' hours, the provisional booking is cancelled.⟧' + (n >= CFG.TEAM_MIN ? ' The rest of the tour fee is paid in yen after diving.' : '') + '</p>',
           ja: '<p>下のリンクから' + dw + ' <b>¥' + num_(amount) + '</b>(' + n + '名 × ¥20,000)をお支払いいただくと、ご予約が確定します。⏰ ⟦' + CFG.HOLD_HOURS + '時間以内にお支払いがない場合、仮予約はキャンセルとなります。⟧' + (n >= CFG.TEAM_MIN ? '残りのツアー料金はダイビング後に日本円でお支払いください。' : '') + '</p>' }) +
@@ -395,7 +414,7 @@ function sendPayLink_(r, first) {
           ja: '<p style="color:#666;font-size:13px">カード名義がご予約者と異なっても問題ありません。予約番号で確認します。返金はホームページのキャンセルポリシーに従います。</p>' }) + '<p>' + seaText_(lang, cn) + '</p>', lang) });
     return url;
   }
-  MailApp.sendEmail({ to: v['이메일'], name: CFG.SHOP, replyTo: CFG.OWNER_EMAIL, subject: '[' + CFG.SHOP + '] ' + (first ? '예약 접수 · ' : '') + dw + ' 결제 안내 ' + v['예약번호'],
+  sendGuest_({ to: v['이메일'], name: CFG.SHOP, subject: '[' + CFG.SHOP + '] ' + (first ? '예약 접수 · ' : '') + dw + ' 결제 안내 ' + v['예약번호'],
     htmlBody: wrap_('<p>' + esc_(v['대표자']) + '님, ' + (first ? '예약을 접수했습니다.' : '예약 내용을 확인했습니다.') + '</p><p>예약번호 <b>' + v['예약번호'] + '</b><br>' + esc_(v['코스']) + ' · ' + fmt_(v['시작일']) + ' · ' + n + '명</p>' +
       '<p>아래 링크에서 ' + dw + ' <b>¥' + num_(amount) + '</b>(' + n + '명 × ¥20,000)을 결제하시면 예약이 확정됩니다. ⏰ ⟦' + CFG.HOLD_HOURS + '시간 안에 결제가 없으면 가예약이 취소됩니다.⟧</p>' +
       '<p><a href="' + url + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">' + dw + ' 결제하기</a></p>' + padiNote_(cn, lang) +
@@ -543,7 +562,7 @@ function sendConfirmMail_(r) {
   if (!/^\S+@\S+\.\S+$/.test(to)) return { ok: false, error: 'bad_email' };
   var subject = '[' + shop_(lang) + '] ' + L_(lang, { ko: '예약이 확정되었습니다 ', en: 'Booking confirmed ', ja: 'ご予約確定 ' }) + v['예약번호'];
   var body = wrap_(confirmHtml_(v, lang), lang);
-  MailApp.sendEmail({ to: to, name: shop_(lang), replyTo: CFG.OWNER_EMAIL, subject: subject, htmlBody: body });
+  sendGuest_({ to: to, name: shop_(lang), subject: subject, htmlBody: body });
   var line = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm') + ' ' + to;
   // 유님께 같은 원문 사본 (유님 12/26): "확정메일을 보냈습니다" 아래에 손님이 받은 메일을 그대로 붙입니다.
   try {
@@ -569,7 +588,7 @@ function expire_(r) {
   setCell_(r, '상태', '기한 만료');
   var ev = getEvent_(v); if (ev) ev.deleteEvent();
   tg_('[기한 만료] ' + tgLine_(v) + '\n' + CFG.HOLD_HOURS + '시간 안에 결제가 없어 가예약을 취소했습니다.');
-  MailApp.sendEmail({ to: v['이메일'], name: shop_(lang), replyTo: CFG.OWNER_EMAIL, subject: '[' + shop_(lang) + '] ' + L_(lang, { ko: '가예약 취소 안내 ', en: 'Provisional booking cancelled ', ja: '仮予約キャンセルのお知らせ ' }) + v['예약번호'],
+  sendGuest_({ to: v['이메일'], name: shop_(lang), subject: '[' + shop_(lang) + '] ' + L_(lang, { ko: '가예약 취소 안내 ', en: 'Provisional booking cancelled ', ja: '仮予約キャンセルのお知らせ ' }) + v['예약번호'],
     htmlBody: wrap_('<p>' + hi_(v['대표자'], lang) + L_(lang, { ko: CFG.HOLD_HOURS + '시간 안에 ' + depWord_(v['코스'], 'ko') + ' ' + (bank_(+v['인원'], lang, v['코스']) ? '입금' : '결제') + '이 확인되지 않아 가예약을 취소했습니다. 다시 예약하시려면 홈페이지 예약 양식이나 카카오톡으로 문의해 주십시오.',
       en: 'we did not receive the deposit within ' + CFG.HOLD_HOURS + ' hours, so the provisional booking has been cancelled. To book again, please use the booking form on our website or message us on WhatsApp.',
       ja: CFG.HOLD_HOURS + '時間以内に予約金のお支払いが確認できなかったため、仮予約をキャンセルしました。改めてご予約の際は、ホームページの予約フォームまたはLINEからお問い合わせください。' }) + '</p>', lang) });
@@ -643,7 +662,7 @@ function dailyReminders() {
     }
     var lang = langOf_(v), link = site_(lang) + '/booking-form?id=' + encodeURIComponent(v['예약번호']) + '#lookup';
     var need = lang === 'ko' ? v['추가 입력 필요'] : String(v['추가 입력 필요']).replace(/ 렌탈 사이즈/g, L_(lang, { en: ': rental sizes', ja: ':レンタルサイズ' })).replace(/숙소/g, L_(lang, { en: 'hotel', ja: '宿泊先' }));
-    MailApp.sendEmail({ to: v['이메일'], name: shop_(lang), replyTo: CFG.OWNER_EMAIL, subject: '[' + shop_(lang) + '] ' + L_(lang, { ko: '렌탈 사이즈·숙소를 알려 주십시오 ', en: 'Please send your rental sizes and hotel ', ja: 'レンタルサイズ・宿泊先のご入力のお願い ' }) + v['예약번호'],
+    sendGuest_({ to: v['이메일'], name: shop_(lang), subject: '[' + shop_(lang) + '] ' + L_(lang, { ko: '렌탈 사이즈·숙소를 알려 주십시오 ', en: 'Please send your rental sizes and hotel ', ja: 'レンタルサイズ・宿泊先のご入力のお願い ' }) + v['예약번호'],
       htmlBody: wrap_('<p>' + hi_(v['대표자'], lang) + L_(lang, { ko: '투어 준비를 위해 아직 받지 못한 내용이 있습니다: ', en: 'we still need a few details to prepare your tour: ', ja: 'ツアー準備のため、まだいただいていない項目があります: ' }) + '📝 ⟦' + esc_(need) + '⟧</p>' +
         btn_(link, L_(lang, { ko: '지금 입력하기', en: 'Enter details now', ja: '今すぐ入力する' })) +
         '<p style="color:#666;font-size:13px">' + L_(lang, { ko: '예약번호와 예약 때 쓴 이메일로 들어갑니다. 입력하시면 이 메일은 더 가지 않습니다.', en: 'Sign in with your booking number and the email you used to book. Once you enter the details, these reminders stop.', ja: '予約番号とご予約時のメールアドレスでログインします。ご入力後はこのメールは届きません。' }) + '</p>', lang) });
