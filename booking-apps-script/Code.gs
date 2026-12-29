@@ -26,7 +26,7 @@
  *   AVAIL_URL      : 공석 자동 계산 웹 앱 주소 (…/exec)
  *   TELEGRAM_TOKEN : 텔레그램 봇 토큰 (유님이 BotFather에서 받아 직접 입력). 없으면 텔레그램 알림만 보내지 않습니다
  *   TELEGRAM_CHAT  : 알림을 받을 대화방 번호 (telegramConnect()가 자동으로 넣습니다)
- *   IG_TOKEN       : 인스타그램 연결 열쇠 (유님이 Meta 개발자 화면에서 받아 직접 입력). 없으면 인스타그램 게시만 하지 않습니다. 갱신은 자동입니다
+ *   IG_TOKEN       : 인스타그램 연결 열쇠 (유님이 Meta 개발자 화면에서 받아 직접 입력). 없으면 인스타그램 게시만 하지 않습니다
  */
 var CFG = {
   TZ: 'Asia/Tokyo',
@@ -624,7 +624,7 @@ function update_(id, email, u) {
 
 // 매일 아침: 비어 있는 렌탈 사이즈·숙소 입력 요청
 function dailyReminders() {
-  try { igRefresh_(); } catch (x) { Logger.log('인스타그램 열쇠 갱신 실패'); }
+  try { igCheck_(); } catch (x) { Logger.log('인스타그램 열쇠 점검 실패'); }
   var sh = sheet_(), data = sh.getDataRange().getValues(), head = data[0];
   var today = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd');
   for (var i = 1; i < data.length; i++) {
@@ -1209,9 +1209,9 @@ function pairMatched_(r) {
 // ===================== 인스타그램 자동 게시 =====================
 // '인스타 게시' 탭에서 아직 올리지 않은 줄을 Instagram API로 샵 계정에 올립니다. 스크립트 속성 IG_TOKEN 이 있을 때만 움직입니다.
 //  - 열쇠를 넣으면 10분 안에 계정과 게시 권한을 확인하고 텔레그램으로 결과를 알립니다. 샵 계정이 아니면 올리지 않습니다.
-//  - 열쇠는 60일짜리이며 매일 아침 점검에서 7일마다 새로 갱신합니다.
+//  - 열쇠는 샵 비즈니스(FLARE Dive&Travel)의 시스템 사용자 토큰입니다. 매일 아침 아직 쓸 수 있는지 확인하고, 막히면 한 번 알립니다.
 //  - 오류 글에 열쇠가 섞일 수 있어, 기록과 알림에는 Meta가 준 오류 번호만 남깁니다.
-var IG = { API: 'https://graph.instagram.com', VER: 'v26.0', USER: 'flare_dive_travel' };
+var IG = { API: 'https://graph.facebook.com', VER: 'v27.0', USER: 'flare_dive_travel' };
 function igCall_(method, path, params) {
   var q = [], p = params || {}; p.access_token = prop_('IG_TOKEN').trim();
   for (var k in p) q.push(encodeURIComponent(k) + '=' + encodeURIComponent(p[k]));
@@ -1227,31 +1227,34 @@ function igState_() { try { return JSON.parse(prop_('IG_STATE') || '{}'); } catc
 function igSave_(o) { PropertiesService.getScriptProperties().setProperty('IG_STATE', JSON.stringify(o)); }
 function igMark_(t) { return sha_(t).slice(0, 16); }
 function sha_(t) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t)); }
+// 열쇠로 다룰 수 있는 계정 중 샵 계정을 찾습니다.
+function igFind_() {
+  var j = igCall_('get', '/' + IG.VER + '/me/assigned_instagram_accounts', { fields: 'id,username', limit: 50 });
+  if (j.fail) return j;
+  var hit = (j.data || []).filter(function (a) { return a.username === IG.USER; })[0];
+  return hit ? { id: hit.id } : { fail: '이 열쇠에 @' + IG.USER + ' 계정이 연결되어 있지 않습니다.' };
+}
 // 새 열쇠가 들어오면 한 번 확인합니다.
 function igConnect_() {
   var tok = prop_('IG_TOKEN').trim(); if (!tok) return;
   var mark = igMark_(tok); if (igState_().mark === mark) return;
-  var st = { mark: mark, at: Date.now(), ok: false }, me = igCall_('get', '/' + IG.VER + '/me', { fields: 'user_id,username' }), why = me.fail || '';
+  var st = { mark: mark, at: Date.now(), ok: false }, found = igFind_(), why = found.fail || '';
   if (why === '연결 실패') return;   // 잠깐 끊긴 것이면 다음 점검 때 다시
-  if (!why && me.username !== IG.USER) why = '다른 계정(@' + me.username + ')의 열쇠입니다. @' + IG.USER + ' 계정으로 다시 받아 주십시오.';
   if (!why) {
-    var lim = igCall_('get', '/' + IG.VER + '/' + me.user_id + '/content_publishing_limit', { fields: 'quota_usage' });
+    var lim = igCall_('get', '/' + IG.VER + '/' + found.id + '/content_publishing_limit', { fields: 'quota_usage' });
     if (lim.fail === '연결 실패') return;
-    if (lim.fail) why = '게시 권한(instagram_business_content_publish)이 없는 것으로 보입니다. ' + lim.fail;
+    if (lim.fail) why = '게시 권한(instagram_content_publish)이 없는 것으로 보입니다. ' + lim.fail;
   }
-  if (!why) { st.ok = true; st.id = String(me.user_id); }
+  if (!why) { st.ok = true; st.id = String(found.id); }
   igSave_(st);
   tg_(st.ok ? '[인스타그램 연결 완료] @' + IG.USER + ' 계정에 자동으로 올릴 수 있습니다.' : '[인스타그램 연결 안 됨] ' + why);
 }
-function igRefresh_() {
-  var st = igState_(); if (!st.ok || !prop_('IG_TOKEN') || Date.now() - st.at < 7 * 864e5) return;
-  var j = igCall_('get', '/refresh_access_token', { grant_type: 'ig_refresh_token' });
-  if (!j.access_token) {
-    if (Date.now() - st.at > 14 * 864e5) tg_('[인스타그램 열쇠 갱신 실패] ' + (j.fail || '') + '\n며칠 계속되면 열쇠를 새로 받아 IG_TOKEN 에 넣어 주십시오.');
-    return;
-  }
-  PropertiesService.getScriptProperties().setProperty('IG_TOKEN', j.access_token);
-  st.mark = igMark_(j.access_token); st.at = Date.now(); igSave_(st);
+function igCheck_() {
+  var st = igState_(); if (!st.ok || !prop_('IG_TOKEN')) return;
+  var why = igFind_().fail || '';
+  if (why === '연결 실패') return;
+  if (why && !st.warned) tg_('[인스타그램 연결 끊김] ' + why + '\n열쇠를 새로 받아 IG_TOKEN 에 넣어 주십시오.');
+  if (!!why !== !!st.warned) { st.warned = !!why; igSave_(st); }
 }
 // 한 번에 한 줄만 올립니다. 발행 직전에 '게시 중'으로 적어 두어, 도중에 끊겨도 같은 글을 두 번 올리지 않습니다.
 function igPost_() {
