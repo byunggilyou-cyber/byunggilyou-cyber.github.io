@@ -25,6 +25,7 @@
  *   AVAIL_URL      : 공석 자동 계산 웹 앱 주소 (…/exec)
  *   TELEGRAM_TOKEN : 텔레그램 봇 토큰 (유님이 BotFather에서 받아 직접 입력). 없으면 텔레그램 알림만 보내지 않습니다
  *   TELEGRAM_CHAT  : 알림을 받을 대화방 번호 (telegramConnect()가 자동으로 넣습니다)
+ *   IG_TOKEN       : 인스타그램 연결 열쇠 (유님이 Meta 개발자 화면에서 받아 직접 입력). 없으면 인스타그램 게시만 하지 않습니다. 갱신은 자동입니다
  */
 var CFG = {
   TZ: 'Asia/Tokyo',
@@ -352,6 +353,7 @@ function checkPayments() {
   if (prop_('TELEGRAM_TOKEN') && !prop_('TELEGRAM_CHAT')) { try { telegramConnect(); } catch (x) { Logger.log('텔레그램 연결 실패'); } }
   try { checkNoteLinks_(); } catch (x) { Logger.log(x); }
   try { pairPost_(); } catch (x) { Logger.log(x); }
+  try { igConnect_(); igPost_(); } catch (x) { Logger.log('인스타그램 게시 점검 실패'); }
   var sh = sheet_(), data = sh.getDataRange().getValues(), head = data[0];
   var ix = {}; head.forEach(function (h, i) { ix[h] = i; });
   for (var i = 1; i < data.length; i++) {
@@ -569,6 +571,7 @@ function update_(id, email, u) {
 
 // 매일 아침: 비어 있는 렌탈 사이즈·숙소 입력 요청
 function dailyReminders() {
+  try { igRefresh_(); } catch (x) { Logger.log('인스타그램 열쇠 갱신 실패'); }
   var sh = sheet_(), data = sh.getDataRange().getValues(), head = data[0];
   var today = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd');
   for (var i = 1; i < data.length; i++) {
@@ -1094,7 +1097,7 @@ function availability_() {
 //  - 양식에서 모집에 동의한 예약만 올립니다(원본의 pair). 시작 8일 전까지만 올립니다.
 //  - 겹치는 날짜에 다른 PADI 강습 예약이 들어오거나 공석 달력이 마감이 되면 저절로 내려갑니다.
 //  - 카카오톡 등으로 받은 예약은 캘린더 일정 설명에 '1명 모집: 한국어'(또는 영어·일본어)라고 적으면 올라갑니다. 지우면 내려갑니다.
-var PAIR_AHEAD = 8, PAIR_TAB = '인스타 게시', PAIR_COLS = ['올린 시각', '키', '시작일', '언어', '사진', '글'];
+var PAIR_AHEAD = 8, PAIR_TAB = '인스타 게시', PAIR_COLS = ['올린 시각', '키', '시작일', '언어', '사진', '글', '게시 상태', '게시 주소'];
 var PAIR_LANG = { '한국어': 'ko', '영어': 'en', '일본어': 'ja' };
 function pairOk_(v) { try { return JSON.parse(v['원본'] || '{}').pair === true; } catch (x) { return false; } }
 function pairs_() {
@@ -1132,7 +1135,7 @@ function pairCaption_(d, lang) {
     ja: '沖縄でPADIオープン・ウォーター、一緒に受講する方をあと1名様募集します。\n\n日程: ' + when + '\n料金: お一人¥65,000(シングルチャージなし)\n含まれるもの: PADI eLearning教材、認定証発行料、器材レンタル、那覇・国際通り周辺ホテルの送迎\n講習: 日本語\n\nご予約はプロフィールのリンク先ホームページで承ります。募集が終わるとホームページの日程から消えますので、お申し込み前にご確認ください。\n\n#沖縄ダイビング #オープンウォーター #ダイビングライセンス #沖縄旅行 #スキューバダイビング'
   });
 }
-// 10분 점검 때 새로 모집하는 날짜를 '인스타 게시' 탭에 한 줄씩 적습니다. 이 탭에 줄이 생기면 Zapier가 인스타그램에 올립니다. 같은 날짜·언어는 한 번만 적습니다.
+// 10분 점검 때 새로 모집하는 날짜를 '인스타 게시' 탭에 한 줄씩 적습니다. 이 탭의 줄을 igPost_()가 인스타그램에 올립니다. 같은 날짜·언어는 한 번만 적습니다.
 function pairPost_() {
   var list = pairs_(); if (!list.length) return;
   var sh = tab_(PAIR_TAB, PAIR_COLS), old = sh.getDataRange().getValues().map(function (r) { return String(r[1]); });
@@ -1148,6 +1151,84 @@ function pairMatched_(r) {
   var data = sheet_().getDataRange().getValues(), head = data[0], day = fmt_(r.v['시작일']), n = 0;
   for (var i = 1; i < data.length; i++) { var v = rowObj_(head, data[i]); if (v['상태'] === '확정' && v['코스'] === COURSES.ow.n && +v['인원'] === 1 && fmt_(v['시작일']) === day) n++; }
   if (n === 2) tg_('[짝이 정해졌습니다] 오픈워터 ' + pairDate_(day, 'ko') + '\n두 분 모두 싱글차지 없이 1인 ¥65,000입니다. 먼저 예약하신 분께 알려 주십시오.');
+}
+
+// ===================== 인스타그램 자동 게시 =====================
+// '인스타 게시' 탭에서 아직 올리지 않은 줄을 Instagram API로 샵 계정에 올립니다. 스크립트 속성 IG_TOKEN 이 있을 때만 움직입니다.
+//  - 열쇠를 넣으면 10분 안에 계정과 게시 권한을 확인하고 텔레그램으로 결과를 알립니다. 샵 계정이 아니면 올리지 않습니다.
+//  - 열쇠는 60일짜리이며 매일 아침 점검에서 7일마다 새로 갱신합니다.
+//  - 오류 글에 열쇠가 섞일 수 있어, 기록과 알림에는 Meta가 준 오류 번호만 남깁니다.
+var IG = { API: 'https://graph.instagram.com', VER: 'v26.0', USER: 'flare_dive_travel' };
+function igCall_(method, path, params) {
+  var q = [], p = params || {}; p.access_token = prop_('IG_TOKEN').trim();
+  for (var k in p) q.push(encodeURIComponent(k) + '=' + encodeURIComponent(p[k]));
+  var opt = { method: method, muteHttpExceptions: true }, url = IG.API + path;
+  if (method === 'post') opt.payload = p; else url += '?' + q.join('&');
+  try {
+    var res = UrlFetchApp.fetch(url, opt), j = JSON.parse(res.getContentText());
+    if (res.getResponseCode() === 200 && !j.error) return j;
+    return { fail: 'Meta 오류 ' + ((j.error && j.error.code) || res.getResponseCode()) };
+  } catch (x) { return { fail: '연결 실패' }; }
+}
+function igState_() { try { return JSON.parse(prop_('IG_STATE') || '{}'); } catch (x) { return {}; } }
+function igSave_(o) { PropertiesService.getScriptProperties().setProperty('IG_STATE', JSON.stringify(o)); }
+function igMark_(t) { return sha_(t).slice(0, 16); }
+function sha_(t) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t)); }
+// 새 열쇠가 들어오면 한 번 확인합니다.
+function igConnect_() {
+  var tok = prop_('IG_TOKEN').trim(); if (!tok) return;
+  var mark = igMark_(tok); if (igState_().mark === mark) return;
+  var st = { mark: mark, at: Date.now(), ok: false }, me = igCall_('get', '/' + IG.VER + '/me', { fields: 'user_id,username' }), why = me.fail || '';
+  if (why === '연결 실패') return;   // 잠깐 끊긴 것이면 다음 점검 때 다시
+  if (!why && me.username !== IG.USER) why = '다른 계정(@' + me.username + ')의 열쇠입니다. @' + IG.USER + ' 계정으로 다시 받아 주십시오.';
+  if (!why) {
+    var lim = igCall_('get', '/' + IG.VER + '/' + me.user_id + '/content_publishing_limit', { fields: 'quota_usage' });
+    if (lim.fail === '연결 실패') return;
+    if (lim.fail) why = '게시 권한(instagram_business_content_publish)이 없는 것으로 보입니다. ' + lim.fail;
+  }
+  if (!why) { st.ok = true; st.id = String(me.user_id); }
+  igSave_(st);
+  tg_(st.ok ? '[인스타그램 연결 완료] @' + IG.USER + ' 계정에 자동으로 올릴 수 있습니다.' : '[인스타그램 연결 안 됨] ' + why);
+}
+function igRefresh_() {
+  var st = igState_(); if (!st.ok || !prop_('IG_TOKEN') || Date.now() - st.at < 7 * 864e5) return;
+  var j = igCall_('get', '/refresh_access_token', { grant_type: 'ig_refresh_token' });
+  if (!j.access_token) {
+    if (Date.now() - st.at > 14 * 864e5) tg_('[인스타그램 열쇠 갱신 실패] ' + (j.fail || '') + '\n며칠 계속되면 열쇠를 새로 받아 IG_TOKEN 에 넣어 주십시오.');
+    return;
+  }
+  PropertiesService.getScriptProperties().setProperty('IG_TOKEN', j.access_token);
+  st.mark = igMark_(j.access_token); st.at = Date.now(); igSave_(st);
+}
+// 한 번에 한 줄만 올립니다. 발행 직전에 '게시 중'으로 적어 두어, 도중에 끊겨도 같은 글을 두 번 올리지 않습니다.
+function igPost_() {
+  var st = igState_(); if (!st.ok || !prop_('IG_TOKEN')) return;
+  var sh = tab_(PAIR_TAB, PAIR_COLS), data = sh.getDataRange().getValues(), head = data[0], open = null;
+  var cS = head.indexOf('게시 상태') + 1, cU = head.indexOf('게시 주소') + 1;
+  for (var i = 1; i < data.length; i++) {
+    var v = rowObj_(head, data[i]), s = String(v['게시 상태'] || '');
+    if (!v['키'] || (s && !/^다시 시도 [12]$/.test(s))) continue;
+    var set = function (t) { sh.getRange(i + 1, cS).setValue(t); SpreadsheetApp.flush(); };
+    if (!open) open = pairs_().map(function (p) { return p.date + '|' + p.lang; });
+    if (open.indexOf(String(v['키'])) < 0) { set('모집 종료로 올리지 않음'); continue; }
+    var again = function (why) {
+      var n = s ? +s.slice(-1) + 1 : 1;
+      set(n > 2 ? '실패: ' + why : '다시 시도 ' + n);
+      if (n > 2) tg_('[인스타그램 게시 실패] 오픈워터 ' + v['키'].split('|')[0] + '\n' + why + '\n홈페이지에는 그대로 올라가 있습니다.');
+    };
+    var c = igCall_('post', '/' + IG.VER + '/' + st.id + '/media', { image_url: v['사진'], caption: v['글'] });
+    if (!c.id) { again(c.fail || '사진 등록 실패'); return; }
+    var code = '';
+    for (var k = 0; k < 8 && code !== 'FINISHED' && code !== 'ERROR'; k++) { Utilities.sleep(4000); code = igCall_('get', '/' + IG.VER + '/' + c.id, { fields: 'status_code' }).status_code || ''; }
+    if (code !== 'FINISHED') { again('사진 처리 ' + (code || '지연')); return; }
+    set('게시 중');
+    var p = igCall_('post', '/' + IG.VER + '/' + st.id + '/media_publish', { creation_id: c.id });
+    if (!p.id) { set('확인 필요'); tg_('[인스타그램 확인 필요] 오픈워터 ' + v['키'].split('|')[0] + ' 모집 글이 올라갔는지 확인하지 못했습니다. ' + (p.fail || '') + '\n인스타그램에서 확인해 주십시오.'); return; }
+    var url = igCall_('get', '/' + IG.VER + '/' + p.id, { fields: 'permalink' }).permalink || '';
+    set('게시됨'); if (url) sh.getRange(i + 1, cU).setValue(url);
+    tg_('[인스타그램 게시] 오픈워터 1명 더 모집 ' + v['키'].split('|')[0] + (url ? '\n' + url : ''));
+    return;
+  }
 }
 
 // ===================== Square =====================
