@@ -1,6 +1,7 @@
 // 플레어다이브 AI 상담봇 서버 (Cloudflare Workers)
 // - 홈페이지 파일(html·css·사진)은 Cloudflare가 그대로 보여 주고, 이 코드는 /api/chat 요청만 처리합니다.
 // - Claude API 키는 Cloudflare 설정의 비밀 값(ANTHROPIC_API_KEY)에만 넣고, 코드·GitHub에는 넣지 않습니다.
+import { pairImage } from './pair-image.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { KNOWLEDGE } from './knowledge.js';
 import * as SF from './site-files.js';
@@ -58,6 +59,7 @@ const RULES = `당신은 오키나와 다이빙 가이드 "FLARE DIVE 플레어�
 - 한 번에 2~4개 항목씩 묻고, 손님 답을 그대로 기록합니다. 추측해서 채우지 않습니다. 항목이 빠지면 접수할 수 없습니다.
 - 1) 대표자 이름, 전화번호, 이메일
 - 2) 코스, 시작일, 일수(케라마·프리다이빙·본섬), 인원. 먼저 check_availability로 공석을 확인합니다. 투어 전날·당일은 받지 않습니다.
+- 오픈워터를 1명으로 예약하면, 같은 날짜에 함께할 1명을 더 모집해도 좋은지 묻습니다. 짝이 정해지면 싱글차지 ¥10,000을 받지 않으며, 홈페이지와 인스타그램에는 날짜만 올리고 이름과 연락처는 올리지 않는다고 알려 줍니다.
 - 3) 참가자마다: 이름, 성별, 나이(만 45세 미만 / 만 45~59세 / 만 60세 이상), 건강 사전확인, 자격, 다이빙 횟수·마지막 다이빙(케라마·어드밴스드·본섬), 장비 렌탈.
 - PADI 강습(오픈워터·어드밴스드)은 나이대 대신 참가자 전원의 생년월일(연·월·일)과 전원의 이메일을 반드시 받습니다. PADI 교재(eLearning)를 참가자마다 따로 등록하는 데 필요하다고 알리고, 이메일은 각자 쓰는 주소로 받습니다. 대표자 이메일을 다른 참가자 이메일로 대신 채우지 않습니다. 다른 코스에서는 생년월일과 참가자별 이메일을 묻지 않습니다. 오픈워터는 만 10세, 어드밴스드는 만 12세부터입니다.
 - 건강 사전확인은 다음 목록을 그대로 보여 주고 해당하는 것을 모두 고르거나 "해당 없음"을 고르게 합니다: 심장·폐·호흡 질환·천식·흉통 / 당뇨(약·식이 조절) / 최근 12개월 수술, 눈·귀·부비동 질환이나 수술 / 의식 상실·실신·간질·발작·머리 부상·편두통 / 정신 건강·중독 치료, 공황, 학습·발달 장애 / 허리·척추 질환, 탈장, 궤양, 위장 질환(역류·장염·탈수 등) / 처방약 복용(피임약 제외) / 200m 수영·1.6km 걷기가 어렵거나, 최근 12개월 건강 문제로 운동을 못 함 / 임신 중. 만 45세 이상이면 흡연, 고콜레스테롤, 고혈압, 50세 이전 심장 질환 가족력도 묻습니다(PADI 기준, 45세 미만에게는 묻지 않음). 혈압약 등 약을 먹고 있으면 처방약 복용에 해당합니다. 하나라도 해당하면 PADI 기준에 따라 의사 소견서가 필요하다고 알립니다. PADI 강습(오픈워터·어드밴스드)은 만 60세 이상이면 해당 항목이 없어도 의사 소견서가 반드시 필요하고, 만 65세까지만 참가할 수 있으며, 소견서가 없으면 당일 진행할 수 없다고 알립니다. 만 65세를 넘는 손님의 강습 예약은 접수하지 않습니다. 펀다이빙 등 다른 코스는 나이만으로 소견서를 요청하지 않고 PADI 기준(해당 항목이 있을 때)을 따릅니다. 소견서는 한국어·일본어·영어로 받고, 그 밖의 언어는 PADI 메디컬 양식에 받도록 안내합니다. 건강 확인은 모든 손님이 예약 전에 반드시 해야 한다는 점을 강조합니다. 임신 중이면 다이빙할 수 없다고 안내합니다. 건강 판단이나 조언은 하지 않습니다. 전체 질의서는 건강 체크리스트 페이지(/health)의 PADI 다이버 메디컬 양식(한국어·영문·일본어 PDF)을 안내합니다.
@@ -151,8 +153,9 @@ TOOLS.push({
       ref: { type: 'string' },
       agree: { type: 'boolean', description: '환불 정책·개인정보 처리방침 동의' },
       padiAgree: { type: 'boolean', description: 'PADI 오픈워터·어드밴스드: 교재 대금(1인 ¥20,000)은 교재 등록 후 환불되지 않는다는 안내를 손님이 확인함. 다른 코스는 false' },
+      pair: { type: 'boolean', description: '오픈워터 1명 예약만: 같은 날짜에 함께할 1명을 더 모집하는 데 손님이 동의함. 그 밖에는 false' },
     },
-    required: ['course', 'date', 'days', 'n', 'name', 'phone', 'email', 'people', 'hotel', 'hotelOther', 'selfMeet', 'note', 'ref', 'agree', 'padiAgree'],
+    required: ['course', 'date', 'days', 'n', 'name', 'phone', 'email', 'people', 'hotel', 'hotelOther', 'selfMeet', 'note', 'ref', 'agree', 'padiAgree', 'pair'],
     additionalProperties: false,
   },
   strict: true,
@@ -253,6 +256,22 @@ async function callBooking(env, payload) {
   });
   if (!res.ok) return { ok: false, error: 'upstream' };
   return res.json();
+}
+// 오픈워터 '1명 더 모집' 날짜 (/api/pairs): 날짜와 언어만 내보냅니다. 5분 동안 저장해 둡니다.
+async function handlePairs(env) {
+  const cache = caches.default, key = new Request('https://pairs-cache.internal/v1');
+  const hit = await cache.match(key);
+  if (hit) return new Response(hit.body, hit);
+  let pairs = null;
+  try {
+    const r = await callBooking(env, { action: 'pairs' });
+    if (r && r.ok && Array.isArray(r.pairs)) {
+      pairs = r.pairs.filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x.date) && ['ko', 'en', 'ja'].includes(x.lang)).map((x) => ({ date: x.date, lang: x.lang }));
+    }
+  } catch {}
+  const res = json({ pairs: pairs || [] }, 200, { 'cache-control': `public, max-age=${pairs ? AVAIL_CACHE_SEC : 60}` });
+  await cache.put(key, res.clone());
+  return res;
 }
 // 예약 양식 제출과 예약 확인 (/api/booking)
 async function handleBooking(request, env) {
@@ -682,6 +701,8 @@ export default {
       return go('https://' + SF.HOST + url.pathname + url.search);
     }
     if (url.pathname === '/api/avail') return handleAvail(env, request);
+    if (url.pathname.startsWith('/pair-image/')) return pairImage(url, env);
+    if (url.pathname === '/api/pairs') return handlePairs(env);
     if (url.pathname === '/api/booking') return handleBooking(request, env);
     if (url.pathname === '/api/handoff') return handleHandoff(request, env);
     if (url.pathname === '/api/waiver-done') return handleWaiverDone(request, env);

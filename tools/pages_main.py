@@ -206,7 +206,7 @@ pr=f'''<div class="pt"><div class="wrap"><h1>가격안내</h1><p>플레어다이
   <h2>PADI 강습</h2>
   <p class="note">플레어다이브의 PADI 강습은 전 과정 한국어로 진행하며, 온라인 교재(PADI eLearning), 라이센스 발급비, 장비 렌탈, 나하 숙소 픽업·드롭이 요금에 포함됩니다. 과정별 내용은 <a href="tour-padi.html" style="color:var(--teal-d)">PADI 라이센스 강습</a>에서 보실 수 있습니다.</p>
   <div class="scroll" style="margin-top:16px;background:#fff"><table class="ptab"><thead><tr><th>강습</th><th class="n">기간</th><th>다이빙</th><th class="y">요금</th></tr></thead><tbody>{padi}</tbody></table></div>
-  <p class="note" style="margin-top:10px">오픈워터는 2명부터 진행하며, 1명만 참가하시면 싱글차지 ¥10,000(코스당)이 추가됩니다. 2일차를 보트 다이빙으로 바꾸면 1인 ¥7,500이 추가됩니다.</p>
+  <p class="note" style="margin-top:10px">오픈워터는 2명부터 진행하며, 1명만 참가하시면 싱글차지 ¥10,000(코스당)이 추가됩니다. 두 분 이상 함께 예약하시면 1인 ¥5,000을 할인합니다. 2일차를 보트 다이빙으로 바꾸면 1인 ¥7,500이 추가됩니다.</p>
 </div></section>
 <section class="band" id="free"><div class="wrap">
   <h2>프리다이빙</h2>
@@ -377,7 +377,7 @@ bkjs='''<script>
 const C='''+json.dumps([dict(id=a,n=b,p=c,min=d,fix=e,rent=f,single=g,priv=h) for a,b,c,d,e,f,g,h in CALC],ensure_ascii=False)+''';
 const K='''+json.dumps(KAKAO)+''';
 const $=s=>document.getElementById(s);
-const yen=v=>'¥'+v.toLocaleString('ko-KR');
+const yen=v=>(v<0?'-':'')+'¥'+Math.abs(v).toLocaleString('ko-KR');
 const num=(id,lo,hi)=>Math.max(lo,Math.min(hi,parseInt($(id).value,10)||lo));
 $('c-course').innerHTML=C.map(c=>`<option value="${c.id}">${c.n} · ${yen(c.p)}</option>`).join('');
 const d0=new Date();d0.setDate(d0.getDate()+14);$('c-date').value=d0.toISOString().slice(0,10);
@@ -394,10 +394,11 @@ const calc=()=>{
   const priv=c.priv&&$('c-priv').checked?c.priv*days:0;
   const single=c.single&&n===1&&!priv?c.single*days:0;
   const dayRent=(first,next)=>first+(days-1)*next;
-  const base=c.p*n*(c.fix?1:days), rent=rf*dayRent(5000,3500)+rb*dayRent(4000,3000);
-  const tot=base+single+priv+rent, dep=n*20000, bal=Math.max(0,tot-dep);
+  const base=c.p*n*(c.fix?1:days), rent=rf*dayRent(5000,3500)+rb*dayRent(4000,3000), duo=c.id==='padi0'&&n>1?5000*n:0;
+  const tot=base-duo+single+priv+rent, dep=n*20000, bal=Math.max(0,tot-dep);
   const L=[];
   L.push([`${c.n} × ${n}명`+(c.fix?'':` × ${days}일`),base]);
+  if(duo)L.push([`동반 할인 (1인 ¥5,000)`,-duo]);
   if(single)L.push([`싱글차지 (합류자가 생기면 받지 않음)`,single]);
   if(priv)L.push([`프라이빗 가이드`,priv]);
   if(rf)L.push([`풀렌탈 × ${rf}명 (2일차부터 ¥3,500)`,rf*dayRent(5000,3500)]);

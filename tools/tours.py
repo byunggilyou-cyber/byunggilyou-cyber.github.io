@@ -112,6 +112,15 @@ sub('tour-fun.html','오키나와 펀다이빙 · 케라마 스쿠버다이빙 2
   <p class="note">본섬 다이빙은 포인트 근처 항구까지 차로 이동하며, 매 다이빙 후 항구로 돌아옵니다. 샤워는 현지 샵이나 항구 시설을, 환복은 간이 탈의실(텐트)을 이용합니다.</p>
 </div></section>''',ld=[offer_ld('케라마 제도 펀다이빙 보트 3회',25000,'오픈워터 이상, 2명 기준(1명은 싱글차지 ¥5,000). 탱크·웨이트, 승선료, 나하 숙소 픽업·드롭, 수중 사진 포함','tour-fun.html')])
 
+# 오픈워터 2명 혜택(12/29 유님 결정): 동반 할인 + 혼자 예약한 날짜의 '1명 더 모집' 자동 표시.
+# 날짜는 /api/pairs(예약 시트)에서 이 페이지 언어의 것만 받아 보여 줍니다. 없으면 목록이 숨겨집니다.
+PAIR='''<div class="duo" id="pair">
+  <div><h3>둘이 함께 신청하면 1인 ¥60,000</h3><p>두 분 이상이 함께 예약하시면 1인당 ¥5,000을 할인해 드립니다.</p></div>
+  <div><h3>혼자 신청하셔도 1명을 더 모집합니다</h3><p>혼자 예약하시면 같은 날짜에 함께할 분을 홈페이지와 인스타그램에서 모집합니다. 짝이 정해지면 싱글차지 ¥10,000을 받지 않습니다.</p>
+  <div id="pair-days" hidden style="margin-top:14px"><p><b>지금 1명을 더 모집하는 날짜</b></p><ul></ul><p class="note">날짜를 누르면 예약 양식이 열립니다. 싱글차지 없이 1인 ¥65,000입니다.</p></div></div>
+</div><script>{const b=document.getElementById('pair-days'),L=document.documentElement.lang,f=new Intl.DateTimeFormat(L,{month:'long',day:'numeric',weekday:'short',timeZone:'UTC'});
+fetch('/api/pairs').then(r=>r.ok?r.json():null).then(d=>{const p=(d&&d.pairs||[]).filter(x=>x.lang===L);if(!p.length)return;
+b.querySelector('ul').innerHTML=p.map(x=>{const a=new Date(x.date+'T00:00:00Z'),e=new Date(+a+864e5);return `<li><a href="${L==='ko'?'':'/'+L}/booking-form?course=ow&n=1&date=${x.date}">${f.format(a)} ~ ${f.format(e)}</a></li>`;}).join('');b.hidden=false;}).catch(()=>{});}</script>'''
 OW_SKILLS=['스노클링 300m 또는 10분간 수영·떠 있기','스쿠버 장비 조립과 해체','수중·수면에서 장비와 웨이트를 벗고 다시 착용','마스크와 호흡기에 들어간 물 빼기','공기 잔량 관리와 공기 고갈 상황 대처','비상 수영 상승(CESA)','수중 부력 조절','수중 컴퍼스를 이용한 항법','호흡기 트러블과 다리 쥐 대처, 지친 다이버 끌기','다이빙 후 로그 작성과 복습']
 padi_incl='<div class="scroll"><table class="ptab"><thead><tr><th>항목</th><th>오픈워터</th><th>어드밴스드</th></tr></thead><tbody>'+''.join(f'<tr><td>{a}</td>'+''.join(f'<td>{x}</td>' for x in xs)+'</tr>' for a,xs in [
  ('온라인 교재 (PADI eLearning)',['포함']*2),('라이센스 발급비',['포함']*2),('교육비',['포함']*2),('장비 렌탈',['포함']*2),
@@ -126,6 +135,7 @@ sub('tour-padi.html','오키나와 PADI 오픈워터 자격증 2일 65,000엔 ·
 <section class="band plan" id="ow"><div class="wrap art0">
   <h2>PADI 오픈워터 다이버 (2일, ¥65,000)</h2>
   <p>PADI 오픈워터 다이버는 처음 스쿠버다이빙을 배우는 분을 위한 입문 자격으로, 수료하면 버디와 함께 최대 수심 18m까지 전 세계에서 다이빙할 수 있습니다. 플레어다이브의 오픈워터 과정은 2일 동안 모두 비치에서 진행합니다. 2일차를 보트 다이빙으로 바꾸면 1인 ¥7,500이 추가됩니다.</p>
+  {PAIR}
   <h3>과정 구성</h3>
   <ol><li><b>지식 개발</b> 다이빙 이론과 기본 지식은 PADI eLearning(온라인 교재)으로 미리 공부합니다. 전 섹션과 퀴즈, 최종 시험까지 5~10시간 정도 걸리며, 오키나와에 오기 전에 반드시 마쳐야 합니다. 이론 과정을 마치지 않으면 바다 실습을 시작할 수 없습니다.</li>
   <li><b>제한 수역 실습</b> 비치의 얕고 잔잔한 곳에서 장비 사용법과 수중에서 생길 수 있는 문제의 대처 방법을 익힙니다.</li>
@@ -133,7 +143,7 @@ sub('tour-padi.html','오키나와 PADI 오픈워터 자격증 2일 65,000엔 ·
   <h3>연습하는 스킬</h3>
   <ul class="cols2">{''.join(f'<li>{x}</li>' for x in OW_SKILLS)}</ul>
   <h3>참가 조건</h3>
-  <ul><li>2명부터 진행합니다. 1명만 참가하시면 싱글차지 ¥10,000(코스당)이 추가됩니다.</li><li>수영을 못 해도 참가할 수 있습니다. 물을 무서워하시면 미리 상담해 주십시오.</li><li>만 10세부터 만 65세까지 참가할 수 있습니다. <b>만 60세 이상은 의사 소견서를 반드시 지참</b>하셔야 하며, 없으면 당일 진행할 수 없습니다.</li><li><b>예약 전에 <a href="health.html">다이버 건강 체크리스트</a>를 반드시 확인해 주십시오.</b> 해당 항목이 있으면 나이와 관계없이 의사 소견서가 필요합니다.</li></ul>
+  <ul><li>2명부터 진행합니다. 1명만 참가하시면 싱글차지 ¥10,000(코스당)이 추가됩니다.</li><li>두 분 이상 함께 예약하시면 1인 ¥5,000을 할인합니다.</li><li>수영을 못 해도 참가할 수 있습니다. 물을 무서워하시면 미리 상담해 주십시오.</li><li>만 10세부터 만 65세까지 참가할 수 있습니다. <b>만 60세 이상은 의사 소견서를 반드시 지참</b>하셔야 하며, 없으면 당일 진행할 수 없습니다.</li><li><b>예약 전에 <a href="health.html">다이버 건강 체크리스트</a>를 반드시 확인해 주십시오.</b> 해당 항목이 있으면 나이와 관계없이 의사 소견서가 필요합니다.</li></ul>
   <h3>예약과 교재 대금</h3>
   <p class="note" style="background:#fff6e0;border-radius:8px;padding:12px 14px">PADI 오픈워터·어드밴스드 과정은 예약금 대신 1인 ¥20,000의 <b>교재 대금</b>(PADI eLearning)을 받습니다. 결제가 확인되면 교재를 등록해 드리며, 교재 특성상 <b>등록한 뒤에는 환불되지 않습니다.</b> 등록한 교재는 다른 PADI 샵이나 강사와 강습할 때도 그대로 사용할 수 있습니다. 나머지 강습 요금은 강습을 마친 뒤 정산합니다.</p>
   <h3>라이센스 발급</h3>

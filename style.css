@@ -502,3 +502,5 @@ main .cta-row:not(:has(> :not(.kakao):not([data-chat]))){display:none}
 .bkp{padding-bottom:88px}.bkp .pt{padding-bottom:24px}
 @media(max-width:760px){.bkp .bkbar{gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}.bkbar .btn{font-size:16px;min-height:58px;word-break:keep-all}
 .bkp main .btn.kakao{display:inline-flex!important}}
+/* 오픈워터 2명 혜택 */
+.duo{display:grid;grid-template-columns:1fr 1.4fr;gap:14px;margin:18px 0}.duo>div{background:#fff;border:1px solid var(--line);border-top:3px solid var(--teal);border-radius:8px;padding:18px 20px}.duo h3{margin:0 0 8px}.duo ul{list-style:none;padding:0;margin:12px 0;display:flex;flex-wrap:wrap;gap:8px}.duo li{margin:0;padding:6px 12px;border-radius:6px;background:#e9f7f9;color:var(--navy);font-size:15px}.duo .note{font-size:14px;margin:0 0 12px}@media(max-width:760px){.duo{grid-template-columns:minmax(0,1fr)}}
