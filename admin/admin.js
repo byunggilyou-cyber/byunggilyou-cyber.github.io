@@ -22,7 +22,7 @@
   const PAY_WAYS = ['Square', '현금', '계좌 이체(엔)', '한국 계좌(원)', '기타', '없음'];
   const BAL_WAYS = ['현금', '카드(Square)', '계좌 이체', 'PayPay', '기타'];
   const LICENSE_WAYS = ['미확인', '메일로 받음', '카카오톡으로 받음', '현장에서 확인 예정', '현장에서 확인함', '해당 없음(오픈워터)'];
-  const MESSENGERS = ['카카오톡', '이메일', '왓츠앱', '인스타그램 DM', '라인', '전화', '기타'];
+  const MESSENGERS = ['공식 카톡', '개인 카톡', '이메일', '왓츠앱', '인스타그램 DM', '라인', '전화', '기타'];
 
   const pad = (n) => String(n).padStart(2, '0');
   const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -368,7 +368,9 @@
   function select(list, val) {
     const sel = document.createElement('select');
     for (const v of ['', ...list]) { const o = document.createElement('option'); o.value = v; o.textContent = v || '선택 안 함'; sel.append(o); }
-    sel.value = list.includes(val) ? val : '';
+    // 예전 값(예: 카카오톡)도 보이게 둡니다.
+    if (val && !list.includes(val)) { const o = document.createElement('option'); o.value = val; o.textContent = val; sel.append(o); }
+    sel.value = val || '';
     return sel;
   }
   // 금액 앞에 단위: 숫자만 있으면 엔(¥). ₩·$·원·엔이 적혀 있으면 그 단위.
@@ -443,7 +445,7 @@
       payState.className = 'paystate' + (/^결제 완료/.test(n['결제 확인'] || '') ? ' paid' : '');
     };
     way.addEventListener('change', showPay); link.addEventListener('input', showPay);
-    el.append(h, field('예약금 방식', way), field('예약금', amountRow), linkF, payRow, field('연락 메신저', msg), field('메신저 아이디', mid), field('라이센스 확인', lic), field('잔금', balRow), field('잔금 받은 방법', balWay), sqRow, sqList, field('잔금 받은 날', balDate), field('메모', memo), save);
+    el.append(h, field('예약금 방식', way), field('예약금', amountRow), linkF, payRow, field('연락 방식', msg), field('연락 아이디', mid), field('라이센스 확인', lic), field('잔금', balRow), field('잔금 받은 방법', balWay), sqRow, sqList, field('잔금 받은 날', balDate), field('메모', memo), save);
     showPay(); showSq();
     const apply = (note) => { ev.note = note; Object.assign(n, note); showPay(); showSq(); render(); };
     save.addEventListener('click', async () => {
@@ -737,8 +739,10 @@
       badge.className = 'badge' + (st === '확인 필요' ? ' check' : /대기/.test(st) ? ' wait' : st === '확정' ? ' ok' : '');
       badge.textContent = st || '상태 없음';
       head.append(badge);
+      if (b['접수 시각']) { const when = document.createElement('p'); when.className = 'when'; when.textContent = '접수 ' + b['접수 시각'] + (b['접수 경로'] ? ' · ' + b['접수 경로'] : ''); box.append(head, when); }
       const hint = document.createElement('p'); hint.className = 'hint'; hint.textContent = '항목을 누르면 고칠 수 있습니다. 저장하면 예약 시트와 캘린더 일정이 함께 바뀝니다.';
-      box.append(head, hint);
+      if (!head.parentNode) box.append(head);
+      box.append(hint);
       if (['결제 대기', '입금 대기', '확인 필요'].includes(st)) box.append(confirmBox(b));
       if (st === '확정') box.append(mailBox(b));
       for (const [k, type] of EDITABLE) box.append(fieldRow(k, type, b));
