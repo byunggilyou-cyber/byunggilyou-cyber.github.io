@@ -23,7 +23,7 @@ COL=dict(
 <p>모든 요금은 1인 기준이며 세금이 포함되어 있습니다. 케라마는 1명이면 싱글차지 5,000엔이 붙고, 같은 날 다른 예약자가 합류하면 받지 않습니다. 본섬 지역(만자, 나키진·모토부, 에몬즈, 헤도)은 2일 이상 다이빙하시는 분과 재방문 손님께 따로 안내하는 특별 투어 지역입니다.</p>'''),
   ('kerama','케라마 제도: 처음 오신다면 이곳','''<p>나하 미에구스쿠 항구에서 보트로 약 1시간 나가는 케라마 제도는 오키나와에서 가장 많은 다이버가 찾는 바다입니다. 수심 얕은 산호초부터 지형 포인트까지 고를 수 있어 초보부터 상급자까지 모두에게 맞고, 바다거북도 연중 만날 수 있습니다. 하루 보트 3회, 나하 국제거리 주변 숙소 픽업·드롭이 포함됩니다. 자세한 내용은 <a href="column-kerama.html">케라마 제도 다이빙 가이드</a>에 정리했습니다.</p>'''),
   ('manza','만자: 동굴 지형과 마크로 생물','''<p>산호군과 동굴 지형, 독특한 마크로 생물이 가득한 모래 지형이 있는 지역입니다. 대표 포인트 드림홀은 수직 동굴을 지나 출구에서 오키나와의 푸른 바다를 올려다보는 지형 포인트로, 부력 조절과 이퀄라이징에 문제가 없는 분께 맞습니다. 어드밴스드 이상이고 수중 라이트를 가지고 계셔야 합니다(라이트는 1,000엔에 렌탈할 수 있습니다).</p>
-<figure class="afig"><img src="img/columns/okinawa-manza-sea-fan-diver-1.jpg" alt="만자 바다의 주황색 부채산호와 다이버" width="900" height="507" loading="lazy"><figcaption>만자의 부채산호와 다이버</figcaption></figure>
+<figure class="afig"><img src="img/columns/okinawa-manza-sea-fan-diver-1.jpg" alt="만자 바다의 분홍빛 부채산호와 다이버" width="900" height="507" loading="lazy"><figcaption>만자의 부채산호와 다이버</figcaption></figure>
 <figure class="afig"><img src="img/columns/okinawa-manza-seahorse-1.jpg" alt="만자 바다의 붉은 해마" width="1200" height="900" loading="lazy"><figcaption>만자에서 만난 해마</figcaption></figure>'''),
   ('motobu','나키진·모토부: 생명력 넘치는 북부 바다','''<p>모토부의 민나섬은 물고기 떼와 산호초 지대, 세소코섬은 협곡과 수로 지형이 특징입니다. 나키진은 대규모 산호초 지대가 있고, 12월부터 7월까지는 목조 난파선과 만다린피시를 볼 수 있는 포인트가 열립니다. 오픈워터 이상이면 참가할 수 있습니다.</p>
 <figure class="afig"><img src="img/columns/okinawa-motobu-table-coral-1.jpg" alt="모토부 바다의 테이블 산호와 작은 물고기 떼" width="1200" height="800" loading="lazy"><figcaption>나키진·모토부의 산호와 물고기 떼</figcaption></figure>

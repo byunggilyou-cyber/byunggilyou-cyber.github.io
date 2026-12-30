@@ -84,7 +84,7 @@ art=f'''<nav class="crumb wrap" aria-label="현재 위치"><a href="index.html">
 <p>케라마 제도는 오키나와 본섬에서 서쪽으로 약 40km 떨어진 해상에 흩어진 섬들로 이루어진 해상국립공원입니다. 나하 항구에서 보트로 약 1시간 거리입니다.</p>
 <p>초보자에게 맞는 잔잔한 포인트부터 상급자가 찾는 드리프트·지형 포인트까지 수백 곳의 다이빙 포인트가 있습니다. 시야가 맑은 날이 많고, 산호초 지대에서 흰동가리와 바다거북을 높은 확률로 만날 수 있습니다.</p>
 <p>같은 케라마라도 보트마다 들르는 포인트와 성격이 다릅니다. 손님의 레벨과 리퀘스트를 보고 그날 이용할 보트를 고릅니다.</p>
-<figure class="afig"><img src="img/spots/okinawa-kerama-islands-diving-1.jpg" alt="케라마 제도 산호초 수중 사진" width="612" height="409" loading="lazy"><figcaption>케라마 제도에서 촬영</figcaption></figure>
+<figure class="afig"><img src="img/spots/okinawa-kerama-islands-diving-1.jpg" alt="케라마 제도 흰 모래 위의 바다거북과 다이버" width="612" height="409" loading="lazy"><figcaption>케라마 제도에서 촬영</figcaption></figure>
 
 <h2 id="level">누가 참가할 수 있는가</h2>
 <p>오픈워터 다이버 이상이면 참가할 수 있습니다. 포인트는 날씨와 함께 보트를 이용하는 다이버의 레벨에 맞춰 정합니다.</p>
