@@ -101,12 +101,14 @@
   function fld(k, label, type, opt) {
     opt = opt || {};
     return '<label class="fld"><span>' + label + (opt.req ? ' <i>*</i>' : '') + '</span><input type="' + (type || 'text') + '" name="' + k + '" value="' + esc(S.f[k]) + '"' +
-      (opt.ac ? ' autocomplete="' + opt.ac + '"' : '') + (opt.req ? ' required' : '') + '>' + (opt.note ? '<small>' + opt.note + '</small>' : '') + '</label>';
+      (opt.ac ? ' autocomplete="' + opt.ac + '"' : '') + (opt.req ? ' required' : '') + (opt.min ? ' min="' + opt.min + '"' : '') + (opt.max ? ' max="' + opt.max + '"' : '') + '>' + (opt.note ? '<small>' + opt.note + '</small>' : '') + '</label>';
   }
+  // 생년월일 달력은 만 9~80세 범위(투어 날 만 10세가 되는 손님 포함)에서만 고르게 함
+  function yearsAgo(n) { return (+today().slice(0, 4) - n) + today().slice(4).replace('-02-29', '-02-28'); }
   function step0() {
     var h = '<p class="lead">' + t('intro') + '</p><h2>' + t('sDiver') + '</h2>' +
       '<div class="row2">' + fld('nameKo', t('nameKo'), 'text', { req: S.lang === 'ko', ac: 'name' }) + fld('nameEn', t('nameEn'), 'text', { req: true }) + '</div>' +
-      '<div class="row2">' + fld('birth', t('birth'), 'date', { req: true, ac: 'bday' }) + fld('tourDate', t('tour'), 'date', { req: true }) + '</div>' +
+      '<div class="row2">' + fld('birth', t('birth'), 'date', { req: true, ac: 'bday', min: yearsAgo(80), max: yearsAgo(9) }) + fld('tourDate', t('tour'), 'date', { req: true }) + '</div>' +
       '<div class="fld"><span>' + t('course') + ' <i>*</i></span><div class="chips">' + W.courses.map(function (c) {
         return '<label><input type="radio" name="course" value="' + c.id + '"' + (S.f.course === c.id ? ' checked' : '') + '>' + L(c) + '</label>';
       }).join('') + '</div></div>' +
