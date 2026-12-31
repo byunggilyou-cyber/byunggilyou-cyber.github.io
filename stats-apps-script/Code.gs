@@ -27,7 +27,7 @@ function setup() {
   collect();
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'collect') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('collect').timeBased().everyHours(1).create();
-  Logger.log('예약 접수 스크립트의 STATS_SHEET 에 넣을 시트 번호: ' + p.getProperty('SHEET_ID'));
+  Logger.log('예약 접수 스크립트의 STATS_SHEET 와 같아야 하는 시트 번호: ' + p.getProperty('SHEET_ID'));
 }
 
 function collect() {
