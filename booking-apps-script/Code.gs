@@ -27,7 +27,6 @@
  *   AVAIL_URL      : 공석 자동 계산 웹 앱 주소 (…/exec)
  *   TELEGRAM_TOKEN : 텔레그램 봇 토큰 (유님이 BotFather에서 받아 직접 입력). 없으면 텔레그램 알림만 보내지 않습니다
  *   TELEGRAM_CHAT  : 알림을 받을 대화방 번호 (telegramConnect()가 자동으로 넣습니다)
- *   STATS_SHEET    : 'FLARE 방문 통계' 시트 번호 (stats-apps-script 의 setup() 실행 기록에 나옴). 없으면 방문 통계 화면만 비어 있습니다
  *   IG_TOKEN       : 인스타그램 연결 열쇠 (유님이 Meta 개발자 화면에서 받아 직접 입력). 없으면 인스타그램 게시만 하지 않습니다
  */
 var CFG = {
@@ -825,11 +824,10 @@ function contactParse_(t) {
 }
 function whenText_(d) { var t = d instanceof Date ? d : new Date(d); return isNaN(t) ? String(d || '') : Utilities.formatDate(t, CFG.TZ, 'yyyy-MM-dd HH:mm'); }
 
+var STATS_SHEET = '1GJ8IosiLymGIDG0qm8wJtuMoDRo_JsD1fznot_fmebA';   // 'FLARE 방문 통계' 시트 (샵 계정만 열람)
 // 방문 통계: 'FLARE 방문 통계' 스크립트가 1시간마다 시트에 적어 둔 자료를 그대로 돌려줍니다.
 function stats_() {
-  var id = prop_('STATS_SHEET');
-  if (!id) return { ok: false, error: 'not_ready' };
-  var sh = SpreadsheetApp.openById(id).getSheetByName('자료');
+  var sh = SpreadsheetApp.openById(STATS_SHEET).getSheetByName('자료');
   if (!sh || !sh.getLastRow()) return { ok: false, error: 'not_ready' };
   var t = sh.getRange(1, 1, sh.getLastRow(), 1).getValues().map(function (r) { return String(r[0]).replace(/^#/, ''); }).join('');
   return { ok: true, stats: JSON.parse(t) };
