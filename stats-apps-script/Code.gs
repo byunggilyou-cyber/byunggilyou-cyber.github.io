@@ -76,7 +76,8 @@ function range_(d, seg, notes) {
     step: { talk: one_(r[7]), form: one_(r[8]), done: one_(r[9]) }, pageTalk: rows_(r[10]), pageForm: rows_(r[11]) };
   if (d[2]) o.prev = { total: (rows_(r[12])[0] || [0, 0, 0, 0, 0]), columns: sum_(rows_(r[13])), step: { talk: one_(r[14]), form: one_(r[15]), done: one_(r[16]) } };
   // 구글 검색(서치 콘솔 연결) 기록: 2~3일 늦게 들어오고, 못 읽어도 나머지는 그대로 씁니다.
-  try {
+  // 이 기록은 나라로 나눌 수 없어 '전체'에만 담고, '한국만' 화면에서도 전체 숫자를 보여 줍니다.
+  if (seg === 'all') try {
     o.search = rows_(AnalyticsData.Properties.runReport(req_(['landingPagePlusQueryString'], ['organicGoogleSearchClicks', 'organicGoogleSearchImpressions', 'organicGoogleSearchAveragePosition'], cur, seg), PROPERTY));
   } catch (e) { if (notes.length < 3) notes.push('search: ' + String(e).slice(0, 300)); }
   return o;

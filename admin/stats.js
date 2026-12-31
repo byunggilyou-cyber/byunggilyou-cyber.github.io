@@ -186,7 +186,7 @@
     main.append(pick, chart); draw();
 
     // 4. 칼럼
-    const talk = group(R.pageTalk, (r) => clean(r[0]), 1), form = group(R.pageForm, (r) => clean(r[0]), 1), search = group((R.search || []).map((r) => [clean(r[0].split('?')[0]), r[1], r[2]]), (r) => r[0], 1);
+    const talk = group(R.pageTalk, (r) => clean(r[0]), 1), form = group(R.pageForm, (r) => clean(r[0]), 1), S = data.ranges[range].all.search, search = group((S || []).map((r) => [clean(r[0].split('?')[0]), r[1], r[2]]), (r) => r[0], 1);
     const known = new Set(columns.map((c) => c.path));
     const list = columns.concat([...pages.keys()].filter((p) => isCol(p) && !known.has(p)).map((p) => ({ path: p, title: p, at: 0 })))
       .map((c) => { const v = pages.get(c.path) || [0, 0, 0]; return { ...c, views: v[0], users: v[1], sec: v[1] ? v[2] / v[1] : 0, talk: (talk.get(c.path) || [0])[0], form: (form.get(c.path) || [0])[0] }; });
@@ -217,7 +217,7 @@
       add('문의 버튼', `${num(c.talk)}명 (${pct(c.talk, c.users)})`);
       add('예약 버튼', `${num(c.form)}명 (${pct(c.form, c.users)})`);
       const s = search.get(c.path);
-      if (R.search) add('구글 검색', s ? `결과에 ${num(s[1])}번 보임, ${num(s[0])}번 누름` : '아직 기록 없음');
+      if (S) add(seg === 'kr' ? '구글 검색(모든 나라)' : '구글 검색', s ? `결과에 ${num(s[1])}번 보임, ${num(s[0])}번 누름` : '아직 기록 없음');
       const src = byTop(group((R.colSrc || []).filter((r) => clean(r[0]) === c.path), (r) => srcName(r[1]), 2)).slice(0, 5);
       if (src.length) add('들어온 경로', src.map(([k, v]) => `${k} ${num(v[0])}`).join(', '));
       const m = new Map([...group((data.colDaily[seg] || []).filter((r) => clean(r[1]) === c.path), (r) => r[0], 2)].map(([k, v]) => [k, v[0]]));
