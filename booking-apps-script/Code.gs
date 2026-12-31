@@ -9,7 +9,8 @@
  *     확인이 필요한 예약은 유님께 사유와 [승인] 버튼이 담긴 메일을 보내고, 승인하면 그때 링크를 보냅니다.
  *  4) 10분마다 Square에서 결제 여부를 확인해, 결제되면 확정 메일(준비물·코스 안내)을 보내고
  *     캘린더 제목의 "(가)"를 뗍니다. 24시간 안에 결제가 없으면 가예약을 정리하고 손님께 알립니다.
- *     예약 메일의 [이 예약 취소하기]로 취소하면 사유와 환불 안내를 골라 손님께 취소 안내 메일을 보냅니다.
+ *     예약 메일의 [이 예약 취소하기]로 취소하면 사유를 고르고, Square로 받은 예약금은 그 자리에서 환불하고, 손님께 안내 메일을 보냅니다.
+ *     취소한 일정은 지우지 않고 제목에 '(캔슬)'을 붙여 회색으로 남깁니다(공석 계산은 이런 일정을 셈하지 않습니다).
  *  5) 예약 확인: 예약번호와 이메일이 둘 다 맞을 때만 상태를 돌려주고, 나중에 입력하기로 한 렌탈 사이즈·숙소를 받습니다.
  *  6) 매일 아침: 렌탈 사이즈·숙소가 비어 있으면 접수 다음 날부터 손님께 입력 요청 메일,
  *     투어 7일 전까지도 비어 있으면 유님께 한 번 알립니다.
@@ -162,67 +163,203 @@ function doGet(e) {
   if ((p.a === 'cancelinfo' || p.a === 'cancel') && p.id && p.t === sign_('cancel:' + p.id)) {
     if (p.a === 'cancelinfo') return out_(cancelInfo_(p.id));
     if (p.go !== '1') return html_('취소하지 않았습니다. 메일의 취소 링크를 다시 눌러 주십시오.');
-    return html_(cancel_(p.id, p.why, p.refund, p.mail === '1'));
+    return html_(cancel_(p.id, p.why, p.refund, p.mail === '1', p.memo));
   }
+  // 이미 취소한 예약의 예약금을 나중에 환불할 때 (같은 화면, 같은 서명)
+  if (p.a === 'refund' && p.go === '1' && p.id && p.t === sign_('cancel:' + p.id)) return html_(refundLater_(p.id, p.mail === '1'));
   return html_('플레어다이브 예약 접수');
 }
 
 // ===================== 예약 취소 (유님이 누름) =====================
-var CANCEL_WHY = { guest: '손님 요청', sea: '날씨·바다 상황', shop: '샵 사정' };
-var CANCEL_REFUND = { full: '전액 환불', none: '환불 없음', ask: '따로 연락' };
-function orderPaid_(oid) {
-  var o = oid && square_('get', '/orders/' + oid), order = o && o.order;
-  return !!(order && (order.state === 'COMPLETED' || ((order.tenders || []).length && order.net_amount_due_money && order.net_amount_due_money.amount === 0)));
+// g: 손님 메일 첫 문장의 종류
+var CANCEL_WHY = {
+  guest: { n: '손님 사정', g: 'guest' }, health: { n: '손님 건강 문제', g: 'guest' }, sea: { n: '날씨·바다 상황', g: 'sea' }, few: { n: '최소 인원 미달', g: 'few' },
+  shop: { n: '샵 사정', g: 'shop' }, dup: { n: '중복·잘못된 예약', g: 'dup' }, etc: { n: '기타', g: 'etc' }
+};
+// square: 지금 Square로 실제 환불 / full: 전액 환불한다고 안내만(현금·계좌로 받은 돈은 직접 돌려드림)
+var CANCEL_REFUND = { square: 'Square로 전액 환불', full: '전액 환불 안내(직접 환불)', none: '환불 없음', ask: '환불은 따로 연락' };
+var CANCEL_TAG = '(캔슬)', CANCEL_TITLE = /취소|캔슬|cancel|중단/i;   // 공석 자동 계산이 건너뛰는 낱말과 같습니다
+function stamp_() { return Utilities.formatDate(new Date(), CFG.TZ, 'MM-dd HH:mm'); }
+function addLog_(r, line) { setCell_(r, '확인 사유', (r.v['확인 사유'] ? r.v['확인 사유'] + '\n' : '') + line); }
+function orderDone_(order) { return !!(order && (order.state === 'COMPLETED' || ((order.tenders || []).length && order.net_amount_due_money && order.net_amount_due_money.amount === 0))); }
+function orderPaid_(oid) { var o = oid && square_('get', '/orders/' + oid); return orderDone_(o && o.order); }
+
+// Square로 받은 예약금: 결제마다 아직 환불하지 않은 금액을 셉니다. 처리 중인 환불도 이미 환불한 것으로 봅니다.
+// 돌려주는 값: { paid, err, left(환불할 수 있는 엔), done(이미 환불한 엔), pays: [{ id, left, n }] }. 조회에 실패하면 err=true이며 이때는 돈을 움직이지 않습니다.
+function sqDeposit_(v) {
+  var out = { paid: false, err: false, left: 0, done: 0, pays: [] }, oids = [], id = String(v['예약번호']);
+  if (v['주문 ID']) oids.push(String(v['주문 ID']));
+  try {   // 앱의 '우리 기록'에 따로 적은 Square 링크로 결제한 경우
+    var map = notesMap_();
+    Object.keys(map).forEach(function (k) { var n = map[k].v; if (n['예약번호'] === id && n['예약금 방식'] === 'Square' && n['주문 ID'] && oids.indexOf(n['주문 ID']) < 0) oids.push(n['주문 ID']); });
+  } catch (x) { Logger.log(x); }
+  try {
+    oids.forEach(function (oid) {
+      var o = square_('get', '/orders/' + oid);
+      if (!o || !o.order) { out.err = true; return; }
+      if (!orderDone_(o.order)) return;
+      (o.order.tenders || []).forEach(function (t) {
+        var g = square_('get', '/payments/' + (t.payment_id || t.id)), pay = g && g.payment;
+        if (!pay || (pay.amount_money || {}).currency !== 'JPY') { out.err = true; return; }
+        if (pay.status !== 'COMPLETED') return;
+        out.paid = true;
+        var ids = pay.refund_ids || [], used = 0;
+        ids.forEach(function (rid) {
+          var f = square_('get', '/refunds/' + rid), rf = f && f.refund;
+          if (!rf) { out.err = true; return; }
+          if (rf.status === 'PENDING' || rf.status === 'COMPLETED') used += rf.amount_money.amount;
+        });
+        used = Math.max(used, (pay.refunded_money || {}).amount || 0);
+        var left = Math.max(0, pay.amount_money.amount - used);
+        out.left += left; out.done += used;
+        out.pays.push({ id: pay.id, left: left, n: ids.length });
+      });
+    });
+  } catch (x) { Logger.log(x); out.err = true; }
+  return out;
 }
-// 돈을 받은 예약인지. 10분 점검 전에 막 결제한 경우도 있어 결제 대기는 Square에서 바로 확인합니다.
-function hasPaid_(v) { return v['상태'] === '확정' || (v['상태'] === '결제 대기' && orderPaid_(v['주문 ID'])); }
+var SQ_WHY = { INSUFFICIENT_PERMISSIONS_FOR_REFUND: 'Square 열쇠에 환불 권한이 없거나 잔액이 부족합니다', PAYMENT_NOT_REFUNDABLE: '환불할 수 없는 결제입니다(1년이 지난 결제 등)', PAYMENT_NOT_REFUNDABLE_DUE_TO_DISPUTE: '카드사 이의 제기 중인 결제입니다', REFUND_DECLINED: '카드사가 환불을 거절했습니다', REJECTED: 'Square 잔액이 부족해 거절되었습니다', FAILED: '카드사에서 환불에 실패했습니다' };
+// 남은 예약금을 처음 결제한 카드로 전액 환불합니다. 스크립트 잠금 안에서만 부릅니다.
+// idempotency_key가 결제와 지금까지의 환불 수로 정해지므로, 버튼을 두 번 누르거나 응답이 끊겨도 두 번 환불되지 않습니다.
+function sqRefund_(v, dep, whyText) {
+  var out = { ok: false, amount: 0, why: '', pending: false }, id = String(v['예약번호']), ids = [];
+  if (dep.err) { out.why = 'Square에서 결제 내용을 확인하지 못했습니다'; return out; }
+  if (!dep.left) { out.why = '환불할 금액이 없습니다'; return out; }
+  for (var i = 0; i < dep.pays.length; i++) {
+    var p = dep.pays[i]; if (!p.left) continue;
+    var res = null;
+    SQ_ERR_ = '';
+    try {
+      res = square_('post', '/refunds', { idempotency_key: sha_('refund|' + p.id + '|' + p.n + '|' + p.left).slice(0, 43), payment_id: p.id, amount_money: { amount: p.left, currency: 'JPY' }, reason: (id + ' ' + whyText).slice(0, 60) });
+    } catch (x) { SQ_ERR_ = 'NETWORK'; Logger.log(x); }
+    var rf = res && res.refund;
+    if (!rf || (rf.status !== 'PENDING' && rf.status !== 'COMPLETED')) {
+      var code = rf ? rf.status : SQ_ERR_;
+      out.why = SQ_WHY[code] || (code === 'NETWORK' ? 'Square의 응답을 받지 못했습니다. 화면을 다시 열면 환불되었는지 보입니다' : 'Square 오류 ' + (code || '알 수 없음'));
+      break;
+    }
+    out.amount += rf.amount_money.amount;
+    if (rf.status === 'PENDING') { out.pending = true; ids.push(rf.id); }
+  }
+  if (ids.length) PropertiesService.getScriptProperties().setProperty('refund:' + id, JSON.stringify({ ids: ids, name: String(v['대표자']) }));
+  out.ok = !out.why;
+  return out;
+}
+// 10분마다: 처리 중이던 환불이 끝났는지 봅니다. 나중에 실패하면 손님께는 환불했다고 안내된 상태이므로 유님께 바로 알립니다.
+function checkRefunds_() {
+  var P = PropertiesService.getScriptProperties(), all = P.getProperties();
+  Object.keys(all).forEach(function (k) {
+    if (k.indexOf('refund:') !== 0) return;
+    var o; try { o = JSON.parse(all[k]); } catch (x) { P.deleteProperty(k); return; }
+    var id = k.slice(7), wait = false, bad = '';
+    o.ids.forEach(function (rid) {
+      var f = square_('get', '/refunds/' + rid), st = f && f.refund && f.refund.status;
+      if (!st || st === 'PENDING') wait = true; else if (st !== 'COMPLETED') bad = st;
+    });
+    if (bad) {
+      var msg = o.name + '님 예약금 환불이 끝나지 못했습니다(' + (SQ_WHY[bad] || bad) + '). 예약번호 ' + id + '. 취소 화면을 다시 열어 환불하시거나 Square에서 확인해 주십시오.';
+      P.deleteProperty(k);
+      tg_('[환불 실패] ' + msg);
+      MailApp.sendEmail(CFG.OWNER_EMAIL, '[환불 실패] ' + id + ' ' + o.name, msg);
+      var r = findRow_(id); if (r) { addLog_(r, '환불 실패: ' + (SQ_WHY[bad] || bad) + ' (' + stamp_() + ')'); try { syncEvent_(r); } catch (x) {} }
+    } else if (!wait) { P.deleteProperty(k); tg_('[환불 완료] ' + o.name + '님 예약금 환불이 끝났습니다.\n예약번호 ' + id); }
+  });
+}
 function cancelInfo_(id) {
   var r = findRow_(id); if (!r) return { ok: false, msg: '예약을 찾지 못했습니다.' };
-  var v = r.v, st = String(v['상태']);
-  if (st === '취소' || st === '기한 만료') return { ok: false, msg: '이미 정리된 예약입니다. 현재 상태: ' + st };
+  var v = r.v, st = String(v['상태']), gone = st === '취소' || st === '기한 만료';
+  var dep = sqDeposit_(v);
+  if (gone && !dep.left) return { ok: false, msg: '이미 정리된 예약입니다. 현재 상태: ' + st + (dep.err ? '. Square 결제는 확인하지 못했습니다.' : dep.done ? '. 예약금 ¥' + num_(dep.done) + '은 이미 환불했습니다.' : '') };
   var start = fmt_(v['시작일']), today = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd');
-  return { ok: true, id: id, name: String(v['대표자']), course: String(v['코스']), date: start, n: +v['인원'], status: st, email: String(v['이메일'] || ''),
-    paid: hasPaid_(v), padi: padi_(v['코스']), dep: depWord_(v['코스'], 'ko'), left: Math.round((Date.parse(start) - Date.parse(today)) / 864e5) };
+  return { ok: true, id: id, name: String(v['대표자']), course: String(v['코스']), date: start, n: +v['인원'], status: st, email: String(v['이메일'] || ''), gone: gone,
+    paid: st === '확정' || dep.paid, sq: dep.err ? 0 : dep.left, sqDone: dep.done, sqErr: dep.err, padi: padi_(v['코스']), dep: depWord_(v['코스'], 'ko'), left: Math.round((Date.parse(start) - Date.parse(today)) / 864e5),
+    whys: Object.keys(CANCEL_WHY).map(function (k) { return [k, CANCEL_WHY[k].n]; }) };
 }
-function cancel_(id, why, refund, mail) {
+// 취소한 일정은 지우지 않고 제목에 (캔슬)을 붙여 회색으로 남깁니다.
+function cancelEvent_(r) {
+  var ev = getEvent_(r.v); if (!ev) return false;
+  var t = String(ev.getTitle()).replace(/^\(가\)/, '');
+  ev.setTitle(CANCEL_TITLE.test(t) ? t : CANCEL_TAG + ' ' + t);
+  try { ev.setColor(CalendarApp.EventColor.GRAY); } catch (x) {}
+  ev.setDescription(descOf_(r.v, memoOf_(ev.getDescription())));
+  return true;
+}
+function mailCancel_(v, why, refund, amount) {
+  var to = String(v['이메일'] || '').trim();
+  if (!/^\S+@\S+\.\S+$/.test(to)) return '이메일 주소가 없어';
+  try { sendCancelMail_(v, why, refund, amount); return ''; } catch (x) { Logger.log(x); return '메일 전송 오류로'; }
+}
+function mailSaid_(v, mail, bad) {
+  return !mail ? ' 손님께 메일은 보내지 않았습니다.' : bad ? ' ' + bad + ' 손님께 안내 메일을 보내지 못했습니다. 직접 연락해 주십시오.' : ' 손님께 안내 메일을 보냈습니다(' + String(v['이메일']).trim() + ').';
+}
+function cancel_(id, why, refund, mail, memo) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var r = findRow_(id); if (!r) return '예약을 찾지 못했습니다.';
+    var v = r.v, st = String(v['상태']), w = CANCEL_WHY.hasOwnProperty(why) ? CANCEL_WHY[why] : null;
+    if (st === '취소' || st === '기한 만료') return '이미 정리된 예약입니다. 현재 상태: ' + st;
+    if (!w) return '취소 사유를 골라 주십시오. 아직 취소하지 않았습니다.';
+    var dep = sqDeposit_(v);
+    // 방금 결제했을 수도 있는데 확인이 안 되면 '결제 없음'으로 안내하지 않도록 멈춥니다.
+    if (dep.err && st === '결제 대기') return 'Square에서 결제 여부를 확인하지 못해 취소하지 않았습니다. 잠시 후 다시 눌러 주십시오.';
+    var paid = st === '확정' || dep.paid;
+    if (paid && !CANCEL_REFUND.hasOwnProperty(refund)) return '결제가 확인된 예약입니다. 취소 화면을 다시 열어 환불 방법을 골라 주십시오. 아직 취소하지 않았습니다.';
+    memo = String(memo || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    var back = null;
+    if (paid && refund === 'square') {
+      // 이미 전액 환불된 결제(응답이 끊겼거나 Square에서 직접 환불)는 다시 환불하지 않고 취소와 안내만 합니다.
+      back = !dep.err && !dep.left && dep.done ? { ok: true, amount: dep.done, done: true } : sqRefund_(v, dep, 'cancelled');
+      if (!back.ok) {
+        if (back.amount) addLog_(r, 'Square 일부 환불: ¥' + num_(back.amount) + ' (' + stamp_() + ')');
+        return '환불하지 못해 예약도 취소하지 않았습니다. ' + back.why + '.' + (back.amount ? ' 다만 ¥' + num_(back.amount) + '은 이미 환불되었습니다.' : '') + ' 환불 없이 먼저 취소하시려면 "나중에 정하고 따로 연락"을 골라 주십시오.';
+      }
+    }
+    setCell_(r, '상태', '취소');
+    try { dropLink_(id); } catch (x) { Logger.log(x); }
+    var bad = mail ? mailCancel_(v, w.g, paid ? refund : '', back && back.amount) : '';
+    var log = '취소: ' + w.n + (memo ? ' - ' + memo : '') + (paid ? ', ' + CANCEL_REFUND[refund] + (back ? ' ¥' + num_(back.amount) : '') : ', 결제 전') + (mail && !bad ? ', 안내 메일 보냄' : ', 안내 메일 없음') + ' (' + stamp_() + ')';
+    addLog_(r, log);
+    var evNote = ' 캘린더 일정은 제목에 ' + CANCEL_TAG + '을 붙여 남겨 두었습니다.';
+    try { if (!cancelEvent_(r)) evNote = ' 캘린더에서 이 예약 일정을 찾지 못했습니다.'; } catch (x) { Logger.log(x); evNote = ' 캘린더 제목은 바꾸지 못했으니 직접 "캔슬"을 붙여 주십시오.'; }
+    var money = back ? ' ¥' + num_(back.amount) + (back.done ? '은 이미 환불되어 있어 다시 환불하지 않았습니다.' : '을 결제한 카드로 환불했습니다.') + (back.pending ? ' Square가 처리하는 중이며 끝나면 텔레그램으로 알려 드립니다.' : '') : paid && refund === 'full' ? ' 환불은 직접 처리해 주십시오.' : '';
+    tg_('[예약 취소] ' + tgLine_(v) + '\n' + '사유 ' + w.n + (paid ? '\n' + CANCEL_REFUND[refund] + (back ? ' ¥' + num_(back.amount) : '') : ''));
+    return '예약 ' + id + '을(를) 취소했습니다.' + money + evNote + mailSaid_(v, mail, bad);
+  } finally { lock.releaseLock(); }
+}
+// 이미 취소(또는 기한 만료)한 예약의 남은 예약금을 환불합니다.
+function refundLater_(id, mail) {
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var r = findRow_(id); if (!r) return '예약을 찾지 못했습니다.';
     var v = r.v, st = String(v['상태']);
-    if (st === '취소' || st === '기한 만료') return '이미 정리된 예약입니다. 현재 상태: ' + st;
-    if (!CANCEL_WHY[why]) return '취소 사유를 골라 주십시오. 아직 취소하지 않았습니다.';
-    var paid = hasPaid_(v), to = String(v['이메일'] || '').trim();
-    if (paid && !CANCEL_REFUND[refund]) return '결제가 확인된 예약입니다. 메일의 취소 링크를 다시 열어 환불 안내를 골라 주십시오. 아직 취소하지 않았습니다.';
-    setCell_(r, '상태', '취소');
-    try { dropLink_(id); } catch (x) { Logger.log(x); }
-    var evNote = '';
-    try { var ev = getEvent_(v); if (ev) ev.deleteEvent(); } catch (x) { evNote = ' 캘린더 일정은 지우지 못했으니 직접 지워 주십시오.'; }
-    var sent = false, bad = '';
-    if (mail) {
-      if (!/^\S+@\S+\.\S+$/.test(to)) bad = '이메일 주소가 없어';
-      else { try { sendCancelMail_(v, why, paid ? refund : ''); sent = true; } catch (x) { bad = '메일 전송 오류로'; Logger.log(x); } }
-    }
-    var log = '취소: ' + CANCEL_WHY[why] + (paid ? ', ' + CANCEL_REFUND[refund] : '') + (sent ? ', 안내 메일 보냄' : ', 안내 메일 없음') + ' (' + Utilities.formatDate(new Date(), CFG.TZ, 'MM-dd HH:mm') + ')';
-    setCell_(r, '확인 사유', (v['확인 사유'] ? v['확인 사유'] + '\n' : '') + log);
-    var money = paid && refund === 'full' ? ' 환불은 자동으로 되지 않으니 직접 처리해 주십시오.' : '';
-    tg_('[예약 취소] ' + tgLine_(v) + '\n' + log + (money ? '\n' + money.trim() : ''));
-    return '예약 ' + id + '을(를) 취소했습니다.' + (evNote || ' 캘린더 일정도 지웠습니다.') +
-      (sent ? ' 손님께 취소 안내 메일을 보냈습니다(' + to + ').' : bad ? ' ' + bad + ' 손님께 안내 메일을 보내지 못했습니다. 직접 연락해 주십시오.' : ' 손님께 메일은 보내지 않았습니다.') + money;
+    if (st !== '취소' && st !== '기한 만료') return '아직 취소하지 않은 예약입니다. 취소 화면에서 취소와 환불을 함께 해 주십시오.';
+    var back = sqRefund_(v, sqDeposit_(v), 'refund after cancellation');
+    if (back.amount) addLog_(r, 'Square 환불: ¥' + num_(back.amount) + ' (' + stamp_() + ')');
+    if (!back.ok) return '환불하지 못했습니다. ' + back.why + '.' + (back.amount ? ' 다만 ¥' + num_(back.amount) + '은 환불되었습니다.' : '');
+    try { syncEvent_(r); } catch (x) { Logger.log(x); }
+    var bad = mail ? mailCancel_(v, 'refund', 'square', back.amount) : '';
+    tg_('[예약금 환불] ' + tgLine_(v) + '\nSquare로 ¥' + num_(back.amount) + ' 환불');
+    return '¥' + num_(back.amount) + '을 결제한 카드로 환불했습니다.' + (back.pending ? ' Square가 처리하는 중이며 끝나면 텔레그램으로 알려 드립니다.' : '') + mailSaid_(v, mail, bad);
   } finally { lock.releaseLock(); }
 }
-// refund가 비어 있으면 결제 전 예약입니다.
-function sendCancelMail_(v, why, refund) {
-  var lang = langOf_(v), cn = v['코스'], dw = depWord_(cn, lang), amt = tgMoney_(v['예약금']).replace(/ \(.*$/, ''), pol = site_(lang) + '/refund';
+// refund가 비어 있으면 결제 전 예약입니다. amount: Square로 실제 환불한 엔
+function sendCancelMail_(v, why, refund, amount) {
+  var lang = langOf_(v), cn = v['코스'], dw = depWord_(cn, lang), amt = amount ? '¥' + num_(amount) : tgMoney_(v['예약금']).replace(/ \(.*$/, ''), pol = site_(lang) + '/refund';
   var top = {
     guest: { ko: '요청하신 대로 아래 예약을 취소했습니다.', en: 'as you requested, we have cancelled the booking below.', ja: 'ご依頼のとおり、下記のご予約をキャンセルしました。' },
     sea: { ko: '날씨와 바다 상황을 확인한 결과, 안전하게 진행하기 어렵다고 판단해 아래 예약을 취소했습니다. 기다려 주셨는데 안내해 드리지 못해 죄송합니다.', en: 'after checking the weather and sea conditions, we judged that it cannot go ahead safely and have cancelled the booking below. We are sorry that we cannot take you diving this time.', ja: '天候と海況を確認した結果、安全な実施が難しいと判断し、下記のご予約を中止とさせていただきました。楽しみにしていただいたところ、ご案内できず申し訳ございません。' },
-    shop: { ko: '저희 사정으로 아래 예약을 진행하기 어려워 취소했습니다. 불편을 드려 죄송합니다.', en: 'we are unable to run the booking below for reasons on our side and have cancelled it. We apologise for the inconvenience.', ja: '当店の都合により下記のご予約の実施が難しくなり、キャンセルとさせていただきました。ご迷惑をおかけし申し訳ございません。' }
+    shop: { ko: '저희 사정으로 아래 예약을 진행하기 어려워 취소했습니다. 불편을 드려 죄송합니다.', en: 'we are unable to run the booking below for reasons on our side and have cancelled it. We apologise for the inconvenience.', ja: '当店の都合により下記のご予約の実施が難しくなり、キャンセルとさせていただきました。ご迷惑をおかけし申し訳ございません。' },
+    few: { ko: '최소 진행 인원이 모이지 않아 아래 예약을 취소했습니다. 안내해 드리지 못해 죄송합니다.', en: 'the minimum number of participants was not reached, so we have cancelled the booking below. We are sorry that we cannot take you diving this time.', ja: '最少催行人数に達しなかったため、下記のご予約をキャンセルとさせていただきました。ご案内できず申し訳ございません。' },
+    dup: { ko: '중복되거나 잘못 접수된 아래 예약을 취소했습니다. 다른 예약에는 영향이 없습니다.', en: 'we have cancelled the booking below because it was a duplicate or was entered by mistake. Any other booking you have is not affected.', ja: '重複または誤って受け付けた下記のご予約をキャンセルしました。ほかのご予約には影響ありません。' },
+    etc: { ko: '아래 예약을 취소했습니다.', en: 'we have cancelled the booking below.', ja: '下記のご予約をキャンセルしました。' },
+    refund: { ko: '취소하신 아래 예약의 환불을 안내해 드립니다.', en: 'this is about the refund for your cancelled booking below.', ja: 'キャンセルとなった下記のご予約の返金についてご案内いたします。' }
   }[why];
   var money = !refund ? { ko: '결제하신 금액이 없으므로 따로 하실 일은 없습니다. ⟦이전에 받으신 결제·입금 안내로는 결제하지 말아 주십시오.⟧', en: 'You have not been charged, so there is nothing you need to do. ⟦Please do not pay using any payment link we sent earlier.⟧', ja: 'お支払いは発生していませんので、お手続きは不要です。⟦以前お送りした決済リンクからはお支払いにならないようお願いいたします。⟧' }
+    : refund === 'square' ? { ko: '💳 ⟦' + dw + ' ' + amt + '을 결제하신 카드로 전액 환불 처리했습니다.⟧ 카드사에 따라 반영까지 10영업일 정도 걸릴 수 있습니다.', en: '💳 ⟦We have refunded your ' + dw + ' of ' + amt + ' in full to the card you paid with.⟧ It can take about 10 business days to appear, depending on your card company.', ja: '💳 ⟦' + dw + ' ' + amt + 'を、お支払いのカードへ全額返金する手続きをいたしました。⟧カード会社により、反映まで10営業日ほどかかることがあります。' }
     : refund === 'full' ? { ko: '💳 ⟦' + dw + ' ' + amt + '은 전액 환불해 드립니다.⟧ 카드로 결제하신 경우 카드사에 따라 반영까지 며칠 걸릴 수 있습니다.', en: '💳 ⟦We will refund your ' + dw + ' of ' + amt + ' in full.⟧ If you paid by card, it can take several days to appear, depending on your card company.', ja: '💳 ⟦' + dw + ' ' + amt + 'は全額返金いたします。⟧カードでお支払いの場合、カード会社により反映まで数日かかることがあります。' }
     : refund === 'none' ? { ko: '💳 ⟦' + dw + ' ' + amt + '은 환불되지 않습니다.⟧ 기준은 <a href="' + pol + '">환불 정책</a>에서 확인하실 수 있습니다.', en: '💳 ⟦Your ' + dw + ' of ' + amt + ' is not refundable.⟧ You can read the terms in our <a href="' + pol + '">refund policy</a>.', ja: '💳 ⟦' + dw + ' ' + amt + 'は返金の対象外となります。⟧基準は<a href="' + pol + '">キャンセルポリシー</a>をご確認ください。' }
     : { ko: '💳 결제하신 ' + dw + ' ' + amt + '의 환불 여부는 확인한 뒤 따로 연락드리겠습니다.', en: '💳 We will check the refund of your ' + dw + ' (' + amt + ') and contact you separately.', ja: '💳 お支払いいただいた' + dw + ' ' + amt + 'の返金については、確認のうえ別途ご連絡いたします。' };
-  MailApp.sendEmail({ to: v['이메일'], name: shop_(lang), replyTo: CFG.OWNER_EMAIL, subject: '[' + shop_(lang) + '] ' + L_(lang, { ko: '예약 취소 안내 ', en: 'Booking cancelled ', ja: 'ご予約キャンセルのお知らせ ' }) + v['예약번호'],
+  MailApp.sendEmail({ to: v['이메일'], name: shop_(lang), replyTo: CFG.OWNER_EMAIL, subject: '[' + shop_(lang) + '] ' + L_(lang, why === 'refund' ? { ko: '환불 안내 ', en: 'Refund ', ja: '返金のご案内 ' } : { ko: '예약 취소 안내 ', en: 'Booking cancelled ', ja: 'ご予約キャンセルのお知らせ ' }) + v['예약번호'],
     htmlBody: wrap_('<p>' + hi_(v['대표자'], lang) + L_(lang, top) + '</p>' + line_(v['예약번호'], cn, fmt_(v['시작일']), +v['인원'], lang) + '<p>' + L_(lang, money) + '</p>' +
       '<p>' + L_(lang, { ko: '다른 날짜로 다시 예약하시거나 궁금하신 점이 있으면 이 메일에 답장하시거나 카카오톡으로 문의해 주십시오.', en: 'To book another date, or if you have any questions, please reply to this email or message us on WhatsApp.', ja: '別の日程でのご予約やご不明な点は、このメールへの返信またはLINEでお問い合わせください。' }) + '</p>', lang) });
 }
@@ -408,6 +545,7 @@ function checkPayments() {
   // 유님이 봇 토큰을 넣으면 다음 점검 때 자동으로 대화방을 연결하고 시험 알림을 보냅니다.
   if (prop_('TELEGRAM_TOKEN') && !prop_('TELEGRAM_CHAT')) { try { telegramConnect(); } catch (x) { Logger.log('텔레그램 연결 실패'); } }
   try { checkNoteLinks_(); } catch (x) { Logger.log(x); }
+  try { checkRefunds_(); } catch (x) { Logger.log(x); }
   try { pairPost_(); } catch (x) { Logger.log(x); }
   try { igConnect_(); igPost_(); } catch (x) { Logger.log('인스타그램 게시 점검 실패'); }
   var sh = sheet_(), data = sh.getDataRange().getValues(), head = data[0];
@@ -725,7 +863,7 @@ function admin_(req) {
     });
     var ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
     var src; try { src = JSON.parse(r.v['원본'] || '{}'); } catch (x) { src = {}; }
-    return { ok: true, booking: o, raw: rawView_(r.v['원본']), edit: { people: (src.people || []).map(function (p) { var c = {}; Object.keys(p).forEach(function (k) { c[k] = p[k]; }); c.sText = shoeText_(p); return c; }), hotel: hotelText_(src) || String(r.v['숙소'] || '') }, opts: editOpts_(), cancelUrl: ['취소', '기한 만료'].indexOf(String(r.v['상태'])) < 0 ? actUrl_() + '?a=cancel&id=' + id + '&t=' + sign_('cancel:' + id) : '', sheetUrl: ss.getUrl() + '#gid=' + sheet_().getSheetId() + '&range=A' + r.row };
+    return { ok: true, booking: o, raw: rawView_(r.v['원본']), edit: { people: (src.people || []).map(function (p) { var c = {}; Object.keys(p).forEach(function (k) { c[k] = p[k]; }); c.sText = shoeText_(p); return c; }), hotel: hotelText_(src) || String(r.v['숙소'] || '') }, opts: editOpts_(), cancelUrl: ['취소', '기한 만료'].indexOf(String(r.v['상태'])) < 0 || r.v['주문 ID'] ? actUrl_() + '?a=cancel&id=' + id + '&t=' + sign_('cancel:' + id) : '', sheetUrl: ss.getUrl() + '#gid=' + sheet_().getSheetId() + '&range=A' + r.row };
   }
   if (req.op === 'note') return noteSave_(req.note || {});
   if (req.op === 'edit') return bookingEdit_(req.edit || {});
@@ -1195,7 +1333,7 @@ function pairs_() {
     if (act.filter(function (b) { return hit(a.date, b.date); }).length === 1) found[a.date + '|' + a.lang] = 1;
   });
   eventsOf_([CFG.CAL.scuba], new Date(from + 'T00:00:00+09:00'), new Date(addDays_(from, 200) + 'T00:00:00+09:00')).forEach(function (e) {
-    var m = e.all && e.start >= from && textOf_(e.desc).match(/1명\s*모집\s*[:：]?\s*(한국어|영어|일본어)/);
+    var m = e.all && e.start >= from && !CANCEL_TITLE.test(e.title) && textOf_(e.desc).match(/1명\s*모집\s*[:：]?\s*(한국어|영어|일본어)/);
     if (m && act.filter(function (b) { return hit(e.start, b.date); }).length <= 1) found[e.start + '|' + PAIR_LANG[m[1]]] = 1;
   });
   var av = availability_();
@@ -1316,6 +1454,7 @@ function igPost_() {
 }
 
 // ===================== Square =====================
+var SQ_ERR_ = '';   // 마지막 Square 오류 코드
 function square_(method, path, body) {
   var token = prop_('SQUARE_TOKEN');
   if (!token) return null;
@@ -1324,7 +1463,7 @@ function square_(method, path, body) {
   if (body) opt.payload = JSON.stringify(body);
   var res = UrlFetchApp.fetch(CFG.SQUARE_API + path, opt);
   var j = JSON.parse(res.getContentText() || '{}');
-  if (res.getResponseCode() >= 300) { Logger.log(res.getContentText()); return null; }
+  if (res.getResponseCode() >= 300) { Logger.log(res.getContentText()); SQ_ERR_ = ((j.errors || [])[0] || {}).code || 'HTTP ' + res.getResponseCode(); return null; }
   return j;
 }
 
@@ -1632,7 +1771,7 @@ function ownerMail_(row, id) {
   var btn = row['점검'] === '확인 필요'
     ? '<p><a href="' + actUrl_() + '?a=approve&id=' + id + '&t=' + sign_(id) + '" style="display:inline-block;background:#1c244b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">' + (team ? '승인하고 계좌 입금 안내 보내기' : '승인하고 결제 링크 보내기') + '</a></p><p style="color:#666">손님과 먼저 상담하실 때는 승인하지 말고 메일·카카오톡으로 연락하십시오.</p>'
     : (team ? '<p>점검을 통과해 한국 계좌 입금 안내를 손님께 바로 보냈습니다. 입금 확인 버튼은 [입금 대기] 메일에 있습니다.</p>' : '<p>점검을 통과해 결제 링크를 손님께 바로 보냈습니다.</p>');
-  btn += '<p style="font-size:13px"><a href="' + actUrl_() + '?a=cancel&id=' + id + '&t=' + sign_('cancel:' + id) + '" style="color:#a33">이 예약 취소하기 (다음 화면에서 사유를 고르면 손님께 안내 메일을 보냅니다)</a></p>';
+  btn += '<p style="font-size:13px"><a href="' + actUrl_() + '?a=cancel&id=' + id + '&t=' + sign_('cancel:' + id) + '" style="color:#a33">이 예약 취소하기 (다음 화면에서 사유를 고르고 예약금 환불과 안내 메일까지 처리합니다)</a></p>';
   return wrap_(btn + '<table style="border-collapse:collapse;font-size:14px">' + rows + '</table>');
 }
 

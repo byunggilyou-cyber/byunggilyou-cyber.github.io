@@ -315,28 +315,41 @@ async function handleWaiverDone(request, env) {
   } catch { return json({ ok: false, error: 'upstream' }, 502); }
 }
 // 유님 메일의 승인·입금 확인·취소 버튼 (/act): 서명은 Apps Script가 확인합니다. 여기서는 그대로 전달만 합니다.
-// 취소는 손님께 메일이 가므로, 링크를 열면 확인 화면만 보이고 화면의 버튼(POST)을 눌러야 취소됩니다.
+// 취소는 손님께 메일이 가므로, 링크를 열면 확인 화면만 보이고 화면의 버튼(POST)을 눌러야 취소됩니다. Square로 받은 예약금 환불도 이 화면에서 합니다.
 const actEsc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const actPage = (html) => new Response(`<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>플레어다이브 예약 처리</title><style>body{font:16px/1.7 sans-serif;padding:28px;max-width:560px;margin:auto;color:#222}h1{font-size:20px;color:#1c244b}fieldset{border:1px solid #d5dde0;border-radius:8px;margin:0 0 16px;padding:10px 14px}legend{font-weight:700;padding:0 6px}label{display:block;padding:5px 0}button{font:inherit;font-weight:700;background:#a33;color:#fff;border:0;border-radius:8px;padding:12px 20px}.s{color:#666;font-size:14px}</style><body><h1>예약 처리</h1>${html}</body></html>`,
+const actPage = (html) => new Response(`<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>플레어다이브 예약 처리</title><style>body{font:16px/1.7 sans-serif;padding:28px;max-width:560px;margin:auto;color:#222}h1{font-size:20px;color:#1c244b}fieldset{border:1px solid #d5dde0;border-radius:8px;margin:0 0 16px;padding:10px 14px}legend{font-weight:700;padding:0 6px}label{display:block;padding:5px 0}input[type=text]{font:inherit;width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #b9c4c8;border-radius:8px;margin-top:6px}.r{color:#a33;font-weight:700}button{font:inherit;font-weight:700;background:#a33;color:#fff;border:0;border-radius:8px;padding:12px 20px}.s{color:#666;font-size:14px}</style><body><h1>예약 처리</h1>${html}</body></html>`,
   { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' } });
+const ACT_MONEY_FAIL = '결과를 받지 못했습니다. 취소나 환불이 이미 되었을 수 있으니, 메일이나 관리 앱에서 취소 화면을 다시 열어 현재 상태를 확인해 주십시오. 다시 눌러도 두 번 환불되지는 않습니다.';
 const ACT_FAIL = '처리하지 못했습니다. 잠시 후 다시 눌러 주십시오.';
 async function actCall(q) {
   const r = await fetch(BOOKING_URL + '?' + new URLSearchParams(q), { redirect: 'follow' });
   const body = (await r.text()).trim();
   return r.ok && body && !body.startsWith('<') ? body : '';
 }
+const yen = (n) => '¥' + Math.round(Number(n) || 0).toLocaleString('en-US');
 function cancelForm(i, id, t) {
-  const radio = (name, val, text, on) => `<label><input type="radio" name="${name}" value="${val}"${on ? ' checked' : ''} required> ${text}</label>`;
-  const dep = actEsc(i.dep), late = i.left < 8;
-  // 결제한 예약의 환불 안내 기본값: PADI 교재 대금은 등록 여부를 유님만 아시므로 '따로 연락', 그 밖에는 환불 정책(8일 전까지 전액)대로 고릅니다.
-  const def = i.padi ? 'ask' : late ? 'none' : 'full';
-  const money = i.paid ? `<fieldset><legend>${dep} 환불 안내</legend>${radio('refund', 'full', '전액 환불한다고 안내', def === 'full')}${radio('refund', 'none', '환불되지 않는다고 안내', def === 'none')}${radio('refund', 'ask', '확인 후 따로 연락드린다고 안내', def === 'ask')}<p class="s">투어까지 ${Number(i.left)}일 남았습니다. ${i.padi ? '교재를 이미 등록했으면 환불되지 않습니다.' : '손님 사정이면 8일 전까지 전액 환불, 7일 전부터 환불 불가입니다. 날씨나 샵 사정이면 전액 환불입니다.'} 실제 환불은 자동으로 되지 않으니 직접 처리해 주십시오.${i.left <= 1 ? ' 전날·당일 취소 요금(투어 요금 전액) 청구는 이 메일에 들어가지 않습니다.' : ''}</p></fieldset>` : '<p class="s">아직 결제하지 않은 예약입니다. 보내 둔 결제 링크도 함께 지웁니다.</p>';
-  const js = i.paid && !i.padi ? `<script>document.querySelectorAll('[name=why]').forEach(function(e){e.addEventListener('change',function(){document.querySelector('[name=refund][value='+(e.value==='guest'?'${def}':'full')+']').checked=true;});});</script>` : '';
-  return `<p><b>${actEsc(i.name)}</b> · ${Number(i.n)}명 · ${actEsc(i.course)}<br>${actEsc(i.date)} · 현재 상태: ${actEsc(i.status)}<br>${actEsc(id)}</p>
-<form method="post" action="/act" onsubmit="this.querySelector('button').disabled=true"><input type="hidden" name="a" value="cancel"><input type="hidden" name="id" value="${actEsc(id)}"><input type="hidden" name="t" value="${actEsc(t)}">
-<fieldset><legend>취소 사유</legend>${radio('why', 'guest', '손님 요청')}${radio('why', 'sea', '날씨·바다 상황')}${radio('why', 'shop', '샵 사정')}</fieldset>${money}
-<label><input type="checkbox" name="mail" value="1" checked> 손님께 취소 안내 메일 보내기 (${actEsc(i.email || '이메일 없음')})</label>
-<p><button type="submit">예약 취소하기</button></p></form><p class="s">취소하면 캘린더 일정이 지워지고 되돌릴 수 없습니다. 취소하지 않으시려면 이 화면을 닫으십시오.</p>${js}`;
+  const radio = (name, val, text, on) => `<label><input type="radio" name="${name}" value="${actEsc(val)}"${on ? ' checked' : ''} required> ${text}</label>`;
+  const dep = actEsc(i.dep), sq = Number(i.sq) || 0, left = Number(i.left);
+  const head = `<p><b>${actEsc(i.name)}</b> · ${Number(i.n)}명 · ${actEsc(i.course)}<br>${actEsc(i.date)} · 현재 상태: ${actEsc(i.status)}<br>${actEsc(id)}</p>`;
+  const form = (a, inner) => `<form method="post" action="/act"><input type="hidden" name="a" value="${a}"><input type="hidden" name="id" value="${actEsc(id)}"><input type="hidden" name="t" value="${actEsc(t)}">${inner}</form>`;
+  const once = `document.querySelector('form').addEventListener('submit',function(){var b=this.querySelector('button');b.disabled=true;b.textContent='처리하는 중입니다…';});`;
+  const mail = (text) => `<label><input type="checkbox" name="mail" value="1" checked> ${text} (${actEsc(i.email || '이메일 없음')})</label>`;
+  // 이미 취소한 예약: 남은 예약금 환불만
+  if (i.gone) return `${head}${form('refund', `<p>Square로 받은 ${dep} <b>${yen(sq)}</b>이 아직 환불되지 않았습니다. 결제한 카드로 전액 돌려드립니다.</p>${mail('손님께 환불 안내 메일 보내기')}<p><button type="submit">${yen(sq)} 환불하기</button></p>`)}<p class="s">환불하면 되돌릴 수 없습니다. 환불하지 않으시려면 이 화면을 닫으십시오.</p><script>${once}</script>`;
+  // 기본값: 손님 사정은 환불 정책대로(8일 전까지 전액), 샵 쪽 사유는 전액 환불. PADI 교재 대금은 등록 여부를 유님만 아시므로 '나중에'.
+  const done = !sq && !i.sqErr && Number(i.sqDone) || 0;   // 이미 전액 환불된 결제
+  const full = sq || done ? 'square' : 'full';
+  const def = { guest: left < 8 ? 'none' : full, health: left < 8 ? 'none' : full, etc: 'ask' };
+  const pick = {};
+  for (const [k] of i.whys) pick[k] = i.padi ? 'ask' : def[k] || full;
+  const money = i.paid ? `<fieldset><legend>${dep} 환불</legend>${sq ? radio('refund', 'square', `<b>지금 Square로 ${yen(sq)} 전액 환불</b> (결제한 카드로)`) : done ? radio('refund', 'square', `이미 Square로 ${yen(done)} 환불함 (손님께 그대로 안내)`, true) : radio('refund', 'full', '전액 환불한다고 안내 (환불은 직접)')}${done ? '' : radio('refund', 'none', '환불하지 않음') + radio('refund', 'ask', '나중에 정하고 따로 연락')}<p class="s">투어까지 ${left}일 남았습니다. ${i.padi ? '교재를 이미 등록했으면 환불되지 않습니다.' : '손님 사정이면 8일 전까지 전액 환불, 7일 전부터 환불 불가입니다. 날씨나 샵 사정이면 전액 환불입니다.'}${sq ? ' 나중에 정하시면 이 화면을 다시 열어 환불하실 수 있습니다.' : i.sqErr ? ' <span class="r">Square 결제를 확인하지 못했습니다. 잠시 후 이 화면을 다시 열어 주십시오.</span>' : done ? ' 다시 환불되지는 않습니다.' : ' Square 결제가 아니어서(현금·계좌 등) 여기서 환불할 수 없습니다.'}${left <= 1 ? ' 전날·당일 취소 요금(투어 요금 전액) 청구는 손님 메일에 들어가지 않습니다.' : ''}</p></fieldset>` : i.sqErr ? '<p class="r">Square에서 결제 여부를 확인하지 못했습니다. 잠시 후 이 화면을 다시 열어 주십시오.</p>' : '<p class="s">아직 결제하지 않은 예약입니다. 보내 둔 결제 링크도 함께 지웁니다.</p>';
+  const js = `<script>(function(){var P=${JSON.stringify(pick)},b=document.querySelector('button'),q=function(n){return document.querySelector('[name='+n+']:checked')};
+function name(){var r=q('refund');b.textContent=r&&r.value==='square'&&${sq}?'예약 취소하고 ${yen(sq)} 환불하기':'예약 취소하기';}
+document.querySelectorAll('[name=why]').forEach(function(e){e.addEventListener('change',function(){var r=document.querySelector('[name=refund][value='+P[e.value]+']');if(r)r.checked=true;name();});});
+document.querySelectorAll('[name=refund]').forEach(function(e){e.addEventListener('change',name);});${once}})();</script>`;
+  return `${head}${form('cancel', `<fieldset><legend>취소 사유</legend>${i.whys.map(([k, n]) => radio('why', k, actEsc(n))).join('')}<input type="text" name="memo" maxlength="200" placeholder="자세한 내용 (선택, 손님께는 보이지 않음)" aria-label="자세한 내용"></fieldset>${money}
+${mail('손님께 취소 안내 메일 보내기')}
+<p><button type="submit">예약 취소하기</button></p>`)}<p class="s">취소한 일정은 캘린더에 "(캔슬)" 제목으로 남습니다. 취소와 환불은 되돌릴 수 없습니다. 취소하지 않으시려면 이 화면을 닫으십시오.</p>${js}`;
 }
 async function handleAct(url, request) {
   const post = request.method === 'POST';
@@ -344,16 +357,18 @@ async function handleAct(url, request) {
   if (post) { try { p = new URLSearchParams(await request.text()); } catch { p = new URLSearchParams(); } }
   const a = p.get('a') || '', id = p.get('id') || '', t = p.get('t') || '';
   let msg = '잘못된 주소입니다.';
-  if (/^(approve|paid|cancel)$/.test(a) && (!post || a === 'cancel') && /^FD-\d{6}-[A-Z0-9]{4}$/.test(id) && /^[\w-]{10,64}$/.test(t) && BOOKING_URL) {
+  if ((post ? /^(cancel|refund)$/ : /^(approve|paid|cancel)$/).test(a) && /^FD-\d{6}-[A-Z0-9]{4}$/.test(id) && /^[\w-]{10,64}$/.test(t) && BOOKING_URL) {
     try {
       if (a === 'cancel' && !post) {
         const i = JSON.parse((await actCall({ a: 'cancelinfo', id, t })) || '{}');
         if (i.ok) return actPage(cancelForm(i, id, t));
         msg = i.msg || ACT_FAIL;
       } else if (a === 'cancel') {
-        msg = (await actCall({ a, id, t, go: '1', why: (p.get('why') || '').slice(0, 10), refund: (p.get('refund') || '').slice(0, 10), mail: p.get('mail') === '1' ? '1' : '' })) || ACT_FAIL;
+        msg = (await actCall({ a, id, t, go: '1', why: (p.get('why') || '').slice(0, 10), refund: (p.get('refund') || '').slice(0, 10), mail: p.get('mail') === '1' ? '1' : '', memo: (p.get('memo') || '').slice(0, 200) })) || ACT_MONEY_FAIL;
+      } else if (a === 'refund') {
+        msg = (await actCall({ a, id, t, go: '1', mail: p.get('mail') === '1' ? '1' : '' })) || ACT_MONEY_FAIL;
       } else msg = (await actCall({ a, id, t })) || ACT_FAIL;
-    } catch { msg = ACT_FAIL; }
+    } catch { msg = post ? ACT_MONEY_FAIL : ACT_FAIL; }
   }
   return actPage(`<p>${actEsc(msg.slice(0, 500))}</p>`);
 }

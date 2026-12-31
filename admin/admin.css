@@ -92,6 +92,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .badge.wait { background: #fff4d6; color: #8a6200; }
 .badge.check { background: #fde4e1; color: #a5281b; }
 .badge.ok { background: #dff5e6; color: #1d7a3d; }
+.badge.off, .tag.off { background: #eceff1; color: #5f6b70; }
+.ev.off .t { color: #7b868b; text-decoration: line-through; font-weight: 500; }
 .bk dl { display: grid; grid-template-columns: 92px 1fr; gap: 6px 10px; margin: 0; font-size: 14px; }
 .bk dt { color: var(--quiet); }
 .bk dd { margin: 0; white-space: pre-wrap; word-break: break-word; }
