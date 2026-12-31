@@ -77,7 +77,7 @@
       data = j.stats;
     } catch (e) {
       if (e.code === 'login') { data = null; $('main').textContent = ''; $('loading').hidden = true; return showLogin(); }
-      fail = e.code === 'not_ready' ? '아직 모아 둔 통계가 없습니다. 구글 쪽 연결이 끝나면 1시간 안에 나타납니다.'
+      fail = e.code === 'not_ready' || e.code === 'bad_action' ? '아직 모아 둔 통계가 없습니다. 구글 권한을 연결하면 숫자가 나타납니다.'
         : '새 통계를 불러오지 못했습니다. 위의 ⟳ 버튼으로 다시 시도해 주십시오.';
     }
     // 로그인한 이 기기로 홈페이지를 볼 때는 방문 통계에 세지 않도록 표시
