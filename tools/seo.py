@@ -152,7 +152,8 @@ def head(fn, title, desc, og_image=None, og_type='website'):
         t = [x for x in t if not x.startswith('<link rel="canonical"') and 'og:url' not in x]
     if GA4_ID:
         t.append(f'<script async src="https://www.googletagmanager.com/gtag/js?id={GA4_ID}"></script>'
-                 f"<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','{GA4_ID}');</script>")
+                 # 예약 관리 앱에 로그인한 기기(유님)의 방문은 통계에서 뺍니다 (admin.js·stats.js 가 fd.me 를 남김)
+                 f"<script>try{{if(localStorage.getItem('fd.me'))window['ga-disable-{GA4_ID}']=true}}catch(e){{}}window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','{GA4_ID}');</script>")
     if CLARITY_ID and fn not in NO_TRACK_PAGES:
         t.append('<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","'+CLARITY_ID+'");</script>')
     if META_PIXEL_ID and fn not in NO_TRACK_PAGES:

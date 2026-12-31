@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#54C4D0">
+<title>FLARE 방문 통계</title>
+<link rel="manifest" href="/admin/manifest.webmanifest">
+<link rel="icon" href="/img/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/admin/admin.css">
+<link rel="stylesheet" href="/admin/stats.css">
+</head>
+<body>
+<section id="login" class="login" hidden>
+  <img src="/img/icons/icon-192.png" alt="" width="72" height="72">
+  <h1>FLARE 방문 통계</h1>
+  <form id="loginForm">
+    <label for="pw">비밀번호 (예약 관리 앱과 같습니다)</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <button type="submit">로그인</button>
+    <p id="loginMsg" class="msg" role="alert"></p>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header class="bar">
+    <h1>방문 통계</h1>
+    <button id="reloadBtn" class="icon" aria-label="새로고침">⟳</button>
+  </header>
+  <div id="loading" class="loading" hidden></div>
+  <div class="filters">
+    <div id="ranges" class="seg" role="group" aria-label="기간"></div>
+    <div id="segs" class="seg" role="group" aria-label="방문자 나라"></div>
+  </div>
+  <main id="main" class="stats"></main>
+  <nav class="tabs" aria-label="화면 선택">
+    <a href="/admin/">예약 달력</a>
+    <a href="/admin/stats" aria-current="page">방문 통계</a>
+  </nav>
+</div>
+<div id="tip" class="tip" hidden></div>
+<script src="/admin/stats.js" defer></script>
+</body>
+</html>

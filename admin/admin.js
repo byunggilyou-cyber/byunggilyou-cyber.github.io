@@ -103,6 +103,8 @@
       toast('서버에 연결하지 못했습니다.');
     }
     $('login').hidden = true; $('app').hidden = false;
+    // 이 기기로 홈페이지를 볼 때 방문 통계에 세지 않도록 표시 (홈페이지 방문 분석 코드가 확인)
+    try { localStorage.setItem('fd.me', '1'); } catch { /* 저장 공간 없음 */ }
     render();
     await loadCalendars();
     if (!cache.get(monthKey(cur.y, cur.m)) || !cache.get(monthKey(cur.y, cur.m)).at) loadMonth(true);
