@@ -14,7 +14,8 @@
   let countryName = (id, en) => en;
   try { const dn = new Intl.DisplayNames(['ko'], { type: 'region' }); countryName = (id, en) => { try { return /^[A-Z]{2}$/.test(id) ? dn.of(id) : '알 수 없음'; } catch { return en; } }; } catch { /* 옛 브라우저 */ }
 
-  let data = LS.get('stats', null), columns = LS.get('statcols', []);
+  // 통계 숫자는 기기에 저장하지 않고, 로그인이 확인된 뒤 서버에서 받은 것만 보여 줍니다.
+  let data = null, columns = LS.get('statcols', []);
   let range = LS.get('st.range', 'd7'), seg = LS.get('st.seg', 'all'), metric = 'views', sort = 'views', opened = '';
 
   // ---------- 도우미 ----------
@@ -73,9 +74,9 @@
     let fail = '';
     try {
       const [j] = await Promise.all([api('stats'), loadColumns().catch(() => {})]);
-      data = j.stats; LS.set('stats', data);
+      data = j.stats;
     } catch (e) {
-      if (e.code === 'login') { $('loading').hidden = true; return showLogin(); }
+      if (e.code === 'login') { data = null; $('main').textContent = ''; $('loading').hidden = true; return showLogin(); }
       fail = e.code === 'not_ready' ? '아직 모아 둔 통계가 없습니다. 구글 쪽 연결이 끝나면 1시간 안에 나타납니다.'
         : '새 통계를 불러오지 못했습니다. 위의 ⟳ 버튼으로 다시 시도해 주십시오.';
     }
