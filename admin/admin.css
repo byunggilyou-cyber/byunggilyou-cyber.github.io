@@ -71,6 +71,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .drawer-panel { position: absolute; left: 0; top: 0; bottom: 0; width: min(86vw, 340px); background: #fff; overflow-y: auto; padding: calc(10px + env(safe-area-inset-top)) 12px 24px; }
 .drawer-head, .sheet-head { display: flex; justify-content: space-between; align-items: center; }
 .drawer-head b { font-size: 17px; padding-left: 4px; }
+.statlink { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); font-weight: 700; text-decoration: none; }
+.statlink span { font-weight: 400; font-size: 13px; color: var(--quiet); }
 .group { margin-top: 12px; }
 .group-head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--quiet); padding: 6px 4px; }
 .group-head button { border: 0; background: none; color: var(--main-dark); font-size: 13px; }

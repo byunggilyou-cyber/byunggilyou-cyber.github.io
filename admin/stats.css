@@ -1,0 +1,57 @@
+/* 방문 통계 화면 (유님 전용). admin.css 위에 얹습니다. */
+:root { --bar: #2f9aa6; }
+.back { display: inline-flex; align-items: center; justify-content: center; color: var(--ink); text-decoration: none; font-size: 28px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px 4px; max-width: 1040px; margin: 0 auto; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; border-left: 1px solid var(--line); background: #fff; padding: 9px 11px; font-size: 14px; white-space: nowrap; }
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: #e8f7f9; font-weight: 700; }
+.stats { max-width: 1040px; margin: 0 auto; padding: 8px 16px 64px; }
+.stats h2 { font-size: 17px; margin: 32px 0 4px; }
+.stats .sub { margin: 0 0 10px; font-size: 13px; color: var(--quiet); line-height: 1.5; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tile { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.tile .k { font-size: 13px; color: var(--quiet); }
+.tile .v { font-size: 28px; font-weight: 700; line-height: 1.25; }
+.tile .d { font-size: 12.5px; color: var(--quiet); }
+.funnel { display: grid; gap: 12px; }
+.fr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; }
+.fr .n { font-size: 14.5px; }
+.fr .p { font-size: 20px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.fr .p small { font-size: 13px; font-weight: 400; color: var(--quiet); margin-left: 6px; }
+.track { grid-column: 1 / -1; height: 8px; background: #eef2f3; border-radius: 4px; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--bar); border-radius: 0 4px 4px 0; }
+.fr .d { grid-column: 1 / -1; font-size: 12.5px; color: var(--quiet); }
+.pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.pick button { border: 1px solid var(--line); background: #fff; border-radius: 16px; padding: 6px 12px; font-size: 13.5px; }
+.pick button[aria-pressed="true"] { border-color: var(--bar); background: #e8f7f9; font-weight: 700; }
+svg.ch { display: block; width: 100%; touch-action: pan-y; }
+svg.ch text { font-size: 11px; fill: var(--quiet); }
+svg.ch .b { fill: var(--bar); }
+svg.ch .b.on { fill: #1f6f78; }
+.tip { position: fixed; z-index: 30; background: var(--ink); color: #fff; font-size: 13px; padding: 6px 9px; border-radius: 8px; pointer-events: none; white-space: nowrap; }
+.cols { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.cols > li { border-bottom: 1px solid var(--line); }
+.crow { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 4px 8px; width: 100%; padding: 11px 2px; border: 0; background: none; text-align: left; align-items: start; }
+.crow .r { color: var(--quiet); font-size: 13.5px; padding-top: 2px; font-variant-numeric: tabular-nums; }
+.crow .t { font-size: 15px; font-weight: 600; line-height: 1.4; }
+.crow .m { font-size: 12.5px; color: var(--quiet); margin-top: 2px; font-weight: 400; }
+.crow .c { font-size: 18px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.crow .c small { display: block; font-size: 11.5px; font-weight: 400; color: var(--quiet); }
+.crow .track { grid-column: 2 / -1; height: 4px; }
+.more-in { padding: 2px 2px 16px 34px; font-size: 14px; }
+.more-in dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0 0 10px; }
+.more-in dt { color: var(--quiet); }
+.more-in dd { margin: 0; }
+.more-in a { color: #1f6f78; }
+.two { display: grid; gap: 0 40px; }
+table.li { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+table.li th { text-align: left; font-weight: 400; font-size: 12.5px; color: var(--quiet); padding: 6px 4px; border-bottom: 1px solid var(--line); }
+table.li td { padding: 8px 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+table.li td:not(:first-child), table.li th:not(:first-child) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.note { margin-top: 32px; padding: 14px 16px; background: var(--soft); border-radius: 12px; font-size: 13.5px; line-height: 1.65; }
+.note ul { margin: 0; padding-left: 18px; }
+.none { padding: 28px 0; color: var(--quiet); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
+@media (max-width: 430px) { .seg { flex: 1 1 auto; } .seg button { flex: 1; padding: 9px 6px; font-size: 13.5px; } }
+@media (min-width: 760px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } .two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .funnel { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; } }

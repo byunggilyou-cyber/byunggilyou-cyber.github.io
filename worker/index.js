@@ -665,6 +665,7 @@ async function handleAdmin(request, env, url) {
     // note·paycheck 는 위에서 정했습니다.
   } else if (op === 'me') return json({ ok: true });
   else if (op === 'calendars') payload = { op: 'calendars' };
+  else if (op === 'stats') payload = { op: 'stats' };
   else if (op === 'events') {
     const from = url.searchParams.get('from') || '', to = url.searchParams.get('to') || '';
     const cals = (url.searchParams.get('cals') || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 40);
