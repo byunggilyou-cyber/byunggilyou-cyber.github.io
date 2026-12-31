@@ -127,20 +127,26 @@
 {
 const C=[{"id": "kerama", "n": "慶良間ファンダイビング", "d": "ボート3ダイブ · 1日¥25,000 · オープンウォーター以上", "p": 25000, "fix": 0, "min": 1, "single": 5000}, {"id": "ow", "n": "PADIオープンウォーター", "d": "2日間 · ¥65,000 · 初心者向け", "p": 65000, "fix": 2, "min": 1, "single": 10000}, {"id": "aow", "n": "PADIアドバンスド", "d": "2日間 · ¥78,000 · オープンウォーター取得者向け", "p": 78000, "fix": 2, "min": 1, "single": 0}, {"id": "free", "n": "ボートフリーダイビング(1日)", "d": "1日¥23,000 · フリーダイビング認定者 · 4名から", "p": 23000, "fix": 0, "min": 4, "single": 0}, {"id": "special", "n": "本島スペシャルツアー", "d": "万座、今帰仁、USSエモンズ、辺戸岬 · 2日以上またはリピーター · 料金はご相談", "p": 0, "fix": 0, "min": 2, "single": 0}];
 const $=s=>document.getElementById(s),q=new URLSearchParams(location.search);
-const SEL='選択',OTH='一覧にない (直接入力)';
+const SEL='選択',OTH='一覧にない (直接入力)',UNDER='未満 (直接入力)',OVER='超 (直接入力)';
 const yen=v=>'¥'+v.toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LV={kerama:[['ow','オープンウォーター'],['aow','アドバンスド以上'],['none','ライセンスなし']],ow:[['none','ライセンスなし'],['ow','オープンウォーター取得済み']],aow:[['ow','オープンウォーター'],['aow','アドバンスド以上'],['none','ライセンスなし']],free:[['free','フリーダイビング認定者'],['none','なし']],special:[['aow','アドバンスド以上'],['ow','オープンウォーター'],['none','ライセンスなし']]};
 $('bf-course').innerHTML=C.map(c=>`<label><input type="radio" name="course" value="${c.id}"><span><b>${c.n}</b> ${c.d}</span></label>`).join('');
 const minD=new Date(Date.now()+9*36e5);minD.setUTCDate(minD.getUTCDate()+2);$('bf-date').min=minD.toISOString().slice(0,10);
-// Height/weight/shoe pickers. The empty option sits next to common values so the list opens there.
-const pickOpt=(a,b,mid,val,txt)=>{let o='';for(let x=a;b>=x;x++){if(x===mid)o+=`<option value=""${val?'':' selected'}>${SEL}</option>`;o+=`<option value="${x}"${+val===x?' selected':''}>${txt(x)}</option>`;}return o;};
-const hOpt=v=>pickOpt(100,220,166,v,x=>{const t=Math.round(x/2.54);return `${x}cm · ${Math.floor(t/12)}′${t%12}″`;});
-const wOpt=v=>pickOpt(20,200,62,v,x=>`${x}kg · ${Math.round(x*2.20462)}lb`);
+// Height/weight/shoe pickers. Lists cover common sizes only; the "lo"/"hi" ends open a number box so nobody is locked out.
+// The empty option sits next to common values so the list opens there.
+const HR=[145,190],WR=[40,100],HB=[100,220],WB=[20,200];
+const pickOpt=([a,b],mid,val,u,txt)=>{const op=(v,t)=>`<option value="${v}"${String(val||'')===String(v)?' selected':''}>${t}</option>`;let o=op('lo',`${a}${u} ${UNDER}`);for(let x=a;b>=x;x++){if(x===mid)o+=op('',SEL);o+=op(x,txt(x));}return o+op('hi',`${b}${u} ${OVER}`);};
+const hOpt=v=>pickOpt(HR,166,v,'cm',x=>{const t=Math.round(x/2.54);return `${x}cm · ${Math.floor(t/12)}′${t%12}″`;});
+const wOpt=v=>pickOpt(WR,62,v,'kg',x=>`${x}kg · ${Math.round(x*2.20462)}lb`);
+const far=v=>v==='lo'||v==='hi';
+// value of a list, or of its number box when "lo"/"hi" is picked ('' if not a possible size)
+const sizeOf=(sel,box,[a,b])=>{const v=sel?sel.value:'';if(!far(v))return v;const x=Math.round(+box.value);return x>=a&&b>=x?String(x):'';};
 // Shop boot chart: keep in sync with BOOT_US in booking-apps-script/Code.gs
-const BOOT=[[6,24.5],[7,25],[8,26],[9,27],[10,27.5],[11,28.5],[12,29.5],[13,30]];
+// The shop also stocks 22cm and US 13 (30cm). They are rare, so guests type them under "other" and Code.gs matches them.
+const BOOT=[[6,24.5],[7,25],[8,26],[9,27],[10,27.5],[11,28.5],[12,29.5]];
 // Small boots the shop stocks by cm only; US/EU/UK from the Scubapro boot chart (24cm shows EU only: US 6 is the 24.5cm boot)
-const SMALL=[['22cm','US 4 · EU 34~35 · UK 3'],['23cm','US 5 · EU 36 · UK 4'],['24cm','EU 37~38']];
+const SMALL=[['23cm','US 5 · EU 36 · UK 4'],['24cm','EU 37~38']];
 const sOpt=v=>`<option value="">${SEL}</option>`+SMALL.map(([s,t])=>`<option value="${s}"${v===s?' selected':''}>${s} · ${t}</option>`).join('')+BOOT.map(([u,c])=>{const s=`US ${u} · EU ${u+33}`;return `<option value="${s}"${v===s?' selected':''}>${c}cm · ${s} · UK ${u-1}</option>`;}).join('')+`<option value="other"${v==='other'?' selected':''}>${OTH}</option>`;
 const pick=(n,v)=>{const el=document.querySelector(`input[name="${n}"][value="${v}"]`);if(el)el.checked=true;};
 pick('course',q.get('course')||'kerama');
@@ -177,7 +183,8 @@ const person=i=>{const k=keep[i]||{},c=course(),lv=LV[c.id],scuba=c.id!=='ow'&&c
  ${c.id==='free'?'':`<label class="f req">器材レンタル</label>${(c.id==='ow'||c.id==='aow')?'<p class="hint" style="margin:0 0 4px">講習料金に器材レンタルが含まれています。サイズだけお知らせください。</p>':''}
  ${ch('mode',[['rent','レンタルが必要'],['no','レンタル不要(すべて持参)']].concat(n>1?[['later','器材とサイズはあとで入力']]:[]),mode)}
  <div class="gearw" ${mode==='rent'?'':'hidden'}><p class="hint" style="margin:4px 0 2px">必要な器材はすべてチェックされています。お持ちになる器材だけチェックを外してください。</p>${cb('gear',GEAR,gear)}
- <div class="row3 sz"><div><label class="f req" for="p-h${i}">身長 (cm)</label><select id="p-h${i}">${hOpt(k.h)}</select></div><div><label class="f req" for="p-w${i}">体重 (kg)</label><select id="p-w${i}">${wOpt(k.w)}</select></div><div class="shoe"><label class="f req" for="p-sz${i}">靴のサイズ</label><select id="p-sz${i}">${sOpt(k.sz)}</select></div></div>
+ <div class="row3 sz"><div><label class="f req" for="p-h${i}">身長 (cm)</label><select id="p-h${i}">${hOpt(k.hp)}</select></div><div><label class="f req" for="p-w${i}">体重 (kg)</label><select id="p-w${i}">${wOpt(k.wp)}</select></div><div class="shoe"><label class="f req" for="p-sz${i}">靴のサイズ</label><select id="p-sz${i}">${sOpt(k.sz)}</select></div></div>
+ <div class="hx" ${far(k.hp)?'':'hidden'}><label class="f req" for="p-hx${i}">身長をcmで入力してください</label><input type="number" id="p-hx${i}" inputmode="numeric" min="${HB[0]}" max="${HB[1]}" placeholder="例: 142" value="${esc(k.hx||'')}"></div><div class="wx" ${far(k.wp)?'':'hidden'}><label class="f req" for="p-wx${i}">体重をkgで入力してください</label><input type="number" id="p-wx${i}" inputmode="numeric" min="${WB[0]}" max="${WB[1]}" placeholder="例: 105" value="${esc(k.wx||'')}"></div>
  <p class="hint" style="margin:6px 0 0">一覧のUSはメンズ表記です。レディースのUSは数字が1〜2大きいため、cmかEUでお選びください。ハーフサイズや一覧にないサイズは「一覧にない」を選んでご記入ください。</p>
  <div class="so" ${k.sz==='other'?'':'hidden'}><label class="f req" for="p-s${i}">普段の靴のサイズ</label><input type="text" id="p-s${i}" autocomplete="off" maxlength="30" placeholder="例: 23.5cm" value="${esc(k.sz==='other'?k.s||'':'')}">
  <p class="hint" style="margin:6px 0 0">普段お履きのサイズを換算せず、単位を付けてそのままご記入ください。(例: 23.5cm、US 9.5、EU 38)</p></div></div>
@@ -188,7 +195,7 @@ const vals=(n,i)=>[...document.querySelectorAll(`input[name="${n}${i}"]:checked`
 const read=i=>{const mode=val('mode',i),k0=keep[i]||{},bel=$('p-b'+i),birthRaw=bel?bel.value.trim():k0.birthRaw||'',birth=bIso(birthRaw),email=$('p-e'+i)?$('p-e'+i).value.trim():k0.email||'';
  const y=bel&&birth?ageAt(birth,onDay()):null,age=bel?(y===null?'':y>=60?'60':y>=45?'45':'u45'):val('age',i);let med=vals('med',i);if(age!=='45'&&age!=='60')med=med.filter(m=>!MED45.some(x=>x[0]===m));
  return {name:(($('p-name'+i)||{}).value||'').trim(),sex:val('sex',i),birth,birthRaw,email,years:y,age,age60:age==='60',med,org:val('org',i),lastPlace:($('p-lp'+i)||{}).value||'',level:val('level',i),logs:val('logs',i),last:val('last',i),
- mode,rent:course().id==='free'?'no':mode==='rent'?'gear':mode,gear:document.querySelector(`input[name="gear${i}"]`)?vals('gear',i):undefined,h:($('p-h'+i)||{}).value||'',w:($('p-w'+i)||{}).value||'',sz:($('p-sz'+i)||{}).value||'',s:($('p-sz'+i)||{}).value==='other'?$('p-s'+i).value:($('p-sz'+i)||{}).value||''};};
+ mode,rent:course().id==='free'?'no':mode==='rent'?'gear':mode,gear:document.querySelector(`input[name="gear${i}"]`)?vals('gear',i):undefined,h:sizeOf($('p-h'+i),$('p-hx'+i),HB),w:sizeOf($('p-w'+i),$('p-wx'+i),WB),hp:($('p-h'+i)||{}).value||'',wp:($('p-w'+i)||{}).value||'',hx:($('p-hx'+i)||{}).value||'',wx:($('p-wx'+i)||{}).value||'',sz:($('p-sz'+i)||{}).value||'',s:($('p-sz'+i)||{}).value==='other'?$('p-s'+i).value:($('p-sz'+i)||{}).value||''};};
 const save=()=>document.querySelectorAll('.pp-card').forEach(el=>{keep[+el.dataset.i]=read(+el.dataset.i);});
 const people=()=>{save();const n=+$('bf-n').value;if(!keep[0]||!keep[0].name)keep[0]={...(keep[0]||{}),name:$('bf-name').value};if(isPadi(course())&&!keep[0].email)keep[0]={...keep[0],email:$('bf-email').value.trim()};$('bf-people').innerHTML=Array.from({length:n},(_,i)=>person(i)).join('');check();};
 // PADI: eLearning registration needs birth and email; age band comes from birth
@@ -233,7 +240,7 @@ const check=()=>{const c=course(),n=+$('bf-n').value,days=c.fix||+$('bf-days').v
  $('bf-daysw').style.visibility=c.fix?'hidden':'';
  let blocks=[],warns=[];
  document.querySelectorAll('.pp-card').forEach(el=>{const i=+el.dataset.i,w=pwarn(i);el.querySelector('.pw').innerHTML=w.map(([k,t])=>`<p class="msg ${k=='bad'?'bad':'warn'}">${t}</p>`).join('');w.forEach(([k,t])=>(k==='bad'?blocks:warns).push(t));
-  const md=val('mode',i),gw=el.querySelector('.gearw'),lt=el.querySelector('.lt'),ag=read(i).age,m45=el.querySelector('.m45');if(gw){gw.hidden=md!=='rent';gw.querySelector('.so').hidden=($('p-sz'+i)||{}).value!=='other';}if(lt)lt.hidden=md!=='later';if(m45)m45.hidden=!(ag==='45'||ag==='60');});
+  const md=val('mode',i),gw=el.querySelector('.gearw'),lt=el.querySelector('.lt'),ag=read(i).age,m45=el.querySelector('.m45');if(gw){gw.hidden=md!=='rent';gw.querySelector('.so').hidden=($('p-sz'+i)||{}).value!=='other';gw.querySelector('.hx').hidden=!far(($('p-h'+i)||{}).value);gw.querySelector('.wx').hidden=!far(($('p-w'+i)||{}).value);}if(lt)lt.hidden=md!=='later';if(m45)m45.hidden=!(ag==='45'||ag==='60');});
  if(n<c.min)blocks.push(c.id==='free'?'フリーダイビングは4名そろったグループのみ受け付けます。人数が足りない場合、他のお客様とのマッチングは行っておりません。':`${c.n}は${c.min}名から催行します。`);
  const date=$('bf-date').value;let am='';
  if(date){if(date<$('bf-date').min)blocks.push('ツアー前日と当日のご予約は承っておりません。');
@@ -276,7 +283,7 @@ $('bf').addEventListener('submit',async e=>{e.preventDefault();save();const c=co
  box.hidden=true;$('bf-go').disabled=true;$('bf-go').textContent='送信中…';
  const h=$('bf-hotel').value;
  const booking={course:c.id,date:$('bf-date').value,days:c.fix||+$('bf-days').value,n,name:$('bf-name').value.trim(),phone:$('bf-phone').value.trim(),email:$('bf-email').value.trim(),
-  people:Array.from({length:n},(_,i)=>{const {birth,birthRaw,email,years,sz,...p}=read(i);return P?{...p,birth,email}:p;}),hotel:h==='other'||h==='later'?h:h,hotelOther:$('bf-hotelt').value.trim(),selfMeet:$('bf-self').checked,
+  people:Array.from({length:n},(_,i)=>{const {birth,birthRaw,email,years,sz,hp,wp,hx,wx,...p}=read(i);return P?{...p,birth,email}:p;}),hotel:h==='other'||h==='later'?h:h,hotelOther:$('bf-hotelt').value.trim(),selfMeet:$('bf-self').checked,
   note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,padiAgree:P&&$('bf-padi').checked,pair:c.id==='ow'&&n===1&&$('bf-pair').checked,src:SRC,lang:document.documentElement.lang};
  let r;try{r=await fetch('/api/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'submit',booking})}).then(x=>x.json());}catch(x){r={ok:false,error:'network'};}
  $('bf-go').disabled=false;$('bf-go').textContent='予約を送信する';
@@ -291,12 +298,12 @@ if(/^FD-/.test(q.get('id')||'')){$('lk-id').value=q.get('id');setTimeout(()=>$('
 const HOP='<option value="">宿泊先を選んでください</option>'+"<option>ホテルアベスト那覇国際通り</option><option>アルモントホテル那覇県庁前</option><option>ホテルグレイスリー那覇</option><option>ホテルコレクティブ</option><option>HOTEL LANTANA Naha Kokusai Street</option><option>ホテルJALシティ那覇</option><option>ホテルアートステイ那覇</option><option>JR九州ホテル ブラッサム那覇</option><option>STRATA Naha</option><option>マイプレイス ゲストハウス</option>"+'<option value="other">その他の宿泊先</option>';
 const upForm=m=>{if(!m||(!m.rent.length&&!m.hotel))return '';
  return `<form id="up" style="margin-top:14px"><h3 style="font-size:17px">まだいただいていない情報</h3>`+m.rent.map(x=>`<div class="pp-card" data-i="${x.i}"><h4>${esc(x.name)} 様のレンタル</h4><div class="chips">${[['yes','フルレンタル'],['part','一部のみ'],['no','不要']].map(([v,t])=>`<label><input type="radio" name="ur${x.i}" value="${v}"><span>${t}</span></label>`).join('')}</div>
- <input type="text" class="u-it" maxlength="80" placeholder="一部の器材なら必要なもの（例：BCD、レギュレーター）"><div class="row3" style="margin-top:8px"><div><label class="f">身長 (cm)</label><select class="u-h">${hOpt()}</select></div><div><label class="f">体重 (kg)</label><select class="u-w">${wOpt()}</select></div><div class="shoe"><label class="f">靴のサイズ</label><select class="u-s">${sOpt()}</select></div></div><input type="text" class="u-so" hidden maxlength="30" placeholder="普段の靴のサイズ (例: 23.5cm)" style="margin-top:8px"></div>`).join('')
+ <input type="text" class="u-it" maxlength="80" placeholder="一部の器材なら必要なもの（例：BCD、レギュレーター）"><div class="row3" style="margin-top:8px"><div><label class="f">身長 (cm)</label><select class="u-h">${hOpt()}</select></div><div><label class="f">体重 (kg)</label><select class="u-w">${wOpt()}</select></div><div class="shoe"><label class="f">靴のサイズ</label><select class="u-s">${sOpt()}</select></div></div><input type="number" class="u-hx" hidden inputmode="numeric" placeholder="身長 cm (例: 142)" style="margin-top:8px"><input type="number" class="u-wx" hidden inputmode="numeric" placeholder="体重 kg (例: 105)" style="margin-top:8px"><input type="text" class="u-so" hidden maxlength="30" placeholder="普段の靴のサイズ (例: 23.5cm)" style="margin-top:8px"></div>`).join('')
  +(m.hotel?`<label class="f">宿泊先</label><select id="u-hotel">${HOP}</select><input type="text" id="u-ho" maxlength="80" placeholder="その他の場合は宿泊先の名前" style="margin-top:8px"><label style="display:flex;gap:8px;margin:8px 0;font-size:14.5px"><input type="checkbox" id="u-self"> 国際通り周辺でない場合は、集合場所へ直接行きます</label>`:'')
  +`<button class="go" type="submit" style="margin-top:10px">保存する</button><div id="up-msg"></div></form>`;};
-document.addEventListener('change',e=>{if(e.target.className==='u-s')e.target.closest('.pp-card').querySelector('.u-so').hidden=e.target.value!=='other';});
+document.addEventListener('change',e=>{const c=e.target.className;if(c==='u-h'||c==='u-w')e.target.closest('.pp-card').querySelector('.'+c+'x').hidden=!far(e.target.value);if(c==='u-s')e.target.closest('.pp-card').querySelector('.u-so').hidden=e.target.value!=='other';});
 document.addEventListener('submit',async e=>{if(e.target.id!=='up')return;e.preventDefault();
- const people=[...document.querySelectorAll('#up .pp-card')].map(el=>({i:+el.dataset.i,rent:(el.querySelector('input[type=radio]:checked')||{}).value||'',items:el.querySelector('.u-it').value,h:el.querySelector('.u-h').value,w:el.querySelector('.u-w').value,s:el.querySelector('.u-s').value==='other'?el.querySelector('.u-so').value:el.querySelector('.u-s').value}));
+ const people=[...document.querySelectorAll('#up .pp-card')].map(el=>({i:+el.dataset.i,rent:(el.querySelector('input[type=radio]:checked')||{}).value||'',items:el.querySelector('.u-it').value,h:sizeOf(el.querySelector('.u-h'),el.querySelector('.u-hx'),HB),w:sizeOf(el.querySelector('.u-w'),el.querySelector('.u-wx'),WB),s:el.querySelector('.u-s').value==='other'?el.querySelector('.u-so').value:el.querySelector('.u-s').value}));
  const update={people,hotel:$('u-hotel')?$('u-hotel').value:'',hotelOther:$('u-ho')?$('u-ho').value:'',selfMeet:$('u-self')?$('u-self').checked:false};
  let r;try{r=await fetch('/api/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'update',id:$('lk-id').value.trim(),email:$('lk-em').value.trim(),update})}).then(x=>x.json());}catch(x){r={ok:false};}
  $('up-msg').innerHTML=r.ok?(r.missing&&(r.missing.rent.length||r.missing.hotel)?'<p class="msg warn">保存しました。まだ空欄があります。</p>':'<p class="msg ok">保存しました。ありがとうございます。</p>'):'<p class="msg bad">保存できませんでした。もう一度お試しください。</p>';});

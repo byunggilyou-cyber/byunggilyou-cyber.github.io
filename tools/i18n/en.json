@@ -1098,7 +1098,9 @@
   "날짜를 누르면 예약 양식이 열립니다. 싱글차지 없이 1인 ¥65,000입니다.": "Tap a date to open the booking form. ¥65,000 per person with no single charge.",
   "가능합니다. 1명만 수강하시면 싱글차지 10,000엔(코스당)이 추가됩니다. 혼자 예약하시면 같은 날짜에 함께할 분을 1명 더 모집하며, 짝이 정해지면 싱글차지를 받지 않습니다. 두 분 이상 함께 예약하시면 1인 5,000엔을 할인합니다.  <a href=\"/tour-padi#pair\">1명 더 모집하는 날짜 보기</a>": "Yes. If you take the course alone, a single charge of ¥10,000 per course applies. When you book alone, we look for one more student for the same dates, and if someone joins there is no single charge. When 2 or more book together, each person gets ¥5,000 off.  <a href=\"/en/tour-padi#pair\">See dates with one spot open</a>",
   "<b>지금 1명을 더 모집하는 날짜</b>": "<b>Dates with one spot open now</b>",
-  "<span>같은 날짜에 함께할 1명을 더 모집해도 좋습니다. 짝이 정해지면 싱글차지 ¥10,000을 받지 않습니다. 홈페이지와 인스타그램에는 날짜만 올리며, 이름이나 연락처는 올리지 않습니다.</span>": "<span>You may look for one more student for my dates. If someone joins, the ¥10,000 single charge does not apply. Only the dates are shown on the website and Instagram, never your name or contact details.</span>"
+  "<span>같은 날짜에 함께할 1명을 더 모집해도 좋습니다. 짝이 정해지면 싱글차지 ¥10,000을 받지 않습니다. 홈페이지와 인스타그램에는 날짜만 올리며, 이름이나 연락처는 올리지 않습니다.</span>": "<span>You may look for one more student for my dates. If someone joins, the ¥10,000 single charge does not apply. Only the dates are shown on the website and Instagram, never your name or contact details.</span>",
+  "미만 (직접 입력)": "or less (type it in)",
+  "초과 (직접 입력)": "or more (type it in)"
  },
  "code": {
   ";\n  $('c-sum').innerHTML=h;\n  const hotel=$('c-hotel').value.trim();\n  text=['[플레어다이브 예약 문의]',": [
@@ -1239,6 +1241,30 @@
   ]
  },
  "post": [
+  [
+   "placeholder=\"몸무게 kg (예: 105)\"",
+   "placeholder=\"Weight in kg (e.g. 105)\""
+  ],
+  [
+   "placeholder=\"키 cm (예: 142)\"",
+   "placeholder=\"Height in cm (e.g. 142)\""
+  ],
+  [
+   "placeholder=\"예: 105\"",
+   "placeholder=\"e.g. 105\""
+  ],
+  [
+   "placeholder=\"예: 142\"",
+   "placeholder=\"e.g. 142\""
+  ],
+  [
+   ">몸무게를 kg으로 적어 주십시오<",
+   ">Your weight in kg<"
+  ],
+  [
+   ">키를 cm로 적어 주십시오<",
+   ">Your height in cm<"
+  ],
   [
    "<b>안전을 위해 반드시 확인해 주십시오.</b> ",
    "<b>For your safety, you must complete this check.</b> "
