@@ -9,7 +9,8 @@
     "directory": "_site",
     "binding": "ASSETS",
     // 모든 요청을 worker/index.js 가 먼저 받아 옛 주소 이동, 보안 헤더, sitemap·rss·llms.txt 응답을 처리합니다.
-    "run_worker_first": true,
+    // 사진과 면책서류 자료는 서버를 거치지 않고 바로 보여 줍니다(무료 한도 하루 10만 건에 들어가지 않음).
+    "run_worker_first": ["/*", "!/img/*", "!/qr-waiver/assets/*", "!/qr-waiver/vendor/*"],
     // 없는 주소로 오면 404.html 을 404 상태로 보여 줍니다.
     "not_found_handling": "404-page"
   },

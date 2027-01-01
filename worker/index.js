@@ -16,6 +16,13 @@ const AVAIL_CACHE_SEC = 300;
 // 예약 접수: 샵 구글 계정 Apps Script "FLARE 예약 접수" 웹 앱 주소. 비어 있으면 예약 양식이 '준비 중'으로 안내합니다.
 // 이 서버만 부를 수 있도록 Cloudflare 비밀 값 BOOKING_KEY 를 함께 보냅니다(Apps Script 의 WORKER_KEY 와 같은 값).
 const BOOKING_URL = 'https://script.google.com/macros/s/AKfycbxx6R_ORnViG0hMNl-1f2HYRz-sOo5dsas4hz4HsG7XF3H_LBy56GBC5cZaGkXgDEtp/exec';
+// 면책서류 저장·사본 메일: 샵 구글 계정 Apps Script "FLARE DIVE 온라인 면책서류". BOOKING_KEY 로 만든 전용 열쇠를 함께 보냅니다.
+const WAIVER_URL = 'https://script.google.com/macros/s/AKfycbzNx9ye6nuOdsAxF4xSr0CGYK8wdS4K4gVJWA8N5Z0CW-f30ZcjE2aMK5KX4zi9-6D7HQ/exec';
+const WAIVER_MAX = 40 * 1024 * 1024;
+const TICKET_BITS = 12; // 확인표 문제 난이도 (평균 4천 번 계산, 휴대폰에서 1초 안팎)
+const TICKET_SEC = 600;
+// 이 시각 전에는 확인표가 없어도 받습니다: 고치기 전 화면을 열어 둔 손님이 작성하던 내용을 잃지 않도록.
+const TICKET_FROM = Date.parse('2027-01-02T12:00:00+09:00');
 const ALLOWED_HOSTS = ['flaredive.padi261547.workers.dev', 'flaredive.com', 'www.flaredive.com', 'localhost', '127.0.0.1'];
 const MAX_MESSAGES = 16; // 한 번에 보내는 대화 길이 (최근 것만)
 const MAX_CHARS = 800; // 손님 메시지 한 개 최대 글자 수
@@ -246,6 +253,56 @@ async function handleAvail(env, request) {
   }
 }
 
+// 확인표 (/api/ticket): 예약 양식·AI 상담·면책서류를 보내기 전에 브라우저가 작은 계산 문제를 풀게 합니다.
+// 화면 없이 주소만 마구 부르는 자동 프로그램을 거르기 위한 것이며, 저장하는 정보는 없습니다.
+async function newTicket(env) {
+  if (!env.BOOKING_KEY) return json({ error: 'not_ready' }, 503);
+  const t = Date.now() + '.' + crypto.randomUUID().replace(/-/g, '');
+  return json({ t: t + '.' + (await hmac(env.BOOKING_KEY, 'ticket:' + t)), bits: TICKET_BITS });
+}
+async function ticketOk(request, env) {
+  const h = request.headers.get('x-fd-ticket') || '';
+  if (!h) return Date.now() < TICKET_FROM;
+  const m = h.match(/^((\d{13})\.[0-9a-f]{32})\.([\w-]{43})\.\d{1,9}$/);
+  if (!m || !env.BOOKING_KEY) return false;
+  const age = Date.now() - +m[2];
+  if (age < 0 || age > TICKET_SEC * 1000) return false;
+  if (!sameText(await hmac(env.BOOKING_KEY, 'ticket:' + m[1]), m[3])) return false;
+  const d = new DataView(await crypto.subtle.digest('SHA-256', enc.encode(h)));
+  return d.getUint32(0) >>> (32 - TICKET_BITS) === 0;
+}
+// 면책서류 제출 (/api/waiver): PDF가 커서(수 MB) 내용을 읽지 않고, 앞뒤에 열쇠만 덧붙여 그대로 흘려보냅니다.
+async function handleWaiver(request, env, ctx) {
+  if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
+  if (!hostAllowed(request)) return json({ ok: false, error: 'forbidden' }, 403);
+  if (!env.BOOKING_KEY) return json({ ok: false, error: 'not_ready' }, 503);
+  if (env.CHAT_LIMITER) {
+    const { success } = await env.CHAT_LIMITER.limit({ key: 'wf:' + (request.headers.get('cf-connecting-ip') || 'unknown') });
+    if (!success) return json({ ok: false, error: 'busy' }, 429);
+  }
+  if (!request.headers.get('x-fd-ticket') || !(await ticketOk(request, env))) return json({ ok: false, error: 'ticket' }, 403);
+  const len = +(request.headers.get('content-length') || 0);
+  if (!len || len > WAIVER_MAX || !request.body) return json({ ok: false, error: 'bad_request' }, 400);
+  const head = enc.encode('{"key":"' + (await hmac(env.BOOKING_KEY, 'waiver-submit')) + '","data":'), tail = enc.encode('}');
+  const { readable, writable } = new FixedLengthStream(head.length + len + tail.length);
+  ctx.waitUntil((async () => {
+    let w = writable.getWriter(); await w.write(head); w.releaseLock();
+    await request.body.pipeTo(writable, { preventClose: true });
+    w = writable.getWriter(); await w.write(tail); await w.close();
+  })().catch((e) => console.error('waiver stream', e && e.message)));
+  try {
+    // 구글은 처리한 뒤 결과 주소로 넘겨줍니다(302). 흘려보낸 본문은 다시 보낼 수 없어 직접 따라갑니다.
+    let r = await fetch(WAIVER_URL, { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/json' }, body: readable });
+    const to = r.headers.get('location') || '';
+    if (r.status >= 300 && r.status < 400 && to.startsWith('https://script.googleusercontent.com/')) r = await fetch(to);
+    const j = await r.json();
+    return json(j, j.ok ? 200 : 502);
+  } catch (e) {
+    console.error('waiver failed', e && e.message);
+    return json({ ok: false, error: 'upstream' }, 502);
+  }
+}
+
 async function callBooking(env, payload) {
   if (!BOOKING_URL || !env.BOOKING_KEY) return { ok: false, error: 'not_ready' };
   const res = await fetch(BOOKING_URL, {
@@ -282,6 +339,7 @@ async function handleBooking(request, env) {
     const { success } = await env.CHAT_LIMITER.limit({ key: 'bk:' + (request.headers.get('cf-connecting-ip') || 'unknown') });
     if (!success) return json({ ok: false, error: 'busy' }, 429);
   }
+  if (!(await ticketOk(request, env))) return json({ ok: false, error: 'ticket' }, 403);
   let body;
   try {
     body = await request.json();
@@ -326,6 +384,14 @@ async function actCall(q) {
   const body = (await r.text()).trim();
   return r.ok && body && !body.startsWith('<') ? body : '';
 }
+const ACT_DONE_FAIL = '결과를 받지 못했습니다. 이미 처리되었을 수 있으니, 메일의 버튼을 다시 눌러 현재 상태를 확인해 주십시오.';
+function goForm(i, a, id, t) {
+  const label = a === 'paid' ? '입금 확인하고 예약 확정하기' : i.bank ? '승인하고 계좌 입금 안내 보내기' : '승인하고 결제 링크 보내기';
+  return `<h1>${a === 'paid' ? '입금을 확인하셨습니까?' : '이 예약을 승인하시겠습니까?'}</h1><p><b>${actEsc(i.name)}</b> · ${Number(i.n)}명 · ${actEsc(i.course)}<br>${actEsc(i.date)}<br>${actEsc(id)}</p>${i.why ? `<p>확인 사유<br>${actEsc(i.why).replace(/\n/g, '<br>')}</p>` : ''}
+<form method="post" action="/act"><input type="hidden" name="a" value="${a}"><input type="hidden" name="id" value="${actEsc(id)}"><input type="hidden" name="t" value="${actEsc(t)}"><p><button type="submit">${label}</button></p></form>
+<p class="s">버튼을 누르면 손님께 메일이 갑니다 (${actEsc(i.email || '이메일 없음')}). 아직은 아무것도 처리하지 않았습니다.</p>
+<script>document.querySelector('form').addEventListener('submit',function(){var b=this.querySelector('button');b.disabled=true;b.textContent='처리하는 중입니다…';});</script>`;
+}
 const yen = (n) => '¥' + Math.round(Number(n) || 0).toLocaleString('en-US');
 function cancelForm(i, id, t) {
   const radio = (name, val, text, on) => `<label><input type="radio" name="${name}" value="${actEsc(val)}"${on ? ' checked' : ''} required> ${text}</label>`;
@@ -357,7 +423,7 @@ async function handleAct(url, request) {
   if (post) { try { p = new URLSearchParams(await request.text()); } catch { p = new URLSearchParams(); } }
   const a = p.get('a') || '', id = p.get('id') || '', t = p.get('t') || '';
   let msg = '잘못된 주소입니다.';
-  if ((post ? /^(cancel|refund)$/ : /^(approve|paid|cancel)$/).test(a) && /^FD-\d{6}-[A-Z0-9]{4}$/.test(id) && /^[\w-]{10,64}$/.test(t) && BOOKING_URL) {
+  if ((post ? /^(approve|paid|cancel|refund)$/ : /^(approve|paid|cancel)$/).test(a) && /^FD-\d{6}-[A-Z0-9]{4}$/.test(id) && /^[\w-]{10,64}$/.test(t) && BOOKING_URL) {
     try {
       if (a === 'cancel' && !post) {
         const i = JSON.parse((await actCall({ a: 'cancelinfo', id, t })) || '{}');
@@ -367,7 +433,13 @@ async function handleAct(url, request) {
         msg = (await actCall({ a, id, t, go: '1', why: (p.get('why') || '').slice(0, 10), refund: (p.get('refund') || '').slice(0, 10), mail: p.get('mail') === '1' ? '1' : '', memo: (p.get('memo') || '').slice(0, 200) })) || ACT_MONEY_FAIL;
       } else if (a === 'refund') {
         msg = (await actCall({ a, id, t, go: '1', mail: p.get('mail') === '1' ? '1' : '' })) || ACT_MONEY_FAIL;
-      } else msg = (await actCall({ a, id, t })) || ACT_FAIL;
+      } else if (post) msg = (await actCall({ a, id, t, go: '1' })) || ACT_DONE_FAIL;
+      else {
+        // 승인·입금 확인도 링크를 여는 것만으로는 처리하지 않습니다(메일 프로그램의 링크 미리 열기 대비).
+        const i = JSON.parse((await actCall({ a: 'actinfo', w: a, id, t })) || '{}');
+        if (i.ok) return actPage(goForm(i, a, id, t));
+        msg = i.msg || ACT_FAIL;
+      }
     } catch { msg = post ? ACT_MONEY_FAIL : ACT_FAIL; }
   }
   return actPage(`<p>${actEsc(msg.slice(0, 500))}</p>`);
@@ -380,6 +452,7 @@ async function handleHandoff(request, env) {
     const { success } = await env.CHAT_LIMITER.limit({ key: 'ho:' + (request.headers.get('cf-connecting-ip') || 'unknown') });
     if (!success) return json({ ok: false, error: 'busy' }, 429);
   }
+  if (!(await ticketOk(request, env))) return json({ ok: false, error: 'ticket' }, 403);
   let body;
   try { body = await request.json(); } catch { return json({ ok: false, error: 'bad_request' }, 400); }
   const name = String((body && body.name) || '').trim().slice(0, 40);
@@ -488,6 +561,7 @@ async function chat(request, env) {
     const { success } = await env.CHAT_LIMITER.limit({ key: ip });
     if (!success) return json({ error: 'busy' }, 429);
   }
+  if (!(await ticketOk(request, env))) return json({ error: 'ticket' }, 403);
 
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 25000 });
   const system = [
@@ -735,7 +809,7 @@ function route(url) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     // 정식 공개 후: workers.dev·www 등 다른 주소로 오면 flaredive.com 같은 경로로 이동
     // http로 들어오면 https로 (예약 양식 입력이 암호화 없이 오가지 않도록)
@@ -750,6 +824,8 @@ export default {
     if (url.pathname === '/api/pairs') return handlePairs(env);
     if (url.pathname === '/api/booking') return handleBooking(request, env);
     if (url.pathname === '/api/handoff') return handleHandoff(request, env);
+    if (url.pathname === '/api/ticket') return newTicket(env);
+    if (url.pathname === '/api/waiver') return handleWaiver(request, env, ctx);
     if (url.pathname === '/api/waiver-done') return handleWaiverDone(request, env);
     if (url.pathname === '/act') return handleAct(url, request);
     if (url.pathname.startsWith('/api/admin/')) return handleAdmin(request, env, url);

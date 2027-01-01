@@ -175,10 +175,17 @@ const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&l
 const nowIso = ()=> new Date().toISOString();
 function log(ev){ (S.log=S.log||[]).push([nowIso(),ev]); save(); }
 
-// 저장·메일 담당 Apps Script 주소 (화면은 이 폴더에서 열리고, 구글은 뒤에서 PDF만 받음)
-const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbzNx9ye6nuOdsAxF4xSr0CGYK8wdS4K4gVJWA8N5Z0CW-f30ZcjE2aMK5KX4zi9-6D7HQ/exec';
+// 서류는 홈페이지 서버(/api/waiver)로 보내고, 서버가 구글(저장·메일 담당)에 전달합니다. 구글 주소와 열쇠는 이 화면에 없습니다.
+// 확인표: 서버가 준 문제를 브라우저가 잠깐 풀어 붙입니다(자동 프로그램 방지, chat.js와 같은 방식).
+async function ticket(){
+  const j=await (await fetch('/api/ticket',{cache:'no-store'})).json(), e=new TextEncoder();
+  for(let n=0;;n+=128){
+    const h=await Promise.all(Array.from({length:128},(_,i)=>crypto.subtle.digest('SHA-256',e.encode(j.t+'.'+(n+i)))));
+    const i=h.findIndex(x=>new DataView(x).getUint32(0)>>>(32-j.bits)===0); if(i>=0) return j.t+'.'+(n+i);
+  }
+}
 async function gs(fn, data){
-  const r = await fetch(SUBMIT_URL, {method:'POST', body:JSON.stringify(data)});  // text/plain → CORS 사전요청 없음
+  const r = await fetch('/api/waiver', {method:'POST', headers:{'content-type':'application/json','x-fd-ticket':await ticket()}, body:JSON.stringify(data)});
   const j = await r.json(); if (!j.ok) throw new Error(j.error||'submit failed'); return j;
 }
 async function asset(name){

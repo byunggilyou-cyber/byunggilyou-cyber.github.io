@@ -1708,8 +1708,8 @@
     ".fc-kakao:hover{background:#05b34c}"
    ],
    [
-    "body: JSON.stringify({ messages: history.slice(-16) })",
-    "body: JSON.stringify({ messages: history.slice(-16), lang: 'ja' })"
+    "API, { messages: history.slice(-16) }",
+    "API, { messages: history.slice(-16), lang: 'ja' }"
    ],
    [
     "typing.setAttribute('aria-label', '답변 작성 중')",
@@ -1744,8 +1744,8 @@
     "btn.textContent = 'チャット内容をまとめています…';"
    ],
    [
-    "body: JSON.stringify({ name: name, bookingId: bid, messages: history.slice(-16) })",
-    "body: JSON.stringify({ name: name, bookingId: bid, messages: history.slice(-16), lang: 'ja' })"
+    "{ name: name, bookingId: bid, messages: history.slice(-16) }",
+    "{ name: name, bookingId: bid, messages: history.slice(-16), lang: 'ja' }"
    ],
    [
     "var text = '[홈페이지 AI 상담 연결' + (j && j.code ? ' ' + j.code : '') + ']\\n이름: ' + name + (bid ? '\\n예약번호: ' + bid : '') +\n            ((j && j.summary) || local ? '\\n문의 내용:\\n' + ((j && j.summary) || local) : '') + '\\n\\n';",

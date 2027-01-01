@@ -144,6 +144,9 @@ function doPost(e) {
 // 유님 메일의 [승인] 버튼
 function doGet(e) {
   var p = (e && e.parameter) || {};
+  // 승인·입금 확인도 두 단계입니다: actinfo는 확인 화면에 보일 내용만 돌려주고, go=1(화면의 버튼)이 실제로 처리합니다.
+  if (p.a === 'actinfo' && p.id && (p.w === 'approve' || p.w === 'paid') && p.t === sign_(p.w === 'paid' ? 'paid:' + p.id : p.id)) return out_(actInfo_(p.id, p.w));
+  if ((p.a === 'approve' || p.a === 'paid') && p.go !== '1') return html_('아직 처리하지 않았습니다. 메일의 버튼을 다시 눌러 주십시오.');
   if (p.a === 'approve' && p.id && p.t === sign_(p.id)) {
     var r = findRow_(p.id);
     if (!r) return html_('예약을 찾지 못했습니다.');
@@ -168,6 +171,14 @@ function doGet(e) {
   // 이미 취소한 예약의 예약금을 나중에 환불할 때 (같은 화면, 같은 서명)
   if (p.a === 'refund' && p.go === '1' && p.id && p.t === sign_('cancel:' + p.id)) return html_(refundLater_(p.id, p.mail === '1'));
   return html_('플레어다이브 예약 접수');
+}
+
+function actInfo_(id, w) {
+  var r = findRow_(id); if (!r) return { ok: false, msg: '예약을 찾지 못했습니다.' };
+  var v = r.v, st = String(v['상태']);
+  if (st !== (w === 'paid' ? '입금 대기' : '확인 필요')) return { ok: false, msg: '이미 처리된 예약입니다. 현재 상태: ' + st };
+  return { ok: true, name: String(v['대표자']), course: String(v['코스']), date: fmt_(v['시작일']), n: +v['인원'], email: String(v['이메일'] || ''), why: w === 'approve' ? String(v['확인 사유'] || '') : '',
+    bank: w === 'approve' && bank_(+v['인원'], langOf_(v), v['코스']) };
 }
 
 // ===================== 예약 취소 (유님이 누름) =====================
@@ -370,6 +381,7 @@ function handoff_(h) {
   var code = String(h.code || '').slice(0, 20), name = String(h.name || '').trim().slice(0, 40);
   var bid = String(h.bookingId || '').trim().toUpperCase();
   if (!/^C-\d{4}-[A-Z0-9]{4}$/.test(code) || !name) return { ok: false, error: 'bad_request' };
+  if (!dayCap_('상담 연결', 60)) return { ok: false, error: 'busy' };
   var info = '';
   if (/^FD-\d{6}-[A-Z0-9]{4}$/.test(bid)) {
     var r = findRow_(bid);
@@ -378,7 +390,7 @@ function handoff_(h) {
   var ss = SpreadsheetApp.openById(prop_('SHEET_ID')), sh = ss.getSheetByName('상담 연결');
   if (!sh) { sh = ss.insertSheet('상담 연결'); sh.appendRow(['시각', '상담번호', '이름', '예약번호', '예약 정보', '문의 요약', '대화 내용']); sh.setFrozenRows(1); }
   var summary = String(h.summary || '').slice(0, 1500), log = String(h.transcript || '').slice(0, 20000);
-  sh.appendRow([new Date(), code, name, bid, info, summary, log]);
+  sh.appendRow([new Date(), code, name, bid, info, summary, log].map(cell_));
   MailApp.sendEmail({ to: CFG.OWNER_EMAIL, subject: '[카톡 연결] ' + code + ' ' + name + (bid ? ' / ' + bid : ''),
     htmlBody: wrap_('<p>AI 상담 중인 손님이 카카오톡으로 강사 연결을 요청했습니다. 카카오톡 첫 메시지에 상담번호 <b>' + code + '</b>가 들어 있습니다.</p>' +
       '<p><b>이름</b> ' + esc_(name) + (bid ? '<br><b>예약번호</b> ' + esc_(bid) + '<br><b>예약 정보</b> ' + esc_(info) : '<br>(예약번호 없음)') + '</p>' +
@@ -386,6 +398,17 @@ function handoff_(h) {
       '<details><summary>대화 전체</summary><pre style="white-space:pre-wrap;font:inherit">' + esc_(log) + '</pre></details>') });
   tg_('[카톡 연결] ' + name + '\n상담번호 ' + code + (bid ? '\n예약번호 ' + bid : '') + '\nAI 상담 중 카카오톡 문의를 요청했습니다. 요약은 메일에 있습니다.');
   return { ok: true, info: info ? true : false };
+}
+
+// 하루에 받는 수의 한도. 자동 프로그램이 가짜 접수를 쏟아부어도 메일 발송 한도와 캘린더가 차지 않게 막습니다. 처음 넘었을 때 한 번만 알립니다.
+function dayCap_(name, max) {
+  var P = PropertiesService.getScriptProperties(), k = 'CAP_' + name, today = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'), o = {};
+  try { o = JSON.parse(P.getProperty(k) || '{}'); } catch (x) {}
+  if (o.d !== today) o = { d: today, n: 0 };
+  o.n++;
+  if (o.n <= max + 1) P.setProperty(k, JSON.stringify(o));
+  if (o.n === max + 1) tg_('[주의] 오늘 ' + name + '이(가) ' + max + '건을 넘어 잠시 멈췄습니다. 가짜 접수일 수 있으니 예약 시트를 확인해 주십시오. 내일 자동으로 다시 받습니다.');
+  return o.n <= max;
 }
 
 // ===================== 접수 =====================
@@ -425,6 +448,7 @@ function submit_(b) {
     if (b.hotel === 'other' && !b.selfMeet) reasons.push('픽업 범위 밖 숙소 (' + (b.hotelOther || '미기재') + ')');
     if (b.course === 'special') reasons.push('본섬 특별 투어: 지역·일정 상담 필요');
 
+    if (!dayCap_('예약 접수', 40)) return { ok: false, error: L_(lang, { ko: '오늘은 온라인 접수가 몰려 잠시 멈췄습니다. 카카오톡으로 문의해 주십시오.', en: 'Online booking is paused for today because of unusually high volume. Please message us on WhatsApp.', ja: '本日はアクセス集中のためオンライン受付を一時停止しています。LINEでお問い合わせください。' }) };
     // 공석 확인 (공석 자동 계산 웹 앱 자료와 같은 기준)
     var av = availability_();
     for (var d = 0; d < days; d++) {
@@ -448,7 +472,7 @@ function submit_(b) {
       '알게 된 경로': b.ref || '', '예약금': depText_(n, lang, c.n), '결제 링크': '', '주문 ID': '', '결제 시각': '', '캘린더 일정 ID': '',
       '추가 입력 필요': missingText_(people, b), '미입력 알림': '', '원본': JSON.stringify({ src: String(b.src || ''), people: people, hotel: b.hotel, hotelOther: b.hotelOther || '', selfMeet: !!b.selfMeet, lang: lang, pair: b.course === 'ow' && n === 1 && b.pair === true })
     };
-    sh.appendRow(HEAD_.map(function (k) { return row[k] === undefined ? '' : row[k]; }));
+    sh.appendRow(HEAD_.map(function (k) { return row[k] === undefined ? '' : cell_(row[k]); }));
     var r = findRow_(id);
     setCell_(r, '캘린더 일정 ID', makeEvent_(b, c, start, days, n, id, row));
 
@@ -1142,7 +1166,7 @@ function noteSave_(n) {
       '잔금 결제 ID': bal && balWay === '카드(Square)' ? (v['잔금 결제 ID'] || '') : '', '잔금 거래번호': bal && balWay === '카드(Square)' ? (v['잔금 거래번호'] || '') : '',
       '주문 ID': linkChanged ? '' : (v['주문 ID'] || '') };
     var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
-    var arr = head.map(function (h) { return row.hasOwnProperty(h) ? row[h] : (cur ? cur.v[h] : ''); });
+    var arr = head.map(function (h) { return cell_(row.hasOwnProperty(h) ? row[h] : (cur ? cur.v[h] : '')); });
     if (cur) sh.getRange(cur.row, 1, 1, arr.length).setValues([arr]); else sh.appendRow(arr);
     var saved = notesMap_()[eid];
     var balText = balLine_(saved.v), oldText = cur ? balLine_(v) : '';
@@ -1680,7 +1704,9 @@ function findRow_(id) {
 }
 function rowObj_(head, arr) { var o = {}; head.forEach(function (h, i) { o[h] = arr[i]; }); return o; }
 var HEAD_ = null;   // 예약 시트 제목 줄 (칸 위치는 제목으로 찾습니다)
-function setCell_(r, col, val) { var sh = sheet_(); sh.getRange(r.row, HEAD_.indexOf(col) + 1).setValue(val); r.v[col] = val; }
+function setCell_(r, col, val) { var sh = sheet_(); sh.getRange(r.row, HEAD_.indexOf(col) + 1).setValue(cell_(val)); r.v[col] = val; }
+// 손님이 적은 글이 = 나 + 로 시작하면 시트가 수식으로 실행하므로, 앞에 작은따옴표를 붙여 글자로만 저장합니다(시트 화면과 읽은 값에는 보이지 않음).
+function cell_(v) { return typeof v === 'string' && /^\s*[=+]/.test(v) ? "'" + v : v; }
 
 var ORG = { padi: 'PADI', ssi: 'SSI', naui: 'NAUI', cmas: 'CMAS', etc: '기타 단체' };
 var LV = { none: '자격 없음', ow: '오픈워터', aow: '어드밴스드 이상', free: '프리다이빙 라이센스' };
@@ -1895,6 +1921,11 @@ function setup() {
 }
 
 // ===================== 작은 도우미 =====================
+// 면책서류 스크립트는 열쇠 대신 이 지문(되돌릴 수 없는 값)만 코드에 적어 두고, 홈페이지 서버가 보낸 값과 맞는지 봅니다. 한 번 실행해 로그의 지문을 씁니다.
+function waiverKeyPrint() {
+  var k = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature('waiver-submit', prop_('WORKER_KEY'))).replace(/=+$/, '');
+  Logger.log('면책서류 KEY_PRINT: ' + sha_(k));
+}
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
 function sign_(id) { return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(id, prop_('APPROVE_SECRET'))).slice(0, 32); }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
