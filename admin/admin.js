@@ -363,7 +363,15 @@
     openOverlay($('sheet'));
   }
   // '우리 기록' 입력 칸: 예약금 방식·금액·Square 결제 링크·결제 확인, 연락 메신저·아이디, 메모
+  // 메모 칸 높이를 글 길이에 맞춥니다(field-sizing을 모르는 브라우저용). 키보드가 열려도 입력하는 줄이 보이게 합니다.
+  function grow(ta) {
+    const fit = () => { if (CSS.supports && CSS.supports('field-sizing', 'content')) return; ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight + 2, 0) + 'px'; };
+    ta.addEventListener('input', fit);
+    ta.addEventListener('focus', () => { fit(); setTimeout(() => ta.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300); });
+    requestAnimationFrame(fit);
+  }
   function field(label, input) {
+    if (input && input.tagName === 'TEXTAREA') grow(input);
     const w = document.createElement('label'); w.className = 'f';
     const t = document.createElement('span'); t.textContent = label;
     w.append(t, input);
@@ -570,7 +578,7 @@
         wrap.textContent = ''; wrap.classList.add('editing');
         const lab = document.createElement('span'); lab.className = 'ek'; lab.textContent = k;
         let inp;
-        if (type === 'area') { inp = document.createElement('textarea'); inp.rows = 3; }
+        if (type === 'area') { inp = document.createElement('textarea'); inp.rows = 3; grow(inp); }
         else { inp = document.createElement('input'); inp.type = type; if (type === 'number') { inp.min = 1; inp.max = 14; } }
         inp.value = b[k] == null ? '' : String(b[k]).slice(0, type === 'date' ? 10 : 2000);
         const f = document.createElement('div'); f.className = 'f'; f.append(inp);
