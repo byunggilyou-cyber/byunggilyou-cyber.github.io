@@ -84,7 +84,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .link { margin-top: 24px; border: 0; background: none; color: var(--quiet); text-decoration: underline; padding: 8px 4px; }
 
 /* 일정 상세 */
-.sheet-panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88vh; overflow-y: auto; background: #fff; border-radius: 16px 16px 0 0; padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); }
+.sheet-panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; background: #fff; border-radius: 16px 16px 0 0; padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); }
 .sheet-head { justify-content: flex-end; }
 .d-title { font-size: 20px; margin: 0 0 6px; word-break: break-all; }
 .d-meta { font-size: 14px; color: var(--quiet); display: flex; align-items: center; gap: 6px; margin: 4px 0; }
@@ -127,7 +127,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .note h3 { margin-bottom: 4px; }
 .f { display: grid; gap: 4px; margin-top: 10px; font-size: 13px; color: var(--quiet); }
 .f select, .f input, .f textarea { font: inherit; font-size: 15px; color: var(--ink); padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; width: 100%; }
-.f textarea { resize: vertical; }
+/* 메모 칸: 줄어들지 않게(손가락이 모서리를 끌어도), 글이 늘면 칸도 늘어납니다. */
+.f textarea { resize: none; min-height: 6.5em; max-height: 50dvh; overflow-y: auto; line-height: 1.5; field-sizing: content; }
 .payrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
 .paystate { font-size: 13.5px; color: #8a6200; }
 .paystate.paid { color: #1d7a3d; font-weight: 700; }
