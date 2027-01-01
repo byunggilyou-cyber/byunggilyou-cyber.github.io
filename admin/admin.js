@@ -550,7 +550,7 @@
   const STOCK5 = { m: ['S', 'M', 'L', 'XL', 'XXL'], f: ['S', 'M', 'ML'] };
   function suit5Of(sex, h, w, loose) {
     const own = STOCK5[sex]; if (!own) return { why: '성별 없음' };
-    const t = sex === 'f' ? '여 ' : '남 ', r = sizeBy(SUIT5[sex], h, w, loose);
+    const t = sex === 'f' ? '여 ' : '남 ', r = sizeBy(SUIT5[sex], h, w, loose, !loose);
     if (!r.label) return r;
     if (r.over) return { label: t + r.label, why: '샵에 맞는 사이즈 없음' + (sex === 'f' ? ', 남성 사이즈 확인 필요' : ''), none: true };
     if (!own.includes(r.label)) return { label: t + own[0], why: '표는 ' + r.label + '이지만 샵에 없어 가장 작은 사이즈', small: r.label };
@@ -566,8 +566,9 @@
     return { suits: ['5f'], text: month + '월: 5mm 웻슈트, 갑갑하지 않은 선에서 딱 맞게' };
   }
   // 키와 몸무게가 같은 줄에 들어가면 그 사이즈, 표를 벗어나면(키와 몸무게가 다른 줄) 몸무게를 따릅니다(유님 1/1).
+  // snug(겨울 5mm)이면 키가 몸무게 사이즈보다 작을 때, 아래 사이즈 몸무게를 3kg까지 넘는 선에서 한 사이즈 아래(약간 끼는 것은 괜찮고 남는 것이 문제, 유님 1/1. 3kg은 Claude가 정함).
   // loose면 몸무게가 그 줄 위쪽 절반일 때 한 사이즈 위.
-  function sizeBy(chart, h, w, loose) {
+  function sizeBy(chart, h, w, loose, snug) {
     if (!(w > 0)) return { why: '몸무게 없음' };
     const fit = chart.findIndex((r) => h >= r[1] && h <= r[2] && w >= r[3] && w <= r[4]);
     let i = fit, note = '', up = false;
@@ -578,6 +579,7 @@
       // 몸무게가 그 사이즈의 위쪽 절반이고 키가 그 사이즈보다 크면 한 사이즈 위 (172cm 60kg이 XS로 나오던 것, 유님 1/1)
       const q = chart[i];
       if (h > q[2] && w > (q[3] + q[4]) / 2 && i < chart.length - 1) { i++; up = true; note = '몸무게 기준, 키가 커서 한 사이즈 위'; }
+      else if (snug && h > 0 && h < q[1] && i > 0 && w <= chart[i - 1][4] + 3) { i--; note = '키와 몸무게 종합, 약간 낄 수 있음'; }
     }
     const r = chart[i];
     if (loose && !up && w > (r[3] + r[4]) / 2) { if (i < chart.length - 1) { i++; note = (note ? note + ', ' : '') + '넉넉하게 한 사이즈 위'; } }
