@@ -537,6 +537,15 @@
     m: [['XS', 155, 165, 55, 60], ['S', 160, 170, 61, 66], ['M', 170, 175, 66, 71], ['L', 175, 180, 72, 77], ['XL', 180, 185, 78, 83], ['2XL', 185, 190, 84, 89]],
     f: [['XS', 150, 160, 42, 47], ['S', 155, 165, 47, 52], ['M', 160, 170, 52, 57], ['ML', 165, 170, 57, 62]]
   };
+  // DIVESTAR 3mm YU018 (유님이 준 제조사 페이지의 표, 남녀 공통)
+  const SUIT3 = [['S', 158, 166, 51, 58], ['M', 164, 172, 58, 65], ['L', 170, 178, 65, 72], ['XL', 176, 184, 72, 79], ['2XL', 182, 190, 79, 86], ['3XL', 188, 196, 86, 93]];
+  // 3mm는 한두 사이즈 크게: 표 사이즈의 한 칸 위~두 칸 위 (가장 큰 3XL까지)
+  function suit3Of(h, w) {
+    const r = sizeBy(SUIT3, h, w, false);
+    if (!r.label || r.over) return r;
+    const i = SUIT3.findIndex((x) => x[0] === r.label), top = SUIT3.length - 1, a = SUIT3[Math.min(i + 1, top)][0], b = SUIT3[Math.min(i + 2, top)][0];
+    return { label: a === b ? a : a + '~' + b, base: r.label, why: r.why };
+  }
   const GEAR_KEYS = ['mask', 'snorkel', 'fins', 'boots', 'suit', 'bcd', 'reg', 'comp', 'light'];
   const GEAR_L = { mask: '마스크', snorkel: '스노클', fins: '오리발', boots: '부츠', suit: '웻슈트', bcd: 'BCD', reg: '호흡기', comp: '다이브 컴퓨터', light: '수중 라이트' };
   // 달마다 슈트: 겨울(11~3월) 5mm 딱 맞게, 4~6월 5mm 약간 넉넉하게, 6~9월 3mm, 6월·10월은 3mm와 5mm 둘 다
@@ -597,7 +606,10 @@
     if (need.has('suit')) {
       out.suits = [];
       const parts = s.suits.map((k) => {
-        if (k === '3') { out.suits.push(['3mm', '?']); return '3mm (Divestar 사이즈표 받으면 표시)'; }
+        if (k === '3') {
+          const r = suit3Of(h, w); out.suits.push(['3mm', r.label || '?']);
+          return '3mm ' + (r.label || '?') + (r.base ? ' (표 사이즈 ' + r.base + ')' : ' (' + r.why + ')');
+        }
         const r = sizeBy(SUIT5[sex], h, w, k === '5l');
         out.suits.push(['5mm', r.label || '?']);
         return '5mm ' + (r.label || '?') + (r.label ? '' : ' (' + r.why + ')');
@@ -644,12 +656,12 @@
     }
     return c;
   }
-  const ORDER = ['XS', 'S', 'M', 'ML', 'L', 'XL', '2XL'];
+  const ORDER = ['XS', 'S', 'M', 'ML', 'L', 'XL', '2XL', '3XL'];
   function countText(o, sort) {
     const ks = Object.keys(o);
     if (sort === 'cm') ks.sort((a, b) => parseFloat(a) - parseFloat(b));
-    else if (sort === 'size') { const sp = (k) => { const t = k.split(' '); return t.length > 1 ? [t[0], t[1]] : ['', t[0]]; }; ks.sort((a, b) => sp(a)[0].localeCompare(sp(b)[0]) || ORDER.indexOf(sp(a)[1]) - ORDER.indexOf(sp(b)[1])); }
-    return ks.map((k) => k + ' ×' + o[k]).join(' · ');
+    else if (sort === 'size') { const sp = (k) => { const t = k.split(' '); return t.length > 1 ? [t[0], t[1]] : ['', t[0]]; }; ks.sort((a, b) => sp(a)[0].localeCompare(sp(b)[0]) || ORDER.indexOf(sp(a)[1].split('~')[0]) - ORDER.indexOf(sp(b)[1].split('~')[0])); }
+    return ks.map((k) => k.replace('?', '사이즈 확인 필요') + ' ×' + o[k]).join(' · ');
   }
   function tallyEl(c) {
     const t = el('table', 'sum');
@@ -657,7 +669,7 @@
     row('부츠', countText(c.boots, 'cm'), c.warn.length ? '확인 필요: ' + c.warn.join(', ') : '');
     row('BCD', countText(c.bcd, 'size'));
     row('호흡기', c.reg ? c.reg + '개' : '');
-    row('슈트', countText(c.suit, 'size').replace(/3mm \? ×(\d+)/, '3mm ×$1 (사이즈표 받으면 표시)'));
+    row('슈트', countText(c.suit, 'size'));
     row('마스크', countText(c.mask));
     row('그 밖', countText(c.etc));
     const w = el('div');
