@@ -782,7 +782,8 @@
       const row = document.createElement('div'); row.className = 'ebtns';
       const c = document.createElement('button'); c.type = 'button'; c.className = 'small'; c.textContent = '취소';
       const s = document.createElement('button'); s.type = 'button'; s.className = 'small fill'; s.textContent = '저장';
-      c.addEventListener('click', onCancel);
+      // 누름이 바깥 줄까지 전해지면 닫히자마자 다시 열리므로 여기서 멈춥니다.
+      c.addEventListener('click', (e) => { e.stopPropagation(); onCancel(); });
       s.addEventListener('click', async () => { s.disabled = true; s.textContent = '저장 중…'; await onSave(() => { s.disabled = false; s.textContent = '저장'; }); });
       row.append(c, s);
       return row;
