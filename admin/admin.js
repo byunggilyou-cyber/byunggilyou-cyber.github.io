@@ -553,7 +553,7 @@
     const t = sex === 'f' ? '여 ' : '남 ', r = sizeBy(SUIT5[sex], h, w, loose);
     if (!r.label) return r;
     if (r.over) return { label: t + r.label, why: '샵에 맞는 사이즈 없음' + (sex === 'f' ? ', 남성 사이즈 확인 필요' : ''), none: true };
-    if (!own.includes(r.label)) return { label: t + r.label, why: '샵에 없음, 가장 작은 것이 ' + t + own[0], none: true };
+    if (!own.includes(r.label)) return { label: t + own[0], why: '표는 ' + r.label + '이지만 샵에 없어 가장 작은 사이즈', small: r.label };
     return { label: t + r.label, why: r.why };
   }
   const GEAR_KEYS = ['mask', 'snorkel', 'fins', 'boots', 'suit', 'bcd', 'reg', 'comp', 'light'];
@@ -570,14 +570,17 @@
   function sizeBy(chart, h, w, loose) {
     if (!(w > 0)) return { why: '몸무게 없음' };
     const fit = chart.findIndex((r) => h >= r[1] && h <= r[2] && w >= r[3] && w <= r[4]);
-    let i = fit, note = '';
+    let i = fit, note = '', up = false;
     if (i < 0) {
       if (w > chart[chart.length - 1][4]) return { over: true, label: chart[chart.length - 1][0] + ' 초과', why: '몸무게가 표보다 큼, 확인 필요' };
       i = chart.findIndex((r) => w <= r[4]);
       note = '몸무게 기준';
+      // 몸무게가 그 사이즈의 위쪽 절반이고 키가 그 사이즈보다 크면 한 사이즈 위 (172cm 60kg이 XS로 나오던 것, 유님 1/1)
+      const q = chart[i];
+      if (h > q[2] && w > (q[3] + q[4]) / 2 && i < chart.length - 1) { i++; up = true; note = '몸무게 기준, 키가 커서 한 사이즈 위'; }
     }
     const r = chart[i];
-    if (loose && w > (r[3] + r[4]) / 2) { if (i < chart.length - 1) { i++; note = (note ? note + ', ' : '') + '넉넉하게 한 사이즈 위'; } }
+    if (loose && !up && w > (r[3] + r[4]) / 2) { if (i < chart.length - 1) { i++; note = (note ? note + ', ' : '') + '넉넉하게 한 사이즈 위'; } }
     const z = chart[i];
     return { label: z[0], why: (note ? note + ' · ' : '') + '키 ' + z[1] + '~' + z[2] + ', ' + z[3] + '~' + z[4] + 'kg' };
   }
@@ -621,8 +624,8 @@
           return '3mm ' + (r.label || '?') + (r.base ? ' (표 사이즈 ' + r.base + ')' : ' (' + r.why + ')');
         }
         const r = suit5Of(p.sex, h, w, k === '5l');
-        out.suits.push(['5mm', (r.label || '?') + (r.none ? ' (샵에 없음)' : '')]);
-        return '5mm ' + (r.label || '?') + (r.label && !r.none ? '' : ' (' + r.why + ')');
+        out.suits.push(['5mm', (r.label || '?') + (r.none ? ' (샵에 없음)' : r.small ? ' (표는 ' + r.small + ')' : '')]);
+        return '5mm ' + (r.label || '?') + (r.label && !r.none && !r.small ? '' : ' (' + r.why + ')');
       });
       row('suit', '슈트', parts.join(' / '), '');
     } else row('suit', '슈트', '본인 장비');
