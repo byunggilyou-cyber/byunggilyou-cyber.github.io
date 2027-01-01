@@ -16,6 +16,7 @@ COL=dict(
  glance=[('고래 울음소리','1월~4월 초 (보장할 수는 없음)'),('겨울 수온','20~22℃ (열대지방은 26~30℃ 정도)'),('슈트','몸에 잘 맞는 5mm 웻슈트'),('있으면 좋은 것','이너, 후드 베스트'),('케라마 보트','2층 구조, 바람막이 벽, 화장실, 간이 온수 샤워')],
  sections=[
   ('whale','겨울에만 들을 수 있는 고래 울음소리','''<p>1월부터 4월 초까지 오키나와에는 혹등고래가 찾아옵니다. 이 시기에 다이빙을 하면 물속에서 고래의 울음소리가 들릴 때가 있습니다.</p>
+<figure class="afig"><img src="img/columns/humpback-whale-mother-calf-1.jpg" alt="햇살이 비치는 바닷속을 헤엄치는 혹등고래 두 마리" width="1080" height="720" loading="lazy"><figcaption>혹등고래</figcaption></figure>
 <figure class="afig"><audio controls preload="none" src="img/columns/okinawa-humpback-whale-song-1.mp3" style="width:100%" aria-label="다이빙 중에 녹음된 혹등고래의 울음소리"></audio><figcaption>다이빙 중에 녹음된 혹등고래의 울음소리 (9초, 편집). 이어폰으로 들으시면 더 잘 들립니다.</figcaption></figure>
 <p>소리는 물속에서 멀리 전해집니다. 고래가 보이지 않아도 울음소리가 들릴 수 있습니다. 조용한 바닷속에서 그 소리를 처음 들으면 누구나 움직임을 멈추고 귀를 기울이게 됩니다.</p>
 <p><b>겨울 바다에 들어간 다이버만 만날 수 있는 감동입니다. 꼭 한번 직접 들어 보십시오.</b></p>
