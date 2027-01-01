@@ -50,5 +50,5 @@ COL=dict(
   ('겨울에는 요금이 다릅니까?','계절과 관계없이 같은 요금입니다. 케라마 제도 보트 3회 1인 25,000엔입니다.'),
   ('겨울에 바다거북을 볼 수 있습니까?','바다거북은 연중 볼 수 있습니다. 리퀘스트에 맞춰 만날 가능성이 높은 포인트로 안내하지만 야생동물이라 100% 보장할 수는 없습니다.'),
  ],
- related=[('column-why-okinawa.html','오키나와 다이빙 여행의 장점'),('column-kerama.html','케라마 제도 다이빙 가이드'),('price.html#rental','장비 렌탈 요금'),('faq.html','자주 묻는 질문')],
+ related=[('column-okinawa-winter-vs-philippines.html','필리핀만 다녀 보셨다면: 오키나와 겨울 바다'),('column-why-okinawa.html','오키나와 다이빙 여행의 장점'),('column-kerama.html','케라마 제도 다이빙 가이드'),('price.html#rental','장비 렌탈 요금'),('faq.html','자주 묻는 질문')],
 )
