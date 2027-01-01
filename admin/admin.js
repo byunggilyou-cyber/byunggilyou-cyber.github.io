@@ -996,7 +996,7 @@
       const add = document.createElement('button'); add.type = 'button'; add.className = 'small'; add.textContent = '+ 참가자 추가';
       add.addEventListener('click', () => { add.before(personCard(people.length, people, o)); });
       box.append(add);
-      if (people.length) box.append(gearBox(b, people, evRef, (i) => { const c = cards[i]; c.click(); setTimeout(() => { const t = c.querySelector('.three:not([hidden])') || c.querySelector('select'); (t || c).scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); }));
+      if (people.length) box.append(gearBox(b, people, evRef, (i) => { const c = cards[i]; c.click(); setTimeout(() => { const t = c.querySelector('.three:not([hidden])') || c.querySelector('select'); const f = t && (t.querySelector('input') || t); if (f) f.focus({ preventScroll: true }); (t || c).scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); }));
       if (j.history && j.history.length) box.append(historyBox(j.history));
       const ro = document.createElement('dl'); ro.className = 'ro';
       for (const [k, label] of RO) {
