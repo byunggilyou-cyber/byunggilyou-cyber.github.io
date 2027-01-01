@@ -546,18 +546,21 @@
     if (month >= 4 && month <= 5) return { suits: ['5l'], text: month + '월: 5mm 웻슈트, 약간 넉넉하게' };
     return { suits: ['5f'], text: month + '월: 5mm 웻슈트, 갑갑하지 않은 선에서 딱 맞게' };
   }
-  // 키와 몸무게가 각각 들어가는 사이즈 중 큰 쪽(갑갑하지 않게). loose면 범위 위쪽 절반일 때 한 사이즈 위.
+  // 키와 몸무게가 같은 줄에 들어가면 그 사이즈, 표를 벗어나면(키와 몸무게가 다른 줄) 몸무게를 따릅니다(유님 1/1).
+  // loose면 몸무게가 그 줄 위쪽 절반일 때 한 사이즈 위.
   function sizeBy(chart, h, w, loose) {
-    if (!(h > 0) || !(w > 0)) return { why: '키·몸무게 없음' };
-    const at = (v, lo, hi) => chart.findIndex((r) => v <= r[hi]);
-    const hi = at(h, 1, 2), wi = at(w, 3, 4);
-    if (hi < 0 || wi < 0) return { over: true, label: chart[chart.length - 1][0] + ' 초과', why: '표보다 큼, 확인 필요' };
-    let i = Math.max(hi, wi);
-    const r = chart[i], up = (v, lo, hi2) => v > (r[lo] + r[hi2]) / 2;
-    let note = '';
-    if (loose && (up(h, 1, 2) || up(w, 3, 4))) { if (i < chart.length - 1) { i++; note = '넉넉하게 한 사이즈 위'; } else note = '가장 큰 사이즈'; }
-    const s = chart[i];
-    return { label: s[0], why: (note ? note + ' · ' : '') + '키 ' + s[1] + '~' + s[2] + ', ' + s[3] + '~' + s[4] + 'kg' };
+    if (!(w > 0)) return { why: '몸무게 없음' };
+    const fit = chart.findIndex((r) => h >= r[1] && h <= r[2] && w >= r[3] && w <= r[4]);
+    let i = fit, note = '';
+    if (i < 0) {
+      if (w > chart[chart.length - 1][4]) return { over: true, label: chart[chart.length - 1][0] + ' 초과', why: '몸무게가 표보다 큼, 확인 필요' };
+      i = chart.findIndex((r) => w <= r[4]);
+      note = '몸무게 기준';
+    }
+    const r = chart[i];
+    if (loose && w > (r[3] + r[4]) / 2) { if (i < chart.length - 1) { i++; note = (note ? note + ', ' : '') + '넉넉하게 한 사이즈 위'; } }
+    const z = chart[i];
+    return { label: z[0], why: (note ? note + ' · ' : '') + '키 ' + z[1] + '~' + z[2] + ', ' + z[3] + '~' + z[4] + 'kg' };
   }
   function footCm(p) {
     const t = String(p.sText || '');
