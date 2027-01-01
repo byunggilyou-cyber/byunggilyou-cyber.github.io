@@ -144,6 +144,9 @@ function doPost(e) {
 // 유님 메일의 [승인] 버튼
 function doGet(e) {
   var p = (e && e.parameter) || {};
+  // 승인·입금 확인도 두 단계입니다: actinfo는 확인 화면에 보일 내용만 돌려주고, go=1(화면의 버튼)이 실제로 처리합니다.
+  if (p.a === 'actinfo' && p.id && (p.w === 'approve' || p.w === 'paid') && p.t === sign_(p.w === 'paid' ? 'paid:' + p.id : p.id)) return out_(actInfo_(p.id, p.w));
+  if ((p.a === 'approve' || p.a === 'paid') && p.go !== '1') return html_('아직 처리하지 않았습니다. 메일의 버튼을 다시 눌러 주십시오.');
   if (p.a === 'approve' && p.id && p.t === sign_(p.id)) {
     var r = findRow_(p.id);
     if (!r) return html_('예약을 찾지 못했습니다.');
@@ -168,6 +171,14 @@ function doGet(e) {
   // 이미 취소한 예약의 예약금을 나중에 환불할 때 (같은 화면, 같은 서명)
   if (p.a === 'refund' && p.go === '1' && p.id && p.t === sign_('cancel:' + p.id)) return html_(refundLater_(p.id, p.mail === '1'));
   return html_('플레어다이브 예약 접수');
+}
+
+function actInfo_(id, w) {
+  var r = findRow_(id); if (!r) return { ok: false, msg: '예약을 찾지 못했습니다.' };
+  var v = r.v, st = String(v['상태']);
+  if (st !== (w === 'paid' ? '입금 대기' : '확인 필요')) return { ok: false, msg: '이미 처리된 예약입니다. 현재 상태: ' + st };
+  return { ok: true, name: String(v['대표자']), course: String(v['코스']), date: fmt_(v['시작일']), n: +v['인원'], email: String(v['이메일'] || ''), why: w === 'approve' ? String(v['확인 사유'] || '') : '',
+    bank: w === 'approve' && bank_(+v['인원'], langOf_(v), v['코스']) };
 }
 
 // ===================== 예약 취소 (유님이 누름) =====================
@@ -370,6 +381,7 @@ function handoff_(h) {
   var code = String(h.code || '').slice(0, 20), name = String(h.name || '').trim().slice(0, 40);
   var bid = String(h.bookingId || '').trim().toUpperCase();
   if (!/^C-\d{4}-[A-Z0-9]{4}$/.test(code) || !name) return { ok: false, error: 'bad_request' };
+  if (!dayCap_('상담 연결', 60)) return { ok: false, error: 'busy' };
   var info = '';
   if (/^FD-\d{6}-[A-Z0-9]{4}$/.test(bid)) {
     var r = findRow_(bid);
@@ -378,7 +390,7 @@ function handoff_(h) {
   var ss = SpreadsheetApp.openById(prop_('SHEET_ID')), sh = ss.getSheetByName('상담 연결');
   if (!sh) { sh = ss.insertSheet('상담 연결'); sh.appendRow(['시각', '상담번호', '이름', '예약번호', '예약 정보', '문의 요약', '대화 내용']); sh.setFrozenRows(1); }
   var summary = String(h.summary || '').slice(0, 1500), log = String(h.transcript || '').slice(0, 20000);
-  sh.appendRow([new Date(), code, name, bid, info, summary, log]);
+  sh.appendRow([new Date(), code, name, bid, info, summary, log].map(cell_));
   MailApp.sendEmail({ to: CFG.OWNER_EMAIL, subject: '[카톡 연결] ' + code + ' ' + name + (bid ? ' / ' + bid : ''),
     htmlBody: wrap_('<p>AI 상담 중인 손님이 카카오톡으로 강사 연결을 요청했습니다. 카카오톡 첫 메시지에 상담번호 <b>' + code + '</b>가 들어 있습니다.</p>' +
       '<p><b>이름</b> ' + esc_(name) + (bid ? '<br><b>예약번호</b> ' + esc_(bid) + '<br><b>예약 정보</b> ' + esc_(info) : '<br>(예약번호 없음)') + '</p>' +
@@ -386,6 +398,17 @@ function handoff_(h) {
       '<details><summary>대화 전체</summary><pre style="white-space:pre-wrap;font:inherit">' + esc_(log) + '</pre></details>') });
   tg_('[카톡 연결] ' + name + '\n상담번호 ' + code + (bid ? '\n예약번호 ' + bid : '') + '\nAI 상담 중 카카오톡 문의를 요청했습니다. 요약은 메일에 있습니다.');
   return { ok: true, info: info ? true : false };
+}
+
+// 하루에 받는 수의 한도. 자동 프로그램이 가짜 접수를 쏟아부어도 메일 발송 한도와 캘린더가 차지 않게 막습니다. 처음 넘었을 때 한 번만 알립니다.
+function dayCap_(name, max) {
+  var P = PropertiesService.getScriptProperties(), k = 'CAP_' + name, today = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'), o = {};
+  try { o = JSON.parse(P.getProperty(k) || '{}'); } catch (x) {}
+  if (o.d !== today) o = { d: today, n: 0 };
+  o.n++;
+  if (o.n <= max + 1) P.setProperty(k, JSON.stringify(o));
+  if (o.n === max + 1) tg_('[주의] 오늘 ' + name + '이(가) ' + max + '건을 넘어 잠시 멈췄습니다. 가짜 접수일 수 있으니 예약 시트를 확인해 주십시오. 내일 자동으로 다시 받습니다.');
+  return o.n <= max;
 }
 
 // ===================== 접수 =====================
@@ -425,6 +448,7 @@ function submit_(b) {
     if (b.hotel === 'other' && !b.selfMeet) reasons.push('픽업 범위 밖 숙소 (' + (b.hotelOther || '미기재') + ')');
     if (b.course === 'special') reasons.push('본섬 특별 투어: 지역·일정 상담 필요');
 
+    if (!dayCap_('예약 접수', 40)) return { ok: false, error: L_(lang, { ko: '오늘은 온라인 접수가 몰려 잠시 멈췄습니다. 카카오톡으로 문의해 주십시오.', en: 'Online booking is paused for today because of unusually high volume. Please message us on WhatsApp.', ja: '本日はアクセス集中のためオンライン受付を一時停止しています。LINEでお問い合わせください。' }) };
     // 공석 확인 (공석 자동 계산 웹 앱 자료와 같은 기준)
     var av = availability_();
     for (var d = 0; d < days; d++) {
@@ -448,7 +472,7 @@ function submit_(b) {
       '알게 된 경로': b.ref || '', '예약금': depText_(n, lang, c.n), '결제 링크': '', '주문 ID': '', '결제 시각': '', '캘린더 일정 ID': '',
       '추가 입력 필요': missingText_(people, b), '미입력 알림': '', '원본': JSON.stringify({ src: String(b.src || ''), people: people, hotel: b.hotel, hotelOther: b.hotelOther || '', selfMeet: !!b.selfMeet, lang: lang, pair: b.course === 'ow' && n === 1 && b.pair === true })
     };
-    sh.appendRow(HEAD_.map(function (k) { return row[k] === undefined ? '' : row[k]; }));
+    sh.appendRow(HEAD_.map(function (k) { return row[k] === undefined ? '' : cell_(row[k]); }));
     var r = findRow_(id);
     setCell_(r, '캘린더 일정 ID', makeEvent_(b, c, start, days, n, id, row));
 
@@ -649,7 +673,7 @@ function confirmHtml_(v, lang) {
   h += h_('🎒 ' + T({ ko: '준비물', en: 'What to bring', ja: '持ち物' }));
   h += ul_([
     T({ ko: '수영복: 평상복 안에 미리 입고 오십시오. 현장에서 바로 웻슈트를 입습니다.', en: 'Swimwear: wear it under your clothes so you can put on a wetsuit straight away.', ja: '水着: 服の下に着てきてください。現地ですぐにウェットスーツを着ます。' }),
-    T({ ko: '수건과 갈아입을 옷: 차량이 젖지 않도록 속옷까지 챙겨 주십시오.', en: 'Towel and a change of clothes, including underwear, so the car stays dry.', ja: 'タオルと着替え: 車が濡れないよう下着までご用意ください。' }),
+    T({ ko: '수건과 갈아입을 옷: 다이빙 슈트를 착용하고 차량에 탑승할 수 없습니다. 갈아입을 옷을 준비해 주세요.', en: 'Towel and a change of clothes: you cannot ride in the car wearing a dive suit, so please bring clothes to change into.', ja: 'タオルと着替え: ダイビングスーツを着たままのご乗車はできません。着替えをご用意ください。' }),
     T({ ko: '아침·점심과 음료: 픽업이 이른 편이라 전날 편의점에서 미리 준비해 두시길 권합니다.', en: 'Breakfast, lunch and drinks: pickup is early, so buy them at a convenience store the day before.', ja: '朝食・昼食と飲み物: お迎えが早いので前日にコンビニでご用意ください。' }),
     T({ ko: '개인 장비(있는 분만): 차량과 보트에 캐리어를 둘 공간이 없으니 망가방(메시 백)에 담아 오십시오.', en: 'Your own gear (if any): please bring it in a mesh bag. There is no space for suitcases in the car or on the boat.', ja: 'ご自身の器材(お持ちの方のみ): 車やボートにスーツケースを置く場所がないため、メッシュバッグに入れてお持ちください。' }),
     T({ ko: '멀미약: 배에 익숙하지 않으시면 미리 드시고 오십시오. 오키나와에서는 드럭스토어의 아네론(アネロン), 편의점의 토라베루민(トラベルミン)을 구할 수 있습니다.', en: 'Seasickness tablets if you are not used to boats (e.g. Aneron or Travelmin, sold in Okinawa).', ja: '酔い止め: 船に慣れていない方は事前にお飲みください(アネロン、トラベルミンなど)。' })
@@ -659,7 +683,7 @@ function confirmHtml_(v, lang) {
   if (!padi) notes.push(T({ ko: '장비 렌탈 추가: 투어 당일에는 숙소에서 바로 항구로 가며 샵에 들르지 않습니다. 렌탈을 추가하시려면 ⟦늦어도 투어 전날 정오(12:00)까지 연락⟧해 주십시오.', en: 'Adding rental gear: on the day we go straight to the port. ⟦Please tell us by noon the day before at the latest.⟧', ja: 'レンタル追加: 当日はお宿から直接港へ向かいます。⟦前日の正午(12:00)までにご連絡⟧ください。' }));
   notes.push(padi
     ? T({ ko: '수온이 낮은 시기(26℃ 미만)에는 5mm 웻슈트를 준비해 드립니다. 방풍 자켓(보트코트)은 무료로 빌려 드리지만 수량이 정해져 있으니 미리 말씀해 주십시오.', en: 'When the water is below 26°C we provide a 5 mm wetsuit. Boat coats are free to borrow but limited, so let us know in advance.', ja: '水温26℃未満の時期は5mmウェットスーツをご用意します。ボートコートは無料でお貸ししますが数に限りがあるため事前にお知らせください。' })
-    : T({ ko: '수온이 낮은 시기(26℃ 미만)에는 5mm 웻슈트가 유료 렌탈입니다. 방풍 자켓(보트코트)은 무료로 빌려 드리지만 수량이 정해져 있으니 미리 말씀해 주십시오.', en: 'When the water is below 26°C, 5 mm wetsuits are a paid rental. Boat coats are free to borrow but limited, so let us know in advance.', ja: '水温26℃未満の時期、5mmウェットスーツは有料レンタルです。ボートコートは無料でお貸ししますが数に限りがあるため事前にお知らせください。' }));
+    : T({ ko: '수온이 낮은 시기(26℃ 미만)에는 5mm 웻슈트 렌탈 가능합니다. 방풍 자켓(보트코트)은 무료로 빌려 드리지만 수량이 정해져 있으니 미리 말씀해 주십시오.', en: 'When the water is below 26°C, 5 mm wetsuits are available to rent. Boat coats are free to borrow but limited, so let us know in advance.', ja: '水温26℃未満の時期、5mmウェットスーツのレンタルが可能です。ボートコートは無料でお貸ししますが数に限りがあるため事前にお知らせください。' }));
   notes.push(T({ ko: '건강: 예약 후 건강에 변화가 있었다면 ' + a(site + '/health', '다이버 건강 체크리스트') + '를 다시 확인해 주십시오. 해당 항목이 있으면 ⟦투어 전에 의사 소견서가 필요합니다.⟧', en: 'Health: if anything has changed, please check the ' + a(site + '/health', 'diver medical checklist') + ' again. If any item applies, ⟦you need a doctor\'s sign-off before diving.⟧', ja: '健康: ご予約後に体調の変化があった場合は' + a(site + '/health', 'ダイバー健康チェックリスト') + 'を再度ご確認ください。該当項目があれば⟦医師の診断書が必要です。⟧' }));
   notes.push(T({ ko: '보험: 투어 요금에는 손님 개인의 다이빙 보험이 포함되어 있지 않습니다. 만에 하나 있을 수 있는 사고에 대비해 개인 다이빙 보험(DAN 등) 가입을 강력히 권장합니다.', en: 'Insurance: personal dive insurance is not included. We strongly recommend your own dive insurance (DAN or similar).', ja: '保険: ツアー料金にお客様個人のダイビング保険は含まれていません。万一に備え、個人のダイビング保険(DANなど)へのご加入を強くおすすめします。' }));
   notes.push(T({ ko: '취소·환불: 투어일 8일 전까지 취소하시면 전액 환불, ⟦7일 전부터는 ' + depWord_(cn, 'ko') + '이 환불되지 않습니다' + (padi ? '(교재 대금은 등록 후 환불 불가)' : '') + '. 전날·당일 취소와 연락 없는 불참은 투어 요금 전액이 청구됩니다.⟧ ' + a(site + '/refund', '환불 규정 보기'), en: 'Cancellation: full refund up to 8 days before the tour; ⟦from 7 days before, the ' + depWord_(cn, 'en') + ' is not refunded' + (padi ? ' (the eLearning fee is non-refundable once registered)' : '') + '. Cancelling the day before or on the day, or not showing up, is charged the full tour fee.⟧ ' + a(site + '/refund', 'Cancellation policy'), ja: 'キャンセル: ツアー8日前までは全額返金、⟦7日前からは' + depWord_(cn, 'ja') + 'は返金できません' + (padi ? '(教材費は登録後返金不可)' : '') + '。前日・当日のキャンセルと無断不参加はツアー料金の全額を申し受けます。⟧' + a(site + '/refund', 'キャンセル規定') }));
@@ -871,7 +895,7 @@ function admin_(req) {
     });
     var ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
     var src; try { src = JSON.parse(r.v['원본'] || '{}'); } catch (x) { src = {}; }
-    return { ok: true, booking: o, raw: rawView_(r.v['원본']), edit: { people: (src.people || []).map(function (p) { var c = {}; Object.keys(p).forEach(function (k) { c[k] = p[k]; }); c.sText = shoeText_(p); return c; }), hotel: hotelText_(src) || String(r.v['숙소'] || '') }, opts: editOpts_(), cancelUrl: ['취소', '기한 만료'].indexOf(String(r.v['상태'])) < 0 || r.v['주문 ID'] ? actUrl_() + '?a=cancel&id=' + id + '&t=' + sign_('cancel:' + id) : '', sheetUrl: ss.getUrl() + '#gid=' + sheet_().getSheetId() + '&range=A' + r.row };
+    return { ok: true, booking: o, raw: rawView_(r.v['원본']), edit: { people: (src.people || []).map(function (p) { var c = {}; Object.keys(p).forEach(function (k) { c[k] = p[k]; }); c.sText = shoeText_(p); return c; }), hotel: hotelText_(src) || String(r.v['숙소'] || '') }, opts: editOpts_(), history: editHistory_(id), cancelUrl: ['취소', '기한 만료'].indexOf(String(r.v['상태'])) < 0 || r.v['주문 ID'] ? actUrl_() + '?a=cancel&id=' + id + '&t=' + sign_('cancel:' + id) : '', sheetUrl: ss.getUrl() + '#gid=' + sheet_().getSheetId() + '&range=A' + r.row };
   }
   if (req.op === 'stats') return stats_();
   if (req.op === 'note') return noteSave_(req.note || {});
@@ -907,6 +931,34 @@ function editOpts_() {
   return { sex: SEXL, age: AGE, org: ORG, level: LV, logs: LOGS, last: LAST, rent: RENTL, gear: GEAR, med: MED };
 }
 function courseOf_(name) { for (var k in COURSES) if (COURSES[k].n === name) return COURSES[k]; return null; }
+// 수정 기록 (유님 1/1): 앱에서 고친 항목마다 전·후를 '수정 기록' 탭에 한 줄씩 남깁니다.
+var EDIT_LOG = '수정 기록', EDIT_LOG_COLS = ['시각', '예약번호', '항목', '전', '후'];
+var EDIT_FIELDS = ['시작일', '일수', '대표자', '전화', '이메일', '숙소', '요청 사항'], EDIT_LINES = ['참가자', '렌탈', '건강 확인'];
+function editSnap_(v) {
+  var o = {};
+  EDIT_FIELDS.forEach(function (k) { o[k] = k === '시작일' ? fmt_(v[k]) : String(v[k] == null ? '' : v[k]); });
+  EDIT_LINES.forEach(function (k) { o[k] = String(v[k] == null ? '' : v[k]).split('\n'); });
+  return o;
+}
+function editLog_(id, a, b) {
+  var now = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm'), rows = [];
+  EDIT_FIELDS.forEach(function (k) { if (a[k] !== b[k]) rows.push([now, id, k, a[k], b[k]]); });
+  EDIT_LINES.forEach(function (k) {
+    for (var i = 0; i < Math.max(a[k].length, b[k].length); i++) {
+      var x = a[k][i] || '', y = b[k][i] || '';
+      if (x !== y) rows.push([now, id, k + ' ' + (i + 1) + '번째', x || '(없음)', y || '(뺌)']);
+    }
+  });
+  if (!rows.length) return;
+  var sh = tab_(EDIT_LOG, EDIT_LOG_COLS);
+  sh.getRange(sh.getLastRow() + 1, 1, rows.length, 5).setNumberFormat('@').setValues(rows);
+}
+function editHistory_(id) {
+  var ss = SpreadsheetApp.openById(prop_('SHEET_ID')), sh = ss.getSheetByName(EDIT_LOG);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 5).getDisplayValues().filter(function (r) { return r[1] === id; })
+    .map(function (r) { return { at: r[0], item: r[2], from: r[3], to: r[4] }; }).reverse().slice(0, 100);
+}
 function cleanPerson_(x, old) {
   var t = function (v, m) { return String(v == null ? '' : v).replace(/^\s+|\s+$/g, '').slice(0, m); };
   var pick = function (v, map) { return map[v] ? v : ''; };
@@ -937,6 +989,7 @@ function bookingEdit_(q) {
     var r = findRow_(id); if (!r) return { ok: false, error: 'not_found' };
     var v = r.v, o; try { o = JSON.parse(v['원본'] || '{}'); } catch (x) { o = {}; }
     var oldName = String(v['대표자']), oldN = +v['인원'], oldStart = fmt_(v['시작일']), oldDays = +v['일수'] || 1;
+    var before = editSnap_(v);
     var t = function (x, m) { return String(x == null ? '' : x).replace(/^\s+|\s+$/g, '').slice(0, m); };
     var f = q.fields || {};
     if ('대표자' in f) { if (!t(f['대표자'], 60)) return { ok: false, error: 'bad_name' }; setCell_(r, '대표자', t(f['대표자'], 60)); }
@@ -972,6 +1025,7 @@ function bookingEdit_(q) {
     }
     setCell_(r, '원본', JSON.stringify(o));
     setCell_(r, '추가 입력 필요', missingText_(o.people || [], { hotel: o.hotel }));
+    editLog_(id, before, editSnap_(r.v));
     var ev = getEvent_(r.v), warn = '';
     if (ev) {
       var c = courseOf_(v['코스']), nv = r.v;
@@ -1112,7 +1166,7 @@ function noteSave_(n) {
       '잔금 결제 ID': bal && balWay === '카드(Square)' ? (v['잔금 결제 ID'] || '') : '', '잔금 거래번호': bal && balWay === '카드(Square)' ? (v['잔금 거래번호'] || '') : '',
       '주문 ID': linkChanged ? '' : (v['주문 ID'] || '') };
     var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
-    var arr = head.map(function (h) { return row.hasOwnProperty(h) ? row[h] : (cur ? cur.v[h] : ''); });
+    var arr = head.map(function (h) { return cell_(row.hasOwnProperty(h) ? row[h] : (cur ? cur.v[h] : '')); });
     if (cur) sh.getRange(cur.row, 1, 1, arr.length).setValues([arr]); else sh.appendRow(arr);
     var saved = notesMap_()[eid];
     var balText = balLine_(saved.v), oldText = cur ? balLine_(v) : '';
@@ -1650,7 +1704,9 @@ function findRow_(id) {
 }
 function rowObj_(head, arr) { var o = {}; head.forEach(function (h, i) { o[h] = arr[i]; }); return o; }
 var HEAD_ = null;   // 예약 시트 제목 줄 (칸 위치는 제목으로 찾습니다)
-function setCell_(r, col, val) { var sh = sheet_(); sh.getRange(r.row, HEAD_.indexOf(col) + 1).setValue(val); r.v[col] = val; }
+function setCell_(r, col, val) { var sh = sheet_(); sh.getRange(r.row, HEAD_.indexOf(col) + 1).setValue(cell_(val)); r.v[col] = val; }
+// 손님이 적은 글이 = 나 + 로 시작하면 시트가 수식으로 실행하므로, 앞에 작은따옴표를 붙여 글자로만 저장합니다(시트 화면과 읽은 값에는 보이지 않음).
+function cell_(v) { return typeof v === 'string' && /^\s*[=+]/.test(v) ? "'" + v : v; }
 
 var ORG = { padi: 'PADI', ssi: 'SSI', naui: 'NAUI', cmas: 'CMAS', etc: '기타 단체' };
 var LV = { none: '자격 없음', ow: '오픈워터', aow: '어드밴스드 이상', free: '프리다이빙 라이센스' };
@@ -1865,6 +1921,11 @@ function setup() {
 }
 
 // ===================== 작은 도우미 =====================
+// 면책서류 스크립트는 열쇠 대신 이 지문(되돌릴 수 없는 값)만 코드에 적어 두고, 홈페이지 서버가 보낸 값과 맞는지 봅니다. 한 번 실행해 로그의 지문을 씁니다.
+function waiverKeyPrint() {
+  var k = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature('waiver-submit', prop_('WORKER_KEY'))).replace(/=+$/, '');
+  Logger.log('면책서류 KEY_PRINT: ' + sha_(k));
+}
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
 function sign_(id) { return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(id, prop_('APPROVE_SECRET'))).slice(0, 32); }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }

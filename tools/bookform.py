@@ -246,7 +246,7 @@ $('bf').addEventListener('submit',async e=>{e.preventDefault();save();const c=co
  const booking={course:c.id,date:$('bf-date').value,days:c.fix||+$('bf-days').value,n,name:$('bf-name').value.trim(),phone:$('bf-phone').value.trim(),email:$('bf-email').value.trim(),
   people:Array.from({length:n},(_,i)=>{const {birth,birthRaw,email,years,sz,hp,wp,hx,wx,...p}=read(i);return P?{...p,birth,email}:p;}),hotel:h==='other'||h==='later'?h:h,hotelOther:$('bf-hotelt').value.trim(),selfMeet:$('bf-self').checked,
   note:$('bf-note').value.trim(),ref:$('bf-ref').value,agree:true,padiAgree:P&&$('bf-padi').checked,pair:c.id==='ow'&&n===1&&$('bf-pair').checked,src:SRC,lang:document.documentElement.lang};
- let r;try{r=await fetch('/api/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'submit',booking})}).then(x=>x.json());}catch(x){r={ok:false,error:'network'};}
+ let r;try{r=await fdPost('/api/booking',{action:'submit',booking}).then(x=>x.json());}catch(x){r={ok:false,error:'network'};}
  $('bf-go').disabled=false;$('bf-go').textContent='예약 접수하기';
  if(!r.ok){box.innerHTML=r.error==='not_ready'?'온라인 예약 접수를 준비하고 있습니다. 지금은 <a href="'''+KAKAO+'''">카카오톡</a>으로 날짜·인원·코스를 알려 주십시오.':r.error==='busy'?'잠시 후 다시 시도해 주십시오.':(r.error&&r.error.length>12?esc(r.error):'접수하지 못했습니다. 잠시 후 다시 시도하시거나 카카오톡으로 문의해 주십시오.');box.hidden=false;return;}
  window.fdTrack&&fdTrack('booking_submit',{course:c.id,status:r.status,src:SRC});
@@ -266,10 +266,10 @@ document.addEventListener('change',e=>{const c=e.target.className;if(c==='u-h'||
 document.addEventListener('submit',async e=>{if(e.target.id!=='up')return;e.preventDefault();
  const people=[...document.querySelectorAll('#up .pp-card')].map(el=>({i:+el.dataset.i,rent:(el.querySelector('input[type=radio]:checked')||{}).value||'',items:el.querySelector('.u-it').value,h:sizeOf(el.querySelector('.u-h'),el.querySelector('.u-hx'),HB),w:sizeOf(el.querySelector('.u-w'),el.querySelector('.u-wx'),WB),s:el.querySelector('.u-s').value==='other'?el.querySelector('.u-so').value:el.querySelector('.u-s').value}));
  const update={people,hotel:$('u-hotel')?$('u-hotel').value:'',hotelOther:$('u-ho')?$('u-ho').value:'',selfMeet:$('u-self')?$('u-self').checked:false};
- let r;try{r=await fetch('/api/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'update',id:$('lk-id').value.trim(),email:$('lk-em').value.trim(),update})}).then(x=>x.json());}catch(x){r={ok:false};}
+ let r;try{r=await fdPost('/api/booking',{action:'update',id:$('lk-id').value.trim(),email:$('lk-em').value.trim(),update}).then(x=>x.json());}catch(x){r={ok:false};}
  $('up-msg').innerHTML=r.ok?(r.missing&&(r.missing.rent.length||r.missing.hotel)?'<p class="msg warn">저장했습니다. 아직 빈 항목이 있습니다.</p>':'<p class="msg ok">저장했습니다. 감사합니다.</p>'):'<p class="msg bad">저장하지 못했습니다. 다시 시도해 주십시오.</p>';});
 $('lk').addEventListener('submit',async e=>{e.preventDefault();const o=$('lk-out');o.innerHTML='<p class="hint">확인 중…</p>';
- let r;try{r=await fetch('/api/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'lookup',id:$('lk-id').value.trim(),email:$('lk-em').value.trim()})}).then(x=>x.json());}catch(x){r={ok:false};}
+ let r;try{r=await fdPost('/api/booking',{action:'lookup',id:$('lk-id').value.trim(),email:$('lk-em').value.trim()}).then(x=>x.json());}catch(x){r={ok:false};}
  o.innerHTML=r.ok?`<div class="bf-done" style="margin-top:12px"><p class="id" style="font-size:18px">${esc(r.id)} · ${esc(r.status)}</p><p>${esc(r.course)} · ${esc(r.date)} 시작 · ${esc(r.n)}명 · 예약금 ${esc(r.depositText||yen(+r.deposit))}</p>${r.payUrl?`<p style="margin-top:10px"><a class="btn" style="background:var(--navy);color:#fff" href="${esc(r.payUrl)}" rel="noopener">예약금 결제하기</a></p>`:''}${upForm(r.missing)}</div>`
   :`<p class="msg bad" style="margin-top:10px">${r.error==='not_ready'?'예약 확인 기능을 준비하고 있습니다.':'예약번호와 이메일이 일치하는 예약을 찾지 못했습니다.'}</p>`;});
 }
