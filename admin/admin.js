@@ -534,7 +534,7 @@
   // [사이즈, 키 최소, 키 최대, 몸무게 최소, 몸무게 최대]
   const WAVE_BCD = [['XS', 152, 165, 45, 57], ['S', 157, 170, 54, 70], ['M', 170, 178, 68, 75], ['ML', 178, 183, 73, 86], ['L', 183, 188, 82, 95], ['XL', 188, 196, 88, 109]];   // 아쿠아렁 웨이브
   const SUIT5 = {   // 아쿠아렁 5.5mm Pleasant (유님이 준 사이즈표)
-    m: [['XS', 155, 165, 55, 60], ['S', 160, 170, 61, 66], ['M', 170, 175, 66, 71], ['L', 175, 180, 72, 77], ['XL', 180, 185, 78, 83], ['2XL', 185, 190, 84, 89]],
+    m: [['XS', 155, 165, 55, 60], ['S', 160, 170, 61, 66], ['M', 170, 175, 66, 71], ['L', 175, 180, 72, 77], ['XL', 180, 185, 78, 83], ['XXL', 185, 190, 84, 89]],
     f: [['XS', 150, 160, 42, 47], ['S', 155, 165, 47, 52], ['M', 160, 170, 52, 57], ['ML', 165, 170, 57, 62]]
   };
   // DIVESTAR 3mm YU018 (유님이 준 제조사 페이지의 표, 남녀 공통)
@@ -545,6 +545,16 @@
     if (!r.label || r.over) return r;
     const i = SUIT3.findIndex((x) => x[0] === r.label), top = SUIT3.length - 1, a = SUIT3[Math.min(i + 1, top)][0], b = SUIT3[Math.min(i + 2, top)][0];
     return { label: a === b ? a : a + '~' + b, base: r.label, why: r.why };
+  }
+  // 샵에 있는 아쿠아렁 5mm (유님 1/1). 표에는 있지만 샵에 없는 사이즈는 추천하지 않고 없다고 알립니다.
+  const STOCK5 = { m: ['S', 'M', 'L', 'XL', 'XXL'], f: ['S', 'M', 'ML'] };
+  function suit5Of(sex, h, w, loose) {
+    const own = STOCK5[sex]; if (!own) return { why: '성별 없음' };
+    const t = sex === 'f' ? '여 ' : '남 ', r = sizeBy(SUIT5[sex], h, w, loose);
+    if (!r.label) return r;
+    if (r.over) return { label: t + r.label, why: '샵에 맞는 사이즈 없음' + (sex === 'f' ? ', 남성 사이즈 확인 필요' : ''), none: true };
+    if (!own.includes(r.label)) return { label: t + r.label, why: '샵에 없음, 가장 작은 것이 ' + t + own[0], none: true };
+    return { label: t + r.label, why: r.why };
   }
   const GEAR_KEYS = ['mask', 'snorkel', 'fins', 'boots', 'suit', 'bcd', 'reg', 'comp', 'light'];
   const GEAR_L = { mask: '마스크', snorkel: '스노클', fins: '오리발', boots: '부츠', suit: '웻슈트', bcd: 'BCD', reg: '호흡기', comp: '다이브 컴퓨터', light: '수중 라이트' };
@@ -596,7 +606,7 @@
     const rent = p.rent || '';
     const known = rent === 'yes' || rent === 'part' || rent === 'no';
     const need = new Set(rent === 'yes' ? (p.gear && p.gear.length ? p.gear : GEAR_KEYS) : rent === 'part' ? (p.gear || []) : []);
-    const s = seasonOf(month), h = +p.h, w = +p.w, sex = p.sex === 'f' ? 'f' : 'm';
+    const s = seasonOf(month), h = +p.h, w = +p.w;
     const out = { name: p.name || '(이름 없음)', info: [p.sex === 'm' ? '남' : p.sex === 'f' ? '여' : '', h ? h + 'cm' : '', w ? w + 'kg' : '', p.sText ? '발 ' + p.sText : ''].filter(Boolean).join(' · '), known, need, rows: [] };
     if (!known) { out.pending = rent === 'later' ? '렌탈 사이즈 나중에 입력' : '렌탈 여부 미정(상담)'; return out; }
     const row = (k, label, val, why, warn) => out.rows.push({ k, label, val, why, warn, off: !need.has(k) });
@@ -610,9 +620,9 @@
           const r = suit3Of(h, w); out.suits.push(['3mm', r.label || '?']);
           return '3mm ' + (r.label || '?') + (r.base ? ' (표 사이즈 ' + r.base + ')' : ' (' + r.why + ')');
         }
-        const r = sizeBy(SUIT5[sex], h, w, k === '5l');
-        out.suits.push(['5mm', r.label || '?']);
-        return '5mm ' + (r.label || '?') + (r.label ? '' : ' (' + r.why + ')');
+        const r = suit5Of(p.sex, h, w, k === '5l');
+        out.suits.push(['5mm', (r.label || '?') + (r.none ? ' (샵에 없음)' : '')]);
+        return '5mm ' + (r.label || '?') + (r.label && !r.none ? '' : ' (' + r.why + ')');
       });
       row('suit', '슈트', parts.join(' / '), '');
     } else row('suit', '슈트', '본인 장비');
@@ -656,11 +666,14 @@
     }
     return c;
   }
-  const ORDER = ['XS', 'S', 'M', 'ML', 'L', 'XL', '2XL', '3XL'];
+  const ORDER = ['XS', 'S', 'M', 'ML', 'L', 'XL', '2XL', 'XXL', '3XL'];
   function countText(o, sort) {
     const ks = Object.keys(o);
     if (sort === 'cm') ks.sort((a, b) => parseFloat(a) - parseFloat(b));
-    else if (sort === 'size') { const sp = (k) => { const t = k.split(' '); return t.length > 1 ? [t[0], t[1]] : ['', t[0]]; }; ks.sort((a, b) => sp(a)[0].localeCompare(sp(b)[0]) || ORDER.indexOf(sp(a)[1].split('~')[0]) - ORDER.indexOf(sp(b)[1].split('~')[0])); }
+    else if (sort === 'size') {   // 두께 → 남·여 → 사이즈 순
+      const sp = (k) => { const m = k.match(/^(?:(\dmm) )?(?:([남여]) )?([^ ~]+)/) || []; return [m[1] || '', m[2] || '', ORDER.indexOf(m[3])]; };
+      ks.sort((a, b) => { const x = sp(a), y = sp(b); return x[0].localeCompare(y[0]) || x[1].localeCompare(y[1], 'ko') || x[2] - y[2]; });
+    }
     return ks.map((k) => k.replace('?', '사이즈 확인 필요') + ' ×' + o[k]).join(' · ');
   }
   function tallyEl(c) {
