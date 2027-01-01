@@ -207,3 +207,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .team { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-top: 8px; background: #fff; }
 .tn { font-weight: 700; font-size: 14px; margin-bottom: 2px; }
 .tn span { font-weight: 400; color: var(--quiet); font-size: 12.5px; }
+.gp .fix { margin-top: 6px; }
+.hrow { border-top: 1px solid var(--line); padding: 8px 0; font-size: 13.5px; }
+.hat { color: var(--quiet); font-size: 12.5px; margin-bottom: 2px; }
+.hd .from { color: #9aa3a7; text-decoration: line-through; }
+.hd .to { font-weight: 700; }
