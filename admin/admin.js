@@ -353,7 +353,7 @@
     if (ev.loc) { const l = document.createElement('div'); l.className = 'd-meta'; l.textContent = '장소 ' + ev.loc; body.append(l); }
     const id = ev.bid || ((ev.title + '\n' + ev.desc).match(BOOK_RE) || [])[0];
     const form = noteForm(ev, id);
-    if (id) body.append(bookingBox(id, form.fill));
+    if (id) body.append(bookingBox(id, form.fill, ev));
     body.append(form.el);
     const desc = plain(ev.desc);
     if (desc) {
@@ -528,6 +528,204 @@
     if (v === '' || v == null) return '';
     if (k === '예약금') return money(v);
     return String(v);
+  }
+  // ---------- 손님 장비 (유님 1/1): 참가자별 추천 사이즈, 그날 필요한 장비 (전날 장비 준비용) ----------
+  const BOOTS = [24.5, 25, 26, 27, 27.5, 28.5, 29.5, 30];   // 샵 부츠(DIVESTAR) cm
+  // [사이즈, 키 최소, 키 최대, 몸무게 최소, 몸무게 최대]
+  const WAVE_BCD = [['XS', 152, 165, 45, 57], ['S', 157, 170, 54, 70], ['M', 170, 178, 68, 75], ['ML', 178, 183, 73, 86], ['L', 183, 188, 82, 95], ['XL', 188, 196, 88, 109]];   // 아쿠아렁 웨이브
+  const SUIT5 = {   // 아쿠아렁 5.5mm Pleasant (유님이 준 사이즈표)
+    m: [['XS', 155, 165, 55, 60], ['S', 160, 170, 61, 66], ['M', 170, 175, 66, 71], ['L', 175, 180, 72, 77], ['XL', 180, 185, 78, 83], ['2XL', 185, 190, 84, 89]],
+    f: [['XS', 150, 160, 42, 47], ['S', 155, 165, 47, 52], ['M', 160, 170, 52, 57], ['ML', 165, 170, 57, 62]]
+  };
+  const GEAR_KEYS = ['mask', 'snorkel', 'fins', 'boots', 'suit', 'bcd', 'reg', 'comp', 'light'];
+  const GEAR_L = { mask: '마스크', snorkel: '스노클', fins: '오리발', boots: '부츠', suit: '웻슈트', bcd: 'BCD', reg: '호흡기', comp: '다이브 컴퓨터', light: '수중 라이트' };
+  // 달마다 슈트: 겨울(11~3월) 5mm 딱 맞게, 4~6월 5mm 약간 넉넉하게, 6~9월 3mm, 6월·10월은 3mm와 5mm 둘 다
+  function seasonOf(month) {
+    if (month >= 7 && month <= 9) return { suits: ['3'], text: month + '월: 3mm 웻슈트 (한두 사이즈 크게)' };
+    if (month === 6 || month === 10) return { suits: ['5l', '3'], text: month + '월: 3mm(한두 사이즈 크게)와 5mm(약간 넉넉하게) 둘 다 적었습니다. 그날 수온을 보고 골라 주십시오.' };
+    if (month >= 4 && month <= 5) return { suits: ['5l'], text: month + '월: 5mm 웻슈트, 약간 넉넉하게' };
+    return { suits: ['5f'], text: month + '월: 5mm 웻슈트, 갑갑하지 않은 선에서 딱 맞게' };
+  }
+  // 키와 몸무게가 각각 들어가는 사이즈 중 큰 쪽(갑갑하지 않게). loose면 범위 위쪽 절반일 때 한 사이즈 위.
+  function sizeBy(chart, h, w, loose) {
+    if (!(h > 0) || !(w > 0)) return { why: '키·몸무게 없음' };
+    const at = (v, lo, hi) => chart.findIndex((r) => v <= r[hi]);
+    const hi = at(h, 1, 2), wi = at(w, 3, 4);
+    if (hi < 0 || wi < 0) return { over: true, label: chart[chart.length - 1][0] + ' 초과', why: '표보다 큼, 확인 필요' };
+    let i = Math.max(hi, wi);
+    const r = chart[i], up = (v, lo, hi2) => v > (r[lo] + r[hi2]) / 2;
+    let note = '';
+    if (loose && (up(h, 1, 2) || up(w, 3, 4))) { if (i < chart.length - 1) { i++; note = '넉넉하게 한 사이즈 위'; } else note = '가장 큰 사이즈'; }
+    const s = chart[i];
+    return { label: s[0], why: (note ? note + ' · ' : '') + '키 ' + s[1] + '~' + s[2] + ', ' + s[3] + '~' + s[4] + 'kg' };
+  }
+  function footCm(p) {
+    const t = String(p.sText || '');
+    let m = t.match(/\((\d+(?:\.\d+)?)cm\)\s*$/); if (m) return +m[1];
+    m = t.match(/^(\d+(?:\.\d+)?)\s*cm$/i); return m ? +m[1] : 0;
+  }
+  function bootOf(p) {
+    const f = footCm(p);
+    if (!f) return { warn: p.sText ? '발 크기 확인 필요 (' + p.sText + ')' : '발 크기 없음' };
+    const b = BOOTS.find((x) => x >= f - 0.001);
+    if (!b) return { warn: '발 ' + f + 'cm: 가장 큰 부츠(30cm)보다 큼, 확인 필요' };
+    return { label: b + 'cm', why: b > f ? '발 ' + f + 'cm보다 한 칸 위' : '' };
+  }
+  // 서양권으로 보이는 손님(영문 이름이고 흔한 아시아 성·이름이 아님)은 마스크에 (서양). 한국 번호를 쓰는 외국인도 있어 전화번호로는 빼지 않습니다.
+  const ASIA_NAMES = new Set('kim lee yi rhee park pak bak choi choe jung jeong chung joung kang gang cho jo yoon yun jang chang lim im han oh seo suh shin sin kwon gwon hwang ahn an song yoo yu ryu hong jeon jun ko go moon mun son sohn bae baek paik heo huh nam noh roh ha kwak jin min woo yang wang li zhang liu chen huang zhao wu zhou xu sun ma zhu hu guo he lin luo zheng liang xie tang feng deng cao peng zeng xiao tian dong pan yuan cai jiang du ye cheng wei su lu ding ren shen yao lu jiang cui tanaka suzuki sato saito takahashi watanabe ito yamamoto nakamura kobayashi kato yoshida yamada sasaki yamaguchi matsumoto inoue kimura hayashi shimizu yamazaki mori abe ikeda hashimoto ishikawa ogawa okada goto nguyen tran le pham hoang huynh vo vu dang bui do ngo duong ly tan ng wong chan cheung lau leung chow yeung tsang chua teo goh ong'.split(' '));
+  function western(name, phone) {
+    name = String(name || '');
+    if (/[\u3131-\uD79D\u3040-\u30FF\u4E00-\u9FFF]/.test(name) || !/[A-Za-z]/.test(name)) return false;
+    if (name.toLowerCase().split(/[^a-z]+/).some((w) => ASIA_NAMES.has(w))) return false;
+    return true;
+  }
+  // 참가자 한 명의 추천. rent가 yes/part면 고른 장비만, no면 전부 본인 장비, later/ask면 미정.
+  function gearOf(p, month, phone) {
+    const rent = p.rent || '';
+    const known = rent === 'yes' || rent === 'part' || rent === 'no';
+    const need = new Set(rent === 'yes' ? (p.gear && p.gear.length ? p.gear : GEAR_KEYS) : rent === 'part' ? (p.gear || []) : []);
+    const s = seasonOf(month), h = +p.h, w = +p.w, sex = p.sex === 'f' ? 'f' : 'm';
+    const out = { name: p.name || '(이름 없음)', info: [p.sex === 'm' ? '남' : p.sex === 'f' ? '여' : '', h ? h + 'cm' : '', w ? w + 'kg' : '', p.sText ? '발 ' + p.sText : ''].filter(Boolean).join(' · '), known, need, rows: [] };
+    if (!known) { out.pending = rent === 'later' ? '렌탈 사이즈 나중에 입력' : '렌탈 여부 미정(상담)'; return out; }
+    const row = (k, label, val, why, warn) => out.rows.push({ k, label, val, why, warn, off: !need.has(k) });
+    if (need.has('boots')) { const b = bootOf(p); row('boots', '부츠', b.label || '', b.why || '', b.warn || ''); out.boot = b.label || ''; if (!b.label) out.bootWarn = b.warn; } else row('boots', '부츠', '본인 장비');
+    if (need.has('bcd')) { const b = sizeBy(WAVE_BCD, h, w, false); row('bcd', 'BCD', b.label || '', b.label ? '아쿠아렁 웨이브 · ' + b.why : '', b.label ? (b.over ? b.why : '') : b.why); out.bcd = b.label || '?'; } else row('bcd', 'BCD', '본인 장비');
+    row('reg', '호흡기', need.has('reg') ? '필요' : '불필요');
+    if (need.has('suit')) {
+      out.suits = [];
+      const parts = s.suits.map((k) => {
+        if (k === '3') { out.suits.push(['3mm', '?']); return '3mm (Divestar 사이즈표 받으면 표시)'; }
+        const r = sizeBy(SUIT5[sex], h, w, k === '5l');
+        out.suits.push(['5mm', r.label || '?']);
+        return '5mm ' + (r.label || '?') + (r.label ? '' : ' (' + r.why + ')');
+      });
+      row('suit', '슈트', parts.join(' / '), '');
+    } else row('suit', '슈트', '본인 장비');
+    if (need.has('mask')) { out.mask = western(p.name, phone) ? '서양' : '일반'; row('mask', '마스크', out.mask === '서양' ? '일반 (서양)' : '일반'); } else row('mask', '마스크', '본인 장비');
+    const other = ['snorkel', 'fins', 'comp', 'light'].filter((k) => need.has(k)).map((k) => GEAR_L[k]);
+    out.rows.push({ k: 'etc', label: '그 밖', val: other.length ? other.join(', ') : '없음', off: !other.length });
+    return out;
+  }
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function personGearEl(g) {
+    const box = el('div', 'gp');
+    const nm = el('div', 'nm', g.name); nm.append(el('span', '', g.info)); box.append(nm);
+    if (g.pending) { box.append(el('p', 'warn', g.pending)); return box; }
+    const t = el('table');
+    for (const r of g.rows) {
+      const tr = el('tr'); tr.append(el('td', '', r.label));
+      const td = el('td', r.off ? 'mine' : '');
+      if (r.val) td.append(el('b', '', r.val));
+      if (r.why) { td.append(document.createTextNode(' ')); td.append(el('span', 'why', r.why)); }
+      if (r.warn) td.append(el('span', 'warn', (r.val ? ' ' : '') + r.warn));
+      tr.append(td); t.append(tr);
+    }
+    box.append(t); return box;
+  }
+  // 그날 여러 팀의 장비를 셉니다.
+  function tally(teams) {
+    const c = { boots: {}, bcd: {}, reg: 0, suit: {}, mask: {}, etc: {}, warn: [], pending: [], nodata: [] };
+    const add = (o, k) => { o[k] = (o[k] || 0) + 1; };
+    for (const t of teams) {
+      if (!t.people) { c.nodata.push(t.title); continue; }
+      for (const g of t.people) {
+        if (!g.known) { c.pending.push(g.name + ' (' + g.pending + ')'); continue; }
+        if (g.need.has('boots')) { if (g.boot) add(c.boots, g.boot); else c.warn.push(g.name + ': ' + g.bootWarn); }
+        if (g.need.has('bcd')) add(c.bcd, g.bcd);
+        if (g.need.has('reg')) c.reg++;
+        for (const [mm, sz] of g.suits || []) add(c.suit, mm + ' ' + sz);
+        if (g.need.has('mask')) add(c.mask, g.mask);
+        for (const k of ['snorkel', 'fins', 'comp', 'light']) if (g.need.has(k)) add(c.etc, GEAR_L[k]);
+      }
+    }
+    return c;
+  }
+  const ORDER = ['XS', 'S', 'M', 'ML', 'L', 'XL', '2XL'];
+  function countText(o, sort) {
+    const ks = Object.keys(o);
+    if (sort === 'cm') ks.sort((a, b) => parseFloat(a) - parseFloat(b));
+    else if (sort === 'size') { const sp = (k) => { const t = k.split(' '); return t.length > 1 ? [t[0], t[1]] : ['', t[0]]; }; ks.sort((a, b) => sp(a)[0].localeCompare(sp(b)[0]) || ORDER.indexOf(sp(a)[1]) - ORDER.indexOf(sp(b)[1])); }
+    return ks.map((k) => k + ' ×' + o[k]).join(' · ');
+  }
+  function tallyEl(c) {
+    const t = el('table', 'sum');
+    const row = (label, text, warn) => { if (!text && !warn) return; const tr = el('tr'); tr.append(el('th', '', label)); const td = el('td', '', text || ''); if (warn) td.append(el('div', 'warn', warn)); tr.append(td); t.append(tr); };
+    row('부츠', countText(c.boots, 'cm'), c.warn.length ? '확인 필요: ' + c.warn.join(', ') : '');
+    row('BCD', countText(c.bcd, 'size'));
+    row('호흡기', c.reg ? c.reg + '개' : '');
+    row('슈트', countText(c.suit, 'size').replace(/3mm \? ×(\d+)/, '3mm ×$1 (사이즈표 받으면 표시)'));
+    row('마스크', countText(c.mask));
+    row('그 밖', countText(c.etc));
+    const w = el('div');
+    if (!t.children.length) w.append(el('p', 'empty', '렌탈 장비가 없습니다.')); else w.append(t);
+    if (c.pending.length) w.append(el('p', 'warn', '렌탈 미정: ' + c.pending.join(', ')));
+    if (c.nodata.length) w.append(el('p', 'why', '사이즈 정보가 없는 일정(직접 만든 일정): ' + c.nodata.join(', ')));
+    return w;
+  }
+  const bookCache = new Map();
+  async function bookingData(id) {
+    if (bookCache.has(id) && Date.now() - bookCache.get(id).at < FRESH_MS) return bookCache.get(id).j;
+    const j = await api('booking?id=' + encodeURIComponent(id));
+    bookCache.set(id, { at: Date.now(), j });
+    return j;
+  }
+  function teamFrom(title, j, month) {
+    const b = j.booking || {}, people = (j.edit && j.edit.people) || [];
+    return { title, people: people.map((p) => gearOf(p, month, b['전화'])) };
+  }
+  // 그날 예약 캘린더의 일정(캔슬 제외)을 모읍니다. 캘린더를 꺼 둔 것도 넣습니다.
+  function dayBookings(day) {
+    const d = parse(day), hit = stored(monthKey(d.getFullYear(), d.getMonth()));
+    return ((hit && hit.events) || []).filter((ev) => isBooking(ev) && !isOff(ev) && ev.days.includes(day));
+  }
+  function dayBox(ev) {
+    const wrap = el('details', 'gear day');
+    const sum = el('summary'); const sd = el('div', '', '이 날 필요한 장비 전부 보기 ');
+    const sub = el('span', 'sub'); sd.append(sub); sum.append(sd, el('span', 'arr', '▾')); wrap.append(sum);
+    const body = el('div', 'gbody'); wrap.append(body);
+    let day = ev.days[0], mode = 'all', loaded = false;
+    async function draw() {
+      body.textContent = '';
+      if (ev.days.length > 1) {
+        const seg = el('div', 'seg days');
+        for (const d of ev.days) { const b = el('button', d === day ? 'on' : '', md(d).replace(/ \(.\)$/, '')); b.type = 'button'; b.addEventListener('click', () => { day = d; draw(); }); seg.append(b); }
+        body.append(seg);
+      }
+      const list = dayBookings(day), month = parse(day).getMonth() + 1;
+      sub.textContent = '· ' + md(day) + ' · ' + list.length + '팀';
+      body.append(el('div', 'season', seasonOf(month).text));
+      const note = el('p', 'empty', '불러오는 중입니다.'); body.append(note);
+      const teams = await Promise.all(list.map(async (x) => {
+        const id = x.bid || ((x.title + '\n' + (x.desc || '')).match(BOOK_RE) || [])[0];
+        if (!id) return { title: x.title };
+        try { return teamFrom(x.title, await bookingData(id), month); } catch (e) { return { title: x.title + ' (불러오지 못함)' }; }
+      }));
+      note.remove();
+      if (teams.length > 1) {
+        const seg = el('div', 'seg');
+        for (const [k, t] of [['all', '전부 합쳐서 보기'], ['team', '팀별로 보기']]) { const b = el('button', mode === k ? 'on' : '', t); b.type = 'button'; b.addEventListener('click', () => { mode = k; draw(); }); seg.append(b); }
+        body.append(seg);
+      }
+      if (mode === 'team' && teams.length > 1) {
+        for (const t of teams) { const tb = el('div', 'team'); const n = t.people ? t.people.length : 0; const tn = el('div', 'tn', t.title + ' '); tn.append(el('span', '', n ? n + '명' : '')); tb.append(tn, tallyEl(tally([t]))); body.append(tb); }
+      } else body.append(tallyEl(tally(teams)));
+      loaded = true;
+    }
+    wrap.addEventListener('toggle', () => { if (wrap.open && !loaded) draw().catch(() => { body.textContent = '불러오지 못했습니다.'; }); });
+    return wrap;
+  }
+  function gearBox(b, people, ev) {
+    const start = String(b['시작일'] || (ev && ev.days[0]) || today()).slice(0, 10);
+    const month = parse(start).getMonth() + 1;
+    const wrap = el('details', 'gear');
+    const sum = el('summary'); const sd = el('div', '', '손님 장비 '); sd.append(el('span', 'sub', '· ' + people.length + '명 · ' + month + '월 투어'));
+    sum.append(sd, el('span', 'arr', '▾')); wrap.append(sum);
+    const body = el('div', 'gbody');
+    body.append(el('div', 'season', seasonOf(month).text));
+    for (const p of people) body.append(personGearEl(gearOf(p, month, b['전화'])));
+    if (ev) body.append(dayBox(ev));
+    wrap.append(body);
+    return wrap;
   }
   function bookingBox(id, onLoad, evRef) {
     const box = document.createElement('div'); box.className = 'bk';
@@ -766,6 +964,7 @@
       const add = document.createElement('button'); add.type = 'button'; add.className = 'small'; add.textContent = '+ 참가자 추가';
       add.addEventListener('click', () => { add.before(personCard(people.length, people, o)); });
       box.append(add);
+      if (people.length) box.append(gearBox(b, people, evRef));
       const ro = document.createElement('dl'); ro.className = 'ro';
       for (const [k, label] of RO) {
         const v = shown(k, b[k]); if (!v) continue;
