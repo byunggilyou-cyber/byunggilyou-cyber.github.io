@@ -11,7 +11,7 @@ var CONFIG = {
   OWNER_EMAIL: Session.getEffectiveUser().getEmail(),
   SHOP_NAME: 'FLARE DIVE',
   TZ: 'Asia/Tokyo',
-  KEY_PRINT: '__KEY_PRINT__',   // 홈페이지 서버(/api/waiver)가 보내는 열쇠의 지문. 열쇠 자체가 아니라서 공개되어도 안전함
+  KEY_PRINT: 'rXjXii7VNs_g4E7QKnZ2v9ioZfvblcmv-mpS36dEYYE=',   // 홈페이지 서버(/api/waiver)가 보내는 열쇠의 지문. 열쇠 자체가 아니라서 공개되어도 안전함
   MAX_DAY: 150,                            // 하루에 받는 서류 수
   MAX_MAIL: 10                             // 같은 주소로 하루에 보내는 사본 수
 };
