@@ -871,7 +871,7 @@ function admin_(req) {
     });
     var ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
     var src; try { src = JSON.parse(r.v['원본'] || '{}'); } catch (x) { src = {}; }
-    return { ok: true, booking: o, raw: rawView_(r.v['원본']), edit: { people: (src.people || []).map(function (p) { var c = {}; Object.keys(p).forEach(function (k) { c[k] = p[k]; }); c.sText = shoeText_(p); return c; }), hotel: hotelText_(src) || String(r.v['숙소'] || '') }, opts: editOpts_(), cancelUrl: ['취소', '기한 만료'].indexOf(String(r.v['상태'])) < 0 || r.v['주문 ID'] ? actUrl_() + '?a=cancel&id=' + id + '&t=' + sign_('cancel:' + id) : '', sheetUrl: ss.getUrl() + '#gid=' + sheet_().getSheetId() + '&range=A' + r.row };
+    return { ok: true, booking: o, raw: rawView_(r.v['원본']), edit: { people: (src.people || []).map(function (p) { var c = {}; Object.keys(p).forEach(function (k) { c[k] = p[k]; }); c.sText = shoeText_(p); return c; }), hotel: hotelText_(src) || String(r.v['숙소'] || '') }, opts: editOpts_(), history: editHistory_(id), cancelUrl: ['취소', '기한 만료'].indexOf(String(r.v['상태'])) < 0 || r.v['주문 ID'] ? actUrl_() + '?a=cancel&id=' + id + '&t=' + sign_('cancel:' + id) : '', sheetUrl: ss.getUrl() + '#gid=' + sheet_().getSheetId() + '&range=A' + r.row };
   }
   if (req.op === 'stats') return stats_();
   if (req.op === 'note') return noteSave_(req.note || {});
@@ -907,6 +907,34 @@ function editOpts_() {
   return { sex: SEXL, age: AGE, org: ORG, level: LV, logs: LOGS, last: LAST, rent: RENTL, gear: GEAR, med: MED };
 }
 function courseOf_(name) { for (var k in COURSES) if (COURSES[k].n === name) return COURSES[k]; return null; }
+// 수정 기록 (유님 1/1): 앱에서 고친 항목마다 전·후를 '수정 기록' 탭에 한 줄씩 남깁니다.
+var EDIT_LOG = '수정 기록', EDIT_LOG_COLS = ['시각', '예약번호', '항목', '전', '후'];
+var EDIT_FIELDS = ['시작일', '일수', '대표자', '전화', '이메일', '숙소', '요청 사항'], EDIT_LINES = ['참가자', '렌탈', '건강 확인'];
+function editSnap_(v) {
+  var o = {};
+  EDIT_FIELDS.forEach(function (k) { o[k] = k === '시작일' ? fmt_(v[k]) : String(v[k] == null ? '' : v[k]); });
+  EDIT_LINES.forEach(function (k) { o[k] = String(v[k] == null ? '' : v[k]).split('\n'); });
+  return o;
+}
+function editLog_(id, a, b) {
+  var now = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm'), rows = [];
+  EDIT_FIELDS.forEach(function (k) { if (a[k] !== b[k]) rows.push([now, id, k, a[k], b[k]]); });
+  EDIT_LINES.forEach(function (k) {
+    for (var i = 0; i < Math.max(a[k].length, b[k].length); i++) {
+      var x = a[k][i] || '', y = b[k][i] || '';
+      if (x !== y) rows.push([now, id, k + ' ' + (i + 1) + '번째', x || '(없음)', y || '(뺌)']);
+    }
+  });
+  if (!rows.length) return;
+  var sh = tab_(EDIT_LOG, EDIT_LOG_COLS);
+  sh.getRange(sh.getLastRow() + 1, 1, rows.length, 5).setNumberFormat('@').setValues(rows);
+}
+function editHistory_(id) {
+  var ss = SpreadsheetApp.openById(prop_('SHEET_ID')), sh = ss.getSheetByName(EDIT_LOG);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 5).getDisplayValues().filter(function (r) { return r[1] === id; })
+    .map(function (r) { return { at: r[0], item: r[2], from: r[3], to: r[4] }; }).reverse().slice(0, 100);
+}
 function cleanPerson_(x, old) {
   var t = function (v, m) { return String(v == null ? '' : v).replace(/^\s+|\s+$/g, '').slice(0, m); };
   var pick = function (v, map) { return map[v] ? v : ''; };
@@ -937,6 +965,7 @@ function bookingEdit_(q) {
     var r = findRow_(id); if (!r) return { ok: false, error: 'not_found' };
     var v = r.v, o; try { o = JSON.parse(v['원본'] || '{}'); } catch (x) { o = {}; }
     var oldName = String(v['대표자']), oldN = +v['인원'], oldStart = fmt_(v['시작일']), oldDays = +v['일수'] || 1;
+    var before = editSnap_(v);
     var t = function (x, m) { return String(x == null ? '' : x).replace(/^\s+|\s+$/g, '').slice(0, m); };
     var f = q.fields || {};
     if ('대표자' in f) { if (!t(f['대표자'], 60)) return { ok: false, error: 'bad_name' }; setCell_(r, '대표자', t(f['대표자'], 60)); }
@@ -972,6 +1001,7 @@ function bookingEdit_(q) {
     }
     setCell_(r, '원본', JSON.stringify(o));
     setCell_(r, '추가 입력 필요', missingText_(o.people || [], { hotel: o.hotel }));
+    editLog_(id, before, editSnap_(r.v));
     var ev = getEvent_(r.v), warn = '';
     if (ev) {
       var c = courseOf_(v['코스']), nv = r.v;

@@ -610,10 +610,11 @@
     return out;
   }
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function personGearEl(g) {
+  function personGearEl(g, onEdit) {
     const box = el('div', 'gp');
     const nm = el('div', 'nm', g.name); nm.append(el('span', '', g.info)); box.append(nm);
-    if (g.pending) { box.append(el('p', 'warn', g.pending)); return box; }
+    if (onEdit) { const fix = el('button', 'small fix', '✎ 사이즈·렌탈 고치기'); fix.type = 'button'; fix.addEventListener('click', onEdit); box.append(fix); }
+    if (g.pending) { box.insertBefore(el('p', 'warn', g.pending), box.lastChild); return box; }
     const t = el('table');
     for (const r of g.rows) {
       const tr = el('tr'); tr.append(el('td', '', r.label));
@@ -717,7 +718,7 @@
     wrap.addEventListener('toggle', () => { if (wrap.open && !loaded) draw().catch(() => { body.textContent = '불러오지 못했습니다.'; }); });
     return wrap;
   }
-  function gearBox(b, people, ev) {
+  function gearBox(b, people, ev, onEdit) {
     const start = String(b['시작일'] || (ev && ev.days[0]) || today()).slice(0, 10);
     const month = parse(start).getMonth() + 1;
     const wrap = el('details', 'gear');
@@ -725,8 +726,23 @@
     sum.append(sd, el('span', 'arr', '▾')); wrap.append(sum);
     const body = el('div', 'gbody');
     body.append(el('div', 'season', seasonOf(month).text));
-    for (const p of people) body.append(personGearEl(gearOf(p, month, b['전화'])));
+    people.forEach((p, i) => body.append(personGearEl(gearOf(p, month, b['전화']), onEdit && (() => onEdit(i)))));
     if (ev) body.append(dayBox(ev));
+    wrap.append(body);
+    return wrap;
+  }
+  // 수정 기록 (유님 1/1): 앱에서 고친 항목의 전·후
+  function historyBox(list) {
+    const wrap = el('details', 'gear hist');
+    const sum = el('summary'); const sd = el('div', '', '수정 기록 '); sd.append(el('span', 'sub', '· ' + list.length + '건'));
+    sum.append(sd, el('span', 'arr', '▾')); wrap.append(sum);
+    const body = el('div', 'gbody');
+    for (const h of list) {
+      const r = el('div', 'hrow');
+      r.append(el('div', 'hat', h.at + ' · ' + h.item));
+      const d = el('div', 'hd'); d.append(el('span', 'from', h.from || '(비어 있음)'), el('span', 'to', ' → ' + (h.to || '(비어 있음)')));
+      r.append(d); body.append(r);
+    }
     wrap.append(body);
     return wrap;
   }
@@ -963,11 +979,13 @@
       const o = { ...(j.opts || {}), padi: /^PADI/.test(String(b['코스'] || '')) };
       const ph = document.createElement('h4'); ph.textContent = '참가자 ' + people.length + '명';
       box.append(ph);
-      people.forEach((_, i) => box.append(personCard(i, people, o)));
+      const cards = people.map((_, i) => personCard(i, people, o));
+      cards.forEach((c) => box.append(c));
       const add = document.createElement('button'); add.type = 'button'; add.className = 'small'; add.textContent = '+ 참가자 추가';
       add.addEventListener('click', () => { add.before(personCard(people.length, people, o)); });
       box.append(add);
-      if (people.length) box.append(gearBox(b, people, evRef));
+      if (people.length) box.append(gearBox(b, people, evRef, (i) => { const c = cards[i]; c.click(); setTimeout(() => { const t = c.querySelector('.three:not([hidden])') || c.querySelector('select'); (t || c).scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); }));
+      if (j.history && j.history.length) box.append(historyBox(j.history));
       const ro = document.createElement('dl'); ro.className = 'ro';
       for (const [k, label] of RO) {
         const v = shown(k, b[k]); if (!v) continue;
