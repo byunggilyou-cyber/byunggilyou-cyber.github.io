@@ -17,7 +17,7 @@
 4. 새 주소로 QR을 다시 만듭니다.
 
 ## 제출 흐름
-- 손님 폰에서 PDF를 만든 뒤 `index.html`의 `SUBMIT_URL`(Apps Script 웹앱)로 POST(JSON, text/plain).
+- 손님 폰에서 PDF를 만든 뒤 `/api/waiver`(worker/index.js)로 POST. 서버가 확인표와 횟수를 보고 열쇠를 붙여 Apps Script에 전달합니다.
 - Apps Script `doPost`가 구글 드라이브 `손님 면책서류/YYYY/YYYYMMDD_이름.pdf`로 저장하고, 손님에게 사본 메일, 10~11세면 사장에게 알림 메일(+79130K 한국어 플립차트)을 보냅니다.
 - 화면은 구글에서 열리지 않으므로 "Google Apps Script 사용자가 만든" 문구가 나오지 않습니다.
 

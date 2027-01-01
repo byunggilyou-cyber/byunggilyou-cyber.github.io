@@ -10,16 +10,15 @@ var CONFIG = {
   FLIPCHART_KO: '79130K_청소년플립차트_한국어.pdf',
   OWNER_EMAIL: Session.getEffectiveUser().getEmail(),
   SHOP_NAME: 'FLARE DIVE',
-  TZ: 'Asia/Tokyo'
+  TZ: 'Asia/Tokyo',
+  KEY_PRINT: 'rXjXii7VNs_g4E7QKnZ2v9ioZfvblcmv-mpS36dEYYE=',   // 홈페이지 서버(/api/waiver)가 보내는 열쇠의 지문. 열쇠 자체가 아니라서 공개되어도 안전함
+  MAX_DAY: 150,                            // 하루에 받는 서류 수
+  MAX_MAIL: 10                             // 같은 주소로 하루에 보내는 사본 수
 };
 
 function doGet() {
-  // 화면(index.html)은 드라이브 app-assets 폴더에 있는 파일을 읽어 씁니다. 수정할 때는 그 파일만 바꾸면 됩니다.
-  var html = assetFolder_().getFilesByName('index.html').next().getBlob().getDataAsString('UTF-8');
-  return HtmlService.createHtmlOutput(html)
-    .setTitle('FLARE DIVE Waiver')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  // 손님 화면은 홈페이지에만 있습니다.
+  return ContentService.createTextOutput('FLARE DIVE: https://flaredive.com/qr-waiver/');
 }
 
 function getFolderByName_(parent, name, create) {
@@ -35,8 +34,8 @@ function assetFolder_() {
   return getFolderByName_(root, CONFIG.ASSET_SUB, true);
 }
 
-/** 최초 1회: app-assets 폴더 안의 assets1~4.zip 을 풀어 둔다. (편집기에서 setupAssets 선택 후 실행) */
-function setupAssets() {
+/** 최초 1회: app-assets 폴더 안의 assets1~4.zip 을 풀어 둔다. (쓸 때만 이름 끝의 _ 를 지우고 실행) */
+function setupAssets_() {
   var folder = assetFolder_(), count = 0, it = folder.getFiles(), zips = [];
   while (it.hasNext()) { var f = it.next(); if (/^assets\d*\.zip$/.test(f.getName())) zips.push(f); }
   if (!zips.length) throw new Error('app-assets 폴더에 assets zip 이 없습니다.');
@@ -52,21 +51,11 @@ function setupAssets() {
   Logger.log('assets: ' + count + '개 파일 준비 완료');
 }
 
-/** 클라이언트가 자료 파일을 base64로 받아간다. */
-function getAsset(name) {
-  var cache = CacheService.getScriptCache();
-  var it = assetFolder_().getFilesByName(name);
-  if (!it.hasNext()) throw new Error('asset not found: ' + name);
-  var blob = it.next().getBlob();
-  if (/\.json$/.test(name)) return blob.getDataAsString();
-  return Utilities.base64Encode(blob.getBytes());
-}
-
 /**
  * 제출: 클라이언트에서 만든 PDF(base64)를 저장하고 메일 발송
  * data = {pdf, name, email, lang, youth10_11, courses, ageYears}
  */
-function submit(data) {
+function submit_(data) {
   var now = new Date();
   var year = Utilities.formatDate(now, CONFIG.TZ, 'yyyy');
   var ymd = Utilities.formatDate(now, CONFIG.TZ, 'yyyyMMdd');
@@ -81,7 +70,7 @@ function submit(data) {
   var file = folder.createFile(blob);
 
   // 손님 사본 (영어 메일이 스팸으로 분류되던 문제: 짧은 본문 + 첨부만 있는 메일을 피하려고 이름·날짜·연락처를 넣은 정식 본문으로 보냄)
-  if (data.email) {
+  if (data.email && count_('mail:' + String(data.email).trim().toLowerCase(), CONFIG.MAX_MAIL)) {
     var nm = String(data.name || '').trim();
     var day = Utilities.formatDate(now, CONFIG.TZ, 'yyyy-MM-dd');
     var L = {
@@ -112,15 +101,32 @@ function submit(data) {
   return { ok: true, file: fileName, url: file.getUrl() };
 }
 
-/** 클라우드플레어 등 외부 페이지에서 보내는 제출(POST). 화면은 구글에서 열리지 않음. */
+/** 홈페이지 서버(flaredive.com/api/waiver)만 부를 수 있음. 보내는 모양: {key, data} */
 function doPost(e) {
   var out;
   try {
-    var data = JSON.parse(e.postData.contents);
-    if (!data || !data.pdf || data.pdf.length > 40 * 1024 * 1024) throw new Error('bad request');
-    out = submit(data);
+    var q = JSON.parse(e.postData.contents), data = q && q.data;
+    if (!q || !keyOk_(q.key)) throw new Error('forbidden');
+    if (!data || typeof data.pdf !== 'string' || data.pdf.slice(0, 5) !== 'JVBER' || data.pdf.length > 40 * 1024 * 1024) throw new Error('bad request');
+    if (!count_('all', CONFIG.MAX_DAY)) throw new Error('busy');
+    out = submit_(data);
   } catch (err) {
     out = { ok: false, error: String(err && err.message || err) };
   }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+function print_(t) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t)); }
+function keyOk_(k) { return typeof k === 'string' && k.length > 30 && print_(k) === CONFIG.KEY_PRINT; }
+/** 오늘 name을 몇 번 했는지 세고, max번 안이면 true */
+function count_(name, max) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var P = PropertiesService.getScriptProperties(), today = Utilities.formatDate(new Date(), CONFIG.TZ, 'yyyyMMdd'), o = {};
+    try { o = JSON.parse(P.getProperty('COUNT') || '{}'); } catch (x) {}
+    if (o.d !== today) o = { d: today, c: {} };
+    var k = print_(name).slice(0, 12), n = (o.c[k] || 0) + 1;
+    if (n > max) return false;
+    o.c[k] = n; P.setProperty('COUNT', JSON.stringify(o));
+    return true;
+  } finally { lock.releaseLock(); }
 }

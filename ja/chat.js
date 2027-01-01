@@ -1,4 +1,37 @@
 /* AI 상담 창: 오른쪽 아래 버튼을 누르면 열립니다. 답변은 /api/chat (worker/index.js)에서 받습니다. */
+// 예약 양식·AI 상담 요청에 붙이는 확인표: 서버가 준 문제를 브라우저가 잠깐 풀어 보냅니다(1초 안팎). 사람에게는 보이지 않고, 대량으로 보내는 자동 프로그램만 느려집니다.
+(function () {
+  var cur = null, at = 0;
+  function solve(j) {
+    var e = new TextEncoder(), n = 0;
+    function step() {
+      var a = [];
+      for (var i = 0; i < 128; i++) a.push(crypto.subtle.digest('SHA-256', e.encode(j.t + '.' + (n + i))));
+      return Promise.all(a).then(function (h) {
+        for (var i = 0; i < h.length; i++) if (new DataView(h[i]).getUint32(0) >>> (32 - j.bits) === 0) return j.t + '.' + (n + i);
+        n += h.length;
+        return step();
+      });
+    }
+    return step();
+  }
+  function ticket() {
+    if (!cur || Date.now() - at > 240000) {
+      at = Date.now();
+      cur = fetch('/api/ticket', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(solve).catch(function () { cur = null; return ''; });
+    }
+    return cur;
+  }
+  window.fdPost = function (url, body, again) {
+    return ticket().then(function (k) {
+      return fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-fd-ticket': k }, body: JSON.stringify(body) });
+    }).then(function (r) {
+      if (r.status !== 403 || again) return r;
+      cur = null;
+      return window.fdPost(url, body, true);
+    });
+  };
+})();
 (function () {
   if (window.__flareChat) return;
   window.__flareChat = true;
@@ -142,11 +175,7 @@
     log.appendChild(typing);
     log.scrollTop = log.scrollHeight;
 
-    fetch(API, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ messages: history.slice(-16), lang: 'ja' })
-    }).then(function (r) {
+    window.fdPost(API, { messages: history.slice(-16), lang: 'ja' }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; });
     }).then(function (res) {
       typing.remove();
@@ -218,7 +247,7 @@
       try { localStorage.setItem(INFO, JSON.stringify({ name: name, bid: bid })); } catch (e) {}
       var btn = this; btn.disabled = true; btn.textContent = 'チャット内容をまとめています…';
       var local = history.filter(function (m) { return m.role === 'user'; }).slice(-4).map(function (m) { return '- ' + m.content; }).join('\n');
-      fetch('/api/handoff', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name, bookingId: bid, messages: history.slice(-16), lang: 'ja' }) })
+      window.fdPost('/api/handoff', { name: name, bookingId: bid, messages: history.slice(-16), lang: 'ja' })
         .then(function (r) { return r.json(); }).catch(function () { return {}; })
         .then(function (j) {
           var text = '[ホームページAIチャット' + (j && j.code ? ' ' + j.code : '') + ']\nお名前: ' + name + (bid ? '\n予約番号: ' + bid : '') +
